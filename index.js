@@ -1,0 +1,34 @@
+const express=require("express");
+require('dotenv').config();
+var app = express();
+var bodyParser = require('body-parser');
+const validator = require('express-joi-validation').createValidator({passError:true})
+const cors = require ("cors");
+
+const port = process.env.PORT 
+
+app.use(bodyParser.urlencoded({ extended: false }));
+app.use(bodyParser.json());
+app.use(express.json());
+app.use(cors());
+
+app.use('/uploads', express.static('uploads'));
+
+//connect database......
+require('./db/database').connectdb();
+
+// route
+require('./db/routes').set_routes(app)
+
+app.use((err, req, res, next) => {
+    if(err && err.error && err.error.message){
+        res.status(400).send({sucees:false,message:err.error.message})
+    }else{
+        next()
+    }
+})
+app.listen(port, (req,res)=>{
+    console.log('Server is listening on Port:', port)
+  })
+
+
