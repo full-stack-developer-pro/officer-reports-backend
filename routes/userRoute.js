@@ -2,8 +2,8 @@ const Controller = require('../controllers/userController')
 const express = require('express');
 const app = express();
 //const multer = require('multer');
-// const validator = require('express-joi-validation').createValidator({passError:true})
-// const campValidator = require('../validateModels/campValidator')
+const validator = require('express-joi-validation').createValidator({passError:true})
+const userValidator = require('../validatorModels/userValidator')
 // const {checkUserAuth} = require("../middleware/auth")
 // const auth = require("../services/roleService")
 
@@ -18,6 +18,10 @@ const app = express();
 
 // const upload = multer({ storage: storage });
 
-//app.post('/campAdd', upload.array('images', 9), Controller.create); // validator.body(campValidator.campAddSchema)
+app.post('/signup', validator.body(userValidator.signUpSchema), Controller.signUp); 
+app.post('/login', validator.body(userValidator.loginSchema), Controller.login); 
+app.put('/update/:id', Controller.updateUser); 
+app.post('/forgot-password', Controller.forgotPassword); 
+app.put('/reset-password', Controller.resetPassword); 
 
 module.exports = (app);
