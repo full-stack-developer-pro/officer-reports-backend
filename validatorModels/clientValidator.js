@@ -1,0 +1,30 @@
+const Joi = require('joi');
+const { Types: { ObjectId } } = require('mongoose');
+
+module.exports.clientAddSchema = Joi.object({
+    customerId: Joi.string().custom((value, helpers) => {
+        if (!ObjectId.isValid(value)) {
+            return helpers.error('any.invalid');
+        }
+        return value;
+    }).required(),
+    companyName: Joi.string().required(),
+    emailAddress: Joi.string().email().allow(null),
+    websiteURL: Joi.string().uri().allow(null),
+    phoneNo: Joi.string().allow(null),
+    address1: Joi.string().allow(null),
+    address2: Joi.string().allow(null),
+    city: Joi.string().allow(null),
+    state: Joi.string().allow(null),
+    country: Joi.string().allow(null),
+    logoSmall: Joi.string().allow(null),
+    logoMedium: Joi.string().allow(null),
+    logoLarge: Joi.string().allow(null),
+    logoOriginal: Joi.string().allow(null),
+    postalCode: Joi.string().allow(null),
+    isDeleted: Joi.boolean().default(false),
+    deletedDate: Joi.date().iso().allow(null),
+    isEnabled: Joi.boolean().default(true),
+    emailIncidentsToUsers: Joi.boolean().required(),
+    useCleryReport: Joi.boolean().default(false)
+});

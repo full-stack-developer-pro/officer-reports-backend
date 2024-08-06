@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-const userSchema = new mongoose.Schema({
+const customerSchema = new mongoose.Schema({
     firstName: {
         type: String,
     },
@@ -54,10 +54,10 @@ const userSchema = new mongoose.Schema({
     },
     resetPasswordToken: String,
     resetPasswordExpires: Date,
-    role: { type: String, enum: ['admin'], default: 'admin' },
+    role: { type: String, enum: ['customer'], default: 'customer' },
 },
     { timestamps: true },
 )
-const User = mongoose.model("User", userSchema);
+const Customer = mongoose.model("Customer", customerSchema);
 
-module.exports = User;
+module.exports = Customer;

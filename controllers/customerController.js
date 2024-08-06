@@ -1,4 +1,4 @@
-const User = require("../models/userModel");
+const User = require("../models/customerModel");
 const bcryptService = require('../services/bcryptService');
 const response = require('../services/response');
 const jwtService = require('../services/jwtService');
