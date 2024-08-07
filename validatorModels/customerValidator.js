@@ -21,5 +21,5 @@ module.exports.signUpSchema = Joi.object({
 
 module.exports.loginSchema = Joi.object({
     userName: Joi.string().required(),
-    password: Joi.string().min(6).required(),
+    password: Joi.string().required(),
 });

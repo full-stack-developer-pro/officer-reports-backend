@@ -1,0 +1,16 @@
+const Controller = require('../controllers/officersController')
+const express = require('express');
+const app = express();
+const validator = require('express-joi-validation').createValidator({passError:true})
+const officerValidator = require('../validatorModels/officersValidator');
+const {checkUserAuth} = require("../middleware/auth")
+const auth = require("../services/roleService")
+
+
+app.post('/create', validator.body(officerValidator.officerAddSchema), Controller.officerCreate); 
+app.post('/login', validator.body(officerValidator.loginSchema), Controller.login);
+app.get("/get/:_id", Controller.officerGetById);
+app.get("/getAll", checkUserAuth, auth.customer, Controller.getAllOfficers);
+app.put("/change-password/:_id", Controller.changePassword);
+ 
+module.exports = (app);

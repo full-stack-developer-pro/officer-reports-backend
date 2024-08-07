@@ -86,3 +86,28 @@ module.exports.getAllClients = async (req,res) => {
         res.status(500).json(response);
     }
 }
+
+module.exports.clientDelete = async (req,res) => {
+    try {
+        const {_id} = req.params;
+
+        const deletedData = await Client.findByIdAndDelete(_id);
+
+        if (!deletedData || deletedData.length === 0) {
+            response.success = false;
+            response.message = "Client Not Found.";
+            response.data = null;
+            res.status(404).json(response);
+        } else {
+            response.success = true;
+            response.message = "Client Deleted Successfully.";
+            response.data = deletedData;
+            res.status(200).json(response);
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error.";
+        response.data = null;
+        res.status(500).json(response);
+    }
+}

@@ -10,6 +10,7 @@ const auth = require("../services/roleService")
 app.post('/add', checkUserAuth, auth.customer, validator.body(clientValidator.clientAddSchema), Controller.clientAdd); 
 app.put('/update/:_id', Controller.clientUpdate); 
 app.get('/get/:_id', Controller.getById); 
-app.get('/getAll', Controller.getAllClients); 
+app.get('/getAll', checkUserAuth, auth.customer, Controller.getAllClients); 
+app.delete('/delete/:_id', checkUserAuth, auth.customer, Controller.clientDelete); 
  
 module.exports = (app);

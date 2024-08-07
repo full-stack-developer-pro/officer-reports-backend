@@ -18,7 +18,7 @@ const clientSchema = new mongoose.Schema({
         type: String,
         default: null
     },
-    phoneNo : {
+    phoneNumber : {
         type: String,
         default: null
     },
