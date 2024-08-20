@@ -1,9 +1,9 @@
-const Controller = require('../controllers/customerController')
+const Controller = require('../controllers/adminController')
 const express = require('express');
 const app = express();
 //const multer = require('multer');
 const validator = require('express-joi-validation').createValidator({passError:true})
-const userValidator = require('../validatorModels/customerValidator')
+const userValidator = require('../validatorModels/adminValidator')
 // const {checkUserAuth} = require("../middleware/auth")
 // const auth = require("../services/roleService")
 

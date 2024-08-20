@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 const clientSchema = new mongoose.Schema({
-    customerId: {
+    adminId: {
         type: mongoose.Schema.ObjectId,
         ref : "Customer",
         required: true

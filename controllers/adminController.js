@@ -1,4 +1,4 @@
-const Customer = require("../models/customerModel");
+const Admin = require("../models/adminModel");
 const bcryptService = require('../services/bcryptService');
 const response = require('../services/response');
 const jwtService = require('../services/jwtService');
@@ -14,7 +14,7 @@ module.exports.signUp = async (req, res) => {
             return res.status(400).json({ success: false, message: "Passwords do not match", data: null });
         }
 
-        const existingUser = await Customer.findOne({ userName });
+        const existingUser = await Admin.findOne({ userName });
         if (existingUser) {
             response.success = false;
             response.message = "UserName already exists";
@@ -24,7 +24,7 @@ module.exports.signUp = async (req, res) => {
 
         const hashedPassword = await bcryptService.hashPassword(password);
 
-        const newUser = new Customer({
+        const newUser = new Admin({
             firstName: firstName,
             lastName: lastName,
             emailAddress: emailAddress,
@@ -43,7 +43,7 @@ module.exports.signUp = async (req, res) => {
         });
         const savedUser = await newUser.save();
 
-        return res.status(201).json({ success: true, message: "Customer Sign up successfully", data: savedUser });
+        return res.status(201).json({ success: true, message: "Admin Sign up successfully", data: savedUser });
     } catch (error) {
         console.error(error);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
@@ -54,7 +54,7 @@ module.exports.signUp = async (req, res) => {
 module.exports.login = async (req, res) => {
     try {
         const { userName, password } = req.body;
-        const userData = await Customer.findOne({ userName });
+        const userData = await Admin.findOne({ userName });
 
         if (userData) {
             const passwordMatch = await bcryptService.comparePasswords(password, userData.password);
@@ -63,7 +63,7 @@ module.exports.login = async (req, res) => {
                 const userToken = await jwtService.createJwt(userData);
 
                 response.success = true;
-                response.message = 'Customer Login Successfully';
+                response.message = 'Admin Login Successfully';
                 response.data = { userData, accessToken: userToken };
                 return res.status(200).send(response);
             } else {
@@ -113,7 +113,7 @@ module.exports.updateUser = async (req, res) => {
             ...(userName && { userName }),
         };
 
-        const existingUser = await Customer.findOne({ emailAddress });
+        const existingUser = await Admin.findOne({ emailAddress });
         if (existingUser) {
             response.success = false;
             response.message = "Email address already exists";
@@ -121,13 +121,13 @@ module.exports.updateUser = async (req, res) => {
             return res.status(409).send(response);
         }
 
-        const updatedUser = await Customer.findByIdAndUpdate(userId, updateFields, { new: true });
+        const updatedUser = await Admin.findByIdAndUpdate(userId, updateFields, { new: true });
 
         if (!updatedUser) {
-            return res.status(404).json({ success: false, message: 'Customer not found', data: null });
+            return res.status(404).json({ success: false, message: 'Admin not found', data: null });
         }
 
-        return res.status(200).json({ success: true, message: 'Customer updated successfully', data: updatedUser });
+        return res.status(200).json({ success: true, message: 'Admin updated successfully', data: updatedUser });
     } catch (error) {
         console.error(error);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
@@ -138,10 +138,10 @@ module.exports.updateUser = async (req, res) => {
 module.exports.forgotPassword = async (req, res) => {
     try {
         const { emailAddress } = req.body;
-        const user = await Customer.findOne({ emailAddress });
+        const user = await Admin.findOne({ emailAddress });
 
         if (!user) {
-            return res.status(404).json({ success: false, message: 'Customer not found', data: null });
+            return res.status(404).json({ success: false, message: 'Admin not found', data: null });
         }
 
         const token = crypto.randomBytes(20).toString('hex');
@@ -177,7 +177,7 @@ module.exports.resetPassword = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Passwords do not match', data: null });
         }
 
-        const user = await Customer.findOne({
+        const user = await Admin.findOne({
             resetPasswordToken: token,
             resetPasswordExpires: { $gt: Date.now() }
         });

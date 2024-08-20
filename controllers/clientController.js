@@ -3,11 +3,11 @@ const response = require("../services/response");
 
 module.exports.clientAdd = async (req, res) => {
     try {
-        const { companyName, customerId, emailIncidentsToUsers } = req.body;
+        const { companyName, adminId, emailIncidentsToUsers } = req.body;
 
         const newUser = new Client({
             companyName: companyName,
-            customerId: customerId,
+            adminId: adminId,
             emailIncidentsToUsers: emailIncidentsToUsers
         });
         const savedUser = await newUser.save();
