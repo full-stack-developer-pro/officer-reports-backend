@@ -2,7 +2,7 @@ const Joi = require('joi');
 const { Types: { ObjectId } } = require('mongoose');
 
 module.exports.clientAddSchema = Joi.object({
-    customerId: Joi.string().custom((value, helpers) => {
+    adminId: Joi.string().custom((value, helpers) => {
         if (!ObjectId.isValid(value)) {
             return helpers.error('any.invalid');
         }

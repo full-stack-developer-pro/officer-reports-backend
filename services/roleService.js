@@ -1,6 +1,6 @@
 module.exports.customer= async (req,res,next) => {
     try {
-      if(req.info.role === 'customer'){
+      if(req.info.role === 'admin'){
          next()
       }else{
         res.status(401).send({success:false,message:"Invalid Request"})
