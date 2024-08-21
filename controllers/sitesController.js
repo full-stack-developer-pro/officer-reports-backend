@@ -95,7 +95,11 @@ module.exports.siteGetById = async (req, res) => {
 
 module.exports.getAllSites = async (req, res) => {
     try {
-        const getData = await Sites.find();
+        const getData = await Sites.find()
+        .populate({
+            path: 'clientId',
+            select: 'companyName'
+        });
 
         if (!getData || getData.length === 0) {
             response.success = false;
