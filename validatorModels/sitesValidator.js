@@ -21,16 +21,28 @@ module.exports.sitesAddSchema = Joi.object({
     reportingEnabled: Joi.boolean().optional().default(true),
     SRApprovalRequired: Joi.boolean().optional().default(true),
     SREditable: Joi.boolean().optional().default(true),
-    siteLatitude: Joi.number().required(),
-    siteLongitude: Joi.number().required(),
+    siteLatitude: Joi.number().optional().allow(''),
+    siteLongitude: Joi.number().optional().allow(''),
     siteName: Joi.string().required(),
     startingAddress: Joi.string().optional().allow(''),
     timeZoneId: Joi.number().optional().allow(null),
     timeZoneName: Joi.string().optional().allow(''),
     tourExceptionEmail: Joi.boolean().optional().default(false),
     tourStopEmail: Joi.boolean().optional().default(false),
-    tourStopTimeToSendDaily: Joi.date().optional().allow(null),
-    visitorIdTypeListId: Joi.number().optional().allow(null)
+    tourStopTimeToSendDaily: Joi.date().optional(),
+    visitorIdTypeListId: Joi.number().optional(),
+    clockInWindowAfter: Joi.number().optional(),
+    clockInWindowBefore: Joi.number().optional(),
+    clockOutWindowAfter: Joi.number().optional(),
+    clockOutWindowBefore: Joi.number().optional(),
+    checkClockIn: Joi.boolean().optional(),
+    checkOTTScans: Joi.boolean().optional(),
+    minimumScanCount: Joi.number().optional(),
+    minimumStopsScanned: Joi.number().optional(),
+    landline1: Joi.string().optional(),
+    landline2: Joi.string().optional(),
+    smsToSupervisor: Joi.boolean().optional(),
+    sendGeoFenceAlert: Joi.boolean().optional()
 });
 
 module.exports.sitesUpdateSchema = Joi.object({

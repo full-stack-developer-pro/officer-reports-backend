@@ -47,11 +47,9 @@ const sitesSchema = new Schema({
     },
     observationTypeListId: {
         type: Number,
-        required: true
     },
     parkingViolationTypeListId: {
         type: Number,
-        required: true
     },
     QBCustomerID: {
         type: Number,
@@ -106,7 +104,19 @@ const sitesSchema = new Schema({
     },
     visitorIdTypeListId: {
         type: Number,
-    }
+    },
+    clockInWindowAfter: {type: Number},
+    clockInWindowBefore: {type: Number},
+    clockOutWindowAfter: {type: Number},
+    clockOutWindowBefore:  {type: Number},
+    checkClockIn: { type: Boolean},
+    checkOTTScans: { type: Boolean},
+    minimumScanCount: {type: Number},
+    minimumStopsScanned: {type: Number},
+    landline1: { type: String},
+    landline2: { type: String},
+    smsToSupervisor: { type: Boolean},
+    sendGeoFenceAlert: { type: Boolean}
 }, {
     timestamps: true
 });

@@ -8,5 +8,8 @@ const auth = require("../services/roleService")
 
 
 app.post('/create', validator.body(scheduleValidator.scheduleAddSchema), Controller.createSchedule); 
+app.get("/get/:_id", Controller.scheduleGetById);
+app.get("/getAll", Controller.getAllSchedule);
+app.delete("/delete/:_id", Controller.scheduleDelete);
 
 module.exports = (app);

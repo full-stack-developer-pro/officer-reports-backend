@@ -1,107 +1,151 @@
-const Schedule = require('../models/scheduleModel');
 const moment = require('moment-timezone');
+const Schedule = require('../models/scheduleModel');
+const response = require("../services/response");
 
 module.exports.createSchedule = async (req, res) => {
+    const { siteId, officerId, from, to, timezone, body } = req.body;
+
+    const fromDate = moment.tz(from, 'DD/MM/YYYY HH:mm', timezone);
+    const toDate = moment.tz(to, 'DD/MM/YYYY HH:mm', timezone);
+
     try {
-        const { siteId, officerId, from, to, timezone, body } = req.body;
-
-        const fromDate = moment.tz(from, "DD/MM/YYYY HH:mm", timezone);
-        const toDate = moment.tz(to, "DD/MM/YYYY HH:mm", timezone);
-
-        if (!fromDate.isValid() || !toDate.isValid()) {
-            return res.status(400).json({ success: false, message: "Invalid date format" });
-        }
-
-        if (fromDate.isAfter(toDate)) {
-            return res.status(400).json({ success: false, message: "'From' date must be before 'To' date" });
-        }
-
-        const dates = [];
-        let current = fromDate.clone();
-
-        while (current.isSameOrBefore(toDate, 'day')) {
-            dates.push(current.format("DD/MM/YYYY"));
-            current.add(1, 'day');
-        }
-
-       
-        const existingSchedules = await Schedule.find({
-            officerId: officerId,
-            dates: { $in: dates }
+        const overlappingSchedule = await Schedule.findOne({
+            officerId,
+            $or: [
+                { 
+                    $and: [
+                        { from: { $lte: toDate.toDate() } },
+                        { to: { $gte: fromDate.toDate() } }
+                    ]
+                }
+            ]
         });
 
-        if (existingSchedules.length > 0) {
+        if (overlappingSchedule) {
             return res.status(400).json({
                 success: false,
-                message: "Officer already has a schedule on one or more of these dates",
-                existingSchedules
+                message: "This officer already has a schedule during the specified time period.",
+                data: null
             });
         }
 
-        const newSchedule = new Schedule({
+        const dates = [];
+        let currentDate = moment(fromDate);
+        while (currentDate.isSameOrBefore(toDate, 'day')) {
+            dates.push({
+                date: currentDate.format('DD/MM/YYYY'),
+                startTime: fromDate.format('HH:mm'),
+                endTime: toDate.format('HH:mm')
+            });
+            currentDate.add(1, 'days');
+        }
+
+        const schedule = new Schedule({
             siteId,
             officerId,
-            from: fromDate.format("DD/MM/YYYY HH:mm"),
-            to: toDate.format("DD/MM/YYYY HH:mm"),
+            from: fromDate.toDate(),
+            to: toDate.toDate(),
             timezone,
             body,
             dates
         });
 
-        const savedSchedule = await newSchedule.save();
+        await schedule.save();
 
-        return res.status(201).json({ success: true, message: "Schedule created successfully", data: savedSchedule });
+        return res.status(201).json({
+            success: true,
+            message: "Schedule created successfully",
+            data: schedule
+        });
 
-    } catch (error) {
-        console.error(error);
-        return res.status(500).json({ success: false, message: "Internal Server Error", data: null });
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({
+            success: false,
+            message: "An error occurred while creating the schedule.",
+            data: null
+        });
     }
 };
 
-// module.exports.createSchedule = async (req, res) => {
-//     try {
-//         const { siteId, officerId, from, to, timezone, body } = req.body;
+module.exports.scheduleGetById = async (req, res) => {
+    try {
+        const { _id } = req.params;
 
-//         const overlappingSchedule = await Schedule.findOne({
-//             officerId: officerId,
-//             $or: [
-//                 { from: { $lt: to, $gte: from } },
-//                 { to: { $gt: from, $lte: to } },
-//                 { from: { $lte: from }, to: { $gte: to } },
-//             ],
-//         });
+        const getData = await Schedule.findById(_id);
 
-//         if (overlappingSchedule) {
-//             return res.status(400).json({
-//                 success: false,
-//                 message: "This officer already has a schedule during the specified time period.",
-//                 data: null
-//             });
-//         }
+        if (!getData || getData.length === 0) {
+            response.success = false;
+            response.message = "Schedule Not Found.";
+            response.data = null;
+            res.status(404).json(response);
+        } else {
+            response.success = true;
+            response.message = "Schedule Get Successfully.";
+            response.data = getData;
+            res.status(200).json(response);
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error";
+        response.data = null;
+        res.status(500).json(response);
+    }
+}
 
-//         const newSchedule = new Schedule({
-//             siteId: siteId,
-//             officerId: officerId,
-//             from: from,
-//             to: to,
-//             timezone: timezone,
-//             body: body
-//         });
+module.exports.getAllSchedule = async (req, res) => {
+    try {
+        const getData = await Schedule.find()
+            .populate({
+                path: 'siteId',
+                select: 'siteName'
+            })
+            .populate({
+                path: 'officerId',
+                select: 'firstName'
+            });
 
-//         const savedSchedule = await newSchedule.save();
+        if (!getData || getData.length === 0) {
+            response.success = false;
+            response.message = "Schedule Not Found.";
+            response.data = null;
+            res.status(404).json(response);
+        } else {
+            response.success = true;
+            response.message = "Schedule Get Successfully.";
+            response.data = getData;
+            res.status(200).json(response);
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error";
+        response.data = null;
+        res.status(500).json(response);
+    }
+}
 
-//         return res.status(201).json({
-//             success: true,
-//             message: "Schedule created successfully",
-//             data: savedSchedule
-//         });
 
-//     } catch (error) {
-//         console.error(error);
-//         return res.status(500).json({
-//             success: false,
-//             message: 'Internal Server Error',
-//             data: null
-//         });
-//     }
-// };
+module.exports.scheduleDelete = async (req, res) => {
+    try {
+        const { _id } = req.params;
+
+        const Data = await Schedule.findByIdAndDelete(_id);
+
+        if (!Data || Data.length === 0) {
+            response.success = false;
+            response.message = "Schedule Not Found.";
+            response.data = null;
+            res.status(404).json(response);
+        } else {
+            response.success = true;
+            response.message = "Schedule Deleted Successfully.";
+            response.data = Data;
+            res.status(200).json(response);
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error";
+        response.data = null;
+        res.status(500).json(response);
+    }
+}

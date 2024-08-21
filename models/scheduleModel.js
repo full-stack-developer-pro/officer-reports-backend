@@ -3,12 +3,12 @@ const mongoose = require('mongoose');
 const scheduleSchema = new mongoose.Schema({
     siteId: {
         type: mongoose.Schema.ObjectId,
-        ref : "Site",
+        ref: "Site",
         required: true
     },
     officerId: {
         type: mongoose.Schema.ObjectId,
-        ref : "Officer",
+        ref: "Officer",
         required: true
     },
     from: {
@@ -23,11 +23,15 @@ const scheduleSchema = new mongoose.Schema({
     body: {
         type: String,
     },
-    dates: [{
-        type: String 
-    }]
+    dates: [
+        {
+            date: { type: String },
+            startTime: { type: String },
+            endTime: { type: String },
+        },
+    ],
 },
-{timestamps:true},
+    { timestamps: true },
 );
 
 const Schedule = mongoose.model('Schedule', scheduleSchema);

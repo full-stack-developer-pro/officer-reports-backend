@@ -22,4 +22,4 @@ module.exports.comparePasswords = async (password, hashedPassword) => {
         console.error(error);
         throw  Error('Password comparison failed');
     }
-};
+}; 
