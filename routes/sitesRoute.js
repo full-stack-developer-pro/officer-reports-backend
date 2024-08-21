@@ -11,6 +11,6 @@ app.post('/add', validator.body(sitesValidator.sitesAddSchema), Controller.addSi
 app.put('/update/:siteId', validator.body(sitesValidator.sitesUpdateSchema), Controller.updateSite); 
 app.get("/get/:_id", Controller.siteGetById);
 app.get("/getAll", Controller.getAllSites);
-app.delete("/getAll", Controller.siteDelete);
+app.delete("/delete/:_id", Controller.siteDelete);
 
 module.exports = (app);
