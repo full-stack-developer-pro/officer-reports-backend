@@ -62,7 +62,12 @@ const sitesSchema = new Schema({
     },
     reportingEnabled: {
         type: Boolean,
-        default: true
+    },
+    tourTrackingEnabled: {
+        type: Boolean
+    },
+    HIPAACompliant: {
+        type : Boolean,
     },
     SRApprovalRequired: {
         type: Boolean,
