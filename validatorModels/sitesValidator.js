@@ -61,4 +61,21 @@ module.exports.sitesUpdateSchema = Joi.object({
     siteName: Joi.string().required(),
     startingAddress: Joi.string().optional(),
     timeZoneId: Joi.number().optional(),
+    clockInWindowBefore: Joi.number().optional(),
+    clockOutWindowAfter: Joi.number().optional(),
+    clockOutWindowBefore: Joi.number().optional(),
+    checkClockIn: Joi.boolean().optional(),
+    checkOTTScans: Joi.boolean().optional(),
+    smsToSupervisor: Joi.boolean().optional(),
+    sendGeoFenceAlert: Joi.boolean().optional(),
+    landline1: Joi.string().required(),
+    landline2: Joi.string().required(),
+    minimumScanCount: Joi.number().optional(),
+    minimumStopsScanned: Joi.number().optional(),
+    tourTrackingEnabled: Joi.boolean().optional(),
+    HIPAACompliant: Joi.boolean().optional(),
 });
+
+
+
+
