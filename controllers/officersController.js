@@ -20,7 +20,6 @@ module.exports.officerCreate = async (req, res) => {
             return res.status(409).send(response);
         }
 
-
         const hashedPassword = await bcryptService.hashPassword(password);
 
         const newUser = new Officer({
