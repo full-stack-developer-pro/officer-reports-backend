@@ -1,0 +1,27 @@
+const mongoose = require('mongoose');
+
+const listSchema = new mongoose.Schema({
+    typeId: [{
+        type: mongoose.Schema.ObjectId,
+        ref: "Type"
+    }],
+    adminId: {
+        type: mongoose.Schema.ObjectId,
+        ref: "Admin"
+    },
+},
+{timestamps:true},
+);
+
+const ListType = mongoose.model('ListType', listSchema);
+
+module.exports = ListType;
+
+//type lists
+
+// {
+//     "TypeId": 44070,
+//     "CustomerId": 60282,
+//     "TypeName": "test",
+//     "Color": "#c6c010"
+// }

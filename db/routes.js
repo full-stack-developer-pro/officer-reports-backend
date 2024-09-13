@@ -4,12 +4,14 @@ module.exports.set_routes = (app) => {
     const officer = require('../routes/officersRoute');
     const sites = require('../routes/sitesRoute');
     const schedule = require('../routes/scheduleRoute');
-    const listType = require('../routes/listTypeRoute');
+    const type = require('../routes/typeRoute');
+    const typeList = require('../routes/typeListRoute');
   
     app.use('/api/admin', admin);
     app.use('/api/client', client);
     app.use('/api/officer', officer);
     app.use('/api/site', sites);
     app.use('/api/schedule', schedule);
-    app.use('/api/list-type', listType);
+    app.use('/api/type', type);
+    app.use('/api/type-list', typeList);
   };

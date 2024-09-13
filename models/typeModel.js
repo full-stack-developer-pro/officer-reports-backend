@@ -15,6 +15,6 @@ const listSchema = new mongoose.Schema({
 {timestamps:true},
 );
 
-const ListType = mongoose.model('ListType', listSchema);
+const ListType = mongoose.model('Type', listSchema);
 
 module.exports = ListType;

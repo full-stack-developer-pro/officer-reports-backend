@@ -1,7 +1,7 @@
-const ListType = require("../models/listTypeModel");
+const ListType = require("../models/typeModel");
 const response = require("../services/response");
 
-module.exports.createListType = async (req, res) => {
+module.exports.addType = async (req, res) => {
     try {
         const { color, typeName, category } = req.body;
 
@@ -24,7 +24,7 @@ module.exports.createListType = async (req, res) => {
 
         return res.status(201).json({
             success: true,
-            message: "List Type added successfully.",
+            message: "Type added successfully.",
             data: savedData,
         });
     } catch (error) {
@@ -36,7 +36,7 @@ module.exports.createListType = async (req, res) => {
     }
 };
 
-module.exports.updateListType = async (req, res) => {
+module.exports.updateType = async (req, res) => {
     try {
         const { id } = req.params;
         const { color, typeName } = req.body;
@@ -45,7 +45,7 @@ module.exports.updateListType = async (req, res) => {
         if (existingTypeName) {
             return res.status(400).json({
                 success: false,
-                message: "This Type Name already exists. Please try with a different name.",
+                message: "Type Name already exists. Please try with a different name.",
                 data: null,
             });
         }
@@ -59,14 +59,14 @@ module.exports.updateListType = async (req, res) => {
         if (!updatedListType) {
             return res.status(404).json({
                 success: false,
-                message: "List Type not found.",
+                message: "Type not found.",
                 data: null,
             });
         }
 
         return res.status(200).json({
             success: true,
-            message: "List Type updated successfully.",
+            message: "Type updated successfully.",
             data: updatedListType,
         });
     } catch (error) {
@@ -78,7 +78,7 @@ module.exports.updateListType = async (req, res) => {
     }
 };
 
-module.exports.listTypeGetById = async (req, res) => {
+module.exports.typeGetById = async (req, res) => {
     try {
         const { _id } = req.params;
 
@@ -86,12 +86,12 @@ module.exports.listTypeGetById = async (req, res) => {
 
         if (!getData || getData.length === 0) {
             response.success = false;
-            response.message = "List Type Not Found.";
+            response.message = "Type Not Found.";
             response.data = null;
             res.status(404).json(response);
         } else {
             response.success = true;
-            response.message = "List Type Get Successfully.";
+            response.message = "Type Get Successfully.";
             response.data = getData;
             res.status(200).json(response);
         }
@@ -103,7 +103,7 @@ module.exports.listTypeGetById = async (req, res) => {
     }
 }
 
-module.exports.getAllListTypes = async (req, res) => {
+module.exports.getAllLists = async (req, res) => {
     const { category } = req.query;
     const query = category ? { category } : {};
 
@@ -119,7 +119,7 @@ module.exports.getAllListTypes = async (req, res) => {
         } else {
             return res.status(200).json({
                 success: true,
-                message: "List Types retrieved successfully.",
+                message: "Types retrieved successfully.",
                 data: getData,
             });
         }
@@ -132,7 +132,7 @@ module.exports.getAllListTypes = async (req, res) => {
     }
 };
 
-module.exports.listTypeDelete = async (req, res) => {
+module.exports.typeDelete = async (req, res) => {
     try {
         const { _id } = req.params;
 
@@ -140,12 +140,12 @@ module.exports.listTypeDelete = async (req, res) => {
 
         if (!Data || Data.length === 0) {
             response.success = false;
-            response.message = "List Type Not Found.";
+            response.message = "Type Not Found.";
             response.data = null;
             res.status(404).json(response);
         } else {
             response.success = true;
-            response.message = "List Type Deleted Successfully.";
+            response.message = "Type Deleted Successfully.";
             response.data = Data;
             res.status(200).json(response);
         }
