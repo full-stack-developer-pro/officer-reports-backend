@@ -6,6 +6,8 @@ module.exports.set_routes = (app) => {
     const schedule = require('../routes/scheduleRoute');
     const type = require('../routes/typeRoute');
     const typeList = require('../routes/typeListRoute');
+    const observation = require('../routes/observationRoute');
+    const activityReport = require('../routes/dailyActivityRoute');
   
     app.use('/api/admin', admin);
     app.use('/api/client', client);
@@ -14,4 +16,6 @@ module.exports.set_routes = (app) => {
     app.use('/api/schedule', schedule);
     app.use('/api/type', type);
     app.use('/api/type-list', typeList);
+    app.use('/api/observation', observation);
+    app.use('/api/daily-activity-report', activityReport);
   };

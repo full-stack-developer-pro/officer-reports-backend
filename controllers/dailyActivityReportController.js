@@ -1,0 +1,167 @@
+const DailyActivityReport = require("../models/dailyActivityReportModel");
+const response = require("../services/response");
+
+module.exports.addDailyActivityReport = async (req, res) => {
+    try {
+        const { additionalNotes, postItemsReceived, postShift, relievingOfficerFirstName, relievingOfficerLastName, specialInstructions, observations, clientSiteId } = req.body;
+        
+        const attachments = req.files;
+
+        const attachmentsPaths = attachments.map((image) => ({
+          path: image.path,
+          url: `/uploads/${image.filename}`,
+        }));
+
+        const addData = new DailyActivityReport({
+            additionalNotes, 
+            postItemsReceived, 
+            postShift, 
+            relievingOfficerFirstName, 
+            relievingOfficerLastName, 
+            specialInstructions, 
+            observations, 
+            clientSiteId ,
+            attachments: attachmentsPaths,
+        });
+
+        const savedData = await addData.save();
+
+        return res.status(201).json({
+            success: true,
+            message: "Daily Activity Report added successfully.",
+            data: savedData,
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};
+
+module.exports.updateDailyActivityReport = async (req, res) => {
+    try {
+      const { _id } = req.params;
+      const { additionalNotes, postItemsReceived, postShift, relievingOfficerFirstName, relievingOfficerLastName, specialInstructions, observations, clientSiteId } = req.body;
+      const attachments = req.files;
+
+      const existingData = await DailyActivityReport.findById(_id);
+      if (!existingData) {
+        return res.status(404).json({
+          success: false,
+          message: "Daily Activity Report not found",
+          data: null
+        });
+      }
+  
+      existingData.additionalNotes = additionalNotes || existingData.additionalNotes;
+      existingData.postItemsReceived = postItemsReceived || existingData.postItemsReceived;
+      existingData.postShift = postShift || existingData.postShift;
+      existingData.relievingOfficerFirstName = relievingOfficerFirstName || existingData.relievingOfficerFirstName;
+      existingData.relievingOfficerLastName = relievingOfficerLastName || existingData.relievingOfficerLastName;
+      existingData.specialInstructions = specialInstructions || existingData.specialInstructions;
+      existingData.observations = observations || existingData.observations;
+      existingData.clientSiteId = clientSiteId || existingData.clientSiteId;
+  
+      if (attachments && attachments.length > 0) {
+        const attachmentsPaths = images.map((image) => ({
+          path: image.path,
+          url: `/uploads/${image.filename}`,
+        }));
+        existingData.attachments = attachmentsPaths;
+      }
+      await existingData.save();
+  
+      response.success = true;
+      response.message = 'daily activity report updated successfully';
+      response.data = existingData;
+  
+      res.status(200).json(response);
+    } catch (error) {
+      console.error(error);
+  
+      response.success = false;
+      response.message = 'Internal Server Error';
+      response.data = null;
+      res.status(500).json(response);
+    }
+  };
+
+
+module.exports.dailyActivityReportGetById = async (req, res) => {
+    try {
+        const { _id } = req.params;
+
+        const getData = await DailyActivityReport.findById(_id);
+
+        if (!getData || getData.length === 0) {
+            response.success = false;
+            response.message = "Data Not Found.";
+            response.data = null;
+            res.status(404).json(response);
+        } else {
+            response.success = true;
+            response.message = "Daily Activity Report Get Successfully.";
+            response.data = getData;
+            res.status(200).json(response);
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error";
+        response.data = null;
+        res.status(500).json(response);
+    }
+}
+
+module.exports.getAllDailyActivityReports = async (req, res) => {
+    try {
+        const getData = await DailyActivityReport.find();
+
+        if (!getData || getData.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Data Not Found.",
+                data: null,
+            });
+        } else {
+            return res.status(200).json({
+                success: true,
+                message: "Daily Activity Report retrieved successfully.",
+                data: getData,
+            });
+        }
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};
+
+module.exports.dailyActivityReportDelete = async (req, res) => {
+    try {
+        const { _id } = req.params;
+
+        const Data = await DailyActivityReport.findByIdAndDelete(_id);
+
+        if (!Data || Data.length === 0) {
+            response.success = false;
+            response.message = "Data Not Found.";
+            response.data = null;
+            res.status(404).json(response);
+        } else {
+            response.success = true;
+            response.message = "Daily Activity Report Deleted Successfully.";
+            response.data = Data;
+            res.status(200).json(response);
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error";
+        response.data = null;
+        res.status(500).json(response);
+    }
+}
+
