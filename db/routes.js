@@ -1,4 +1,5 @@
 module.exports.set_routes = (app) => {
+
     const admin = require('../routes/adminRoute');
     const client = require('../routes/clientRoute');
     const officer = require('../routes/officersRoute');
@@ -8,6 +9,8 @@ module.exports.set_routes = (app) => {
     const typeList = require('../routes/typeListRoute');
     const observation = require('../routes/observationRoute');
     const activityReport = require('../routes/dailyActivityRoute');
+    const fieldInspection = require('../routes/fieldInspectionRoute');
+    const IncedentReport = require('../routes/incedentReportRoute');
   
     app.use('/api/admin', admin);
     app.use('/api/client', client);
@@ -18,4 +21,6 @@ module.exports.set_routes = (app) => {
     app.use('/api/type-list', typeList);
     app.use('/api/observation', observation);
     app.use('/api/daily-activity-report', activityReport);
+    app.use('/api/field-inspection', fieldInspection);
+    app.use('/api/incedent-report', IncedentReport);
   };

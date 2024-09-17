@@ -10,8 +10,14 @@ additionalComments: {
 adminQuestions: {
     type: Boolean
 },
+adminQuestionDetail: {
+    type: String
+},
 alert: {
     type: Boolean,
+},
+alertDetail: {
+    type: String,
 },
 clientSiteId: {
     type: mongoose.Schema.ObjectId,
@@ -35,6 +41,9 @@ createdLongitude: {
 DARCompleted: {
     type: Boolean
 },
+DARCompletedDetail: {
+    type: String
+},
 deviceInfo: {
     type: String
 },
@@ -44,14 +53,23 @@ deviceType: {
 distracted: {
     type: Boolean
 },
+distractedDetail: {
+    type: String
+},
 inspectedOfficer: {
     type: String,
 },
 knowPostOrders: {
     type: Boolean
 },
+knowPostOrdersDetail: {
+    type: String
+},
 meetClient: {
     type: Boolean
+},
+meetClientDetail: {
+    type: String
 },
 officerAttachments: {
     type: Array
@@ -83,8 +101,17 @@ properUniformDetail: {
 properlyGroomed: {
     type: Boolean,
 },
+properlyGroomedDetail: {
+    type: String
+},
 validLicenses: {
     type: Boolean
+},
+validLicensesDetail: {
+    type: String
+},
+vehicleDocsDetail: {
+    type: String
 },
 vehicleConditionDetail: {
     type: String
@@ -99,6 +126,9 @@ vehicleAttachments: {
     type: Array
 },
 vehicleServiceRequired: {
+    type: String
+},
+vehicleServiceRequiredDetail: {
     type: String
 }
 },
