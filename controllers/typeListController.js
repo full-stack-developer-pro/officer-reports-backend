@@ -3,11 +3,12 @@ const response = require("../services/response");
 
 module.exports.createListType = async (req, res) => {
     try {
-        const { typeId, adminId } = req.body;
+        const { listName, adminId, isDefault } = req.body;
 
         const addData = new ListType({
-            typeId,
-            adminId
+            listName,
+            adminId,
+            isDefault
         });
 
         const savedData = await addData.save();
@@ -30,11 +31,11 @@ module.exports.createListType = async (req, res) => {
 module.exports.updateTypeList = async (req, res) => {
     try {
         const { id } = req.params;
-        const { typeId } = req.body;
+        const { listName, isDefault } = req.body;
 
         const updatedListType = await ListType.findByIdAndUpdate(
             id,
-            { typeId },
+            { listName, isDefault },
             { new: true, runValidators: true }
         );
 
@@ -63,8 +64,7 @@ module.exports.typeListGetById = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const getData = await ListType.findById(_id)
-                        .populate("typeId");
+        const getData = await ListType.findById(_id);
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -87,12 +87,7 @@ module.exports.typeListGetById = async (req, res) => {
 
 module.exports.getAllTypeLists = async (req, res) => {
     try {
-        const getData = await ListType.find()
-                        .populate("typeId")
-                        .populate({
-                            path: 'adminId',
-                            select: 'firstName'
-                        });
+        const getData = await ListType.find();
 
         if (!getData || getData.length === 0) {
             return res.status(200).json({

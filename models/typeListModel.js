@@ -1,10 +1,13 @@
 const mongoose = require('mongoose');
 
 const listSchema = new mongoose.Schema({
-    typeId: [{
-        type: mongoose.Schema.ObjectId,
-        ref: "Type"
-    }],
+    listName: {
+        type: String,
+    },
+    isDefault: {
+        type: Boolean,
+        default: false
+    },
     adminId: {
         type: mongoose.Schema.ObjectId,
         ref: "Admin"

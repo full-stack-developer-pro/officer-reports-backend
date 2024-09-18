@@ -28,7 +28,8 @@ typeIfOther: {
     type: String
 },
 userId: {
-    type: String
+    type: mongoose.Schema.ObjectId,
+    ref: "Officer"
 },
 }, 
 { timestamps: true }

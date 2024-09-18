@@ -30,6 +30,10 @@ const dailyActivitySchema = new mongoose.Schema({
         type: mongoose.Schema.ObjectId,
         ref: "Site"
     },
+    userId: {
+        type: mongoose.Schema.ObjectId,
+        ref: "Officer"
+    },
 },
 {timestamps:true},
 );

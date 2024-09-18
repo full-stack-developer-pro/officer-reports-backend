@@ -54,7 +54,7 @@ module.exports.incedentReportUpdate = async (req, res) => {
     try {
         const { id } = req.params;
         const { clientSiteId, afterTypeChange, fireTruckNumber, fromMain, incidentDate, incidentDetails, incidentLocation, incidentOtherType, incidentReportNumber,
-            incidentSummary, incidentTypeId, officerActions, policeCalled, policeInfo, suspectContactInfo, suspectNames, userId, victimContactInfo, victimName, whyPoliceNotCalled, witnessContactInfo,
+            incidentSummary, incidentTypeId, officerActions, policeCalled, policeInfo, suspectContactInfo, suspectNames, victimContactInfo, victimName, whyPoliceNotCalled, witnessContactInfo,
             witnessNames} = req.body;
 
         const attachments = req.files;
@@ -81,7 +81,6 @@ module.exports.incedentReportUpdate = async (req, res) => {
             policeInfo, 
             suspectContactInfo, 
             suspectNames, 
-            userId, 
             victimContactInfo, 
             victimName, 
             whyPoliceNotCalled, 

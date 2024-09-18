@@ -8,6 +8,12 @@ module.exports.addMaintenanceReportSchema = Joi.object({
         }
         return value;
     }).required(),
+    userId: Joi.string().custom((value, helpers) => {
+        if (!ObjectId.isValid(value)) {
+            return helpers.error('any.invalid');
+        }
+        return value;
+    }).required(),
     afterTypeChange: Joi.boolean().optional(),
     details: Joi.string().required(),
     maintenanceTypeId: Joi.string().required(),

@@ -3,7 +3,7 @@ const response = require("../services/response");
 
 module.exports.addDailyActivityReport = async (req, res) => {
     try {
-        const { additionalNotes, postItemsReceived, postShift, relievingOfficerFirstName, relievingOfficerLastName, specialInstructions, observations, clientSiteId } = req.body;
+        const { additionalNotes, userId, postItemsReceived, postShift, relievingOfficerFirstName, relievingOfficerLastName, specialInstructions, observations, clientSiteId } = req.body;
         
         const attachments = req.files;
 
@@ -22,6 +22,7 @@ module.exports.addDailyActivityReport = async (req, res) => {
             observations, 
             clientSiteId ,
             attachments: attachmentsPaths,
+            userId
         });
 
         const savedData = await addData.save();

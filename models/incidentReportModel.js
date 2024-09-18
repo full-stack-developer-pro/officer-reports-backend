@@ -55,7 +55,8 @@ const incidentReportSchema = new Schema({
         type: String,
     },
     userId: {
-        type: String,
+        type: mongoose.Schema.ObjectId,
+        ref: "Officer"
     },
     victimContactInfo: {
         type: String

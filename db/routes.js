@@ -11,6 +11,8 @@ module.exports.set_routes = (app) => {
     const activityReport = require('../routes/dailyActivityRoute');
     const fieldInspection = require('../routes/fieldInspectionRoute');
     const IncedentReport = require('../routes/incedentReportRoute');
+    const maintenanceReport = require('../routes/maintenanceReportRoute');
+    const parkingReport = require('../routes/parkingViolationRoute');
   
     app.use('/api/admin', admin);
     app.use('/api/client', client);
@@ -23,4 +25,6 @@ module.exports.set_routes = (app) => {
     app.use('/api/daily-activity-report', activityReport);
     app.use('/api/field-inspection', fieldInspection);
     app.use('/api/incedent-report', IncedentReport);
+    app.use('/api/maintenance-report', maintenanceReport);
+    app.use('/api/parking-violation', parkingReport);
   };

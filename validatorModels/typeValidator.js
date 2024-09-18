@@ -21,12 +21,7 @@ module.exports.listTypeSchema = Joi.object({
         }
         return value;
     }).required(),
-    typeId: Joi.array().items(Joi.string().custom((value, helpers) => {
-        if (!ObjectId.isValid(value)) {
-            return helpers.error('any.invalid', { message: 'Invalid typeId, must be a valid ObjectId' });
-        }
-        return value;
-    })).required().messages({
-        'array.base': 'typeId must be an array of ObjectId strings',
-    })
+    listName: Joi.string().required(),
+    isDefault: Joi.boolean().optional(),
+    
 });

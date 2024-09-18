@@ -8,6 +8,12 @@ module.exports.addDailyActivityReportSchema = Joi.object({
         }
         return value;
     }).required(),
+    userId : Joi.string().custom((value, helpers) => {
+        if (!ObjectId.isValid(value)) {
+            return helpers.error('any.invalid');
+        }
+        return value;
+    }).required(),
     observations: Joi.array().items(Joi.string().custom((value, helpers) => {
         if (!ObjectId.isValid(value)) {
             return helpers.error('any.invalid');

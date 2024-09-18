@@ -2,7 +2,7 @@ const Controller = require('../controllers/maintenanceReportController')
 const express = require('express');
 const app = express();
 const validator = require('express-joi-validation').createValidator({passError:true})
-const dailyReportValidator = require('../validatorModels/dailyActivityReportValidator');
+const maintenanceValidator = require('../validatorModels/maintenanceReportValidator');
 const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 const multer = require('multer');
@@ -18,11 +18,11 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
-app.post('/add', upload.array("attachments", 20), Controller.maintenanceReportAdd);
-// app.put('/update/:id', upload.array("attachments", 20), Controller.incedentReportUpdate);
-// app.get('/get/:_id', Controller.incedentReportGetById );
-// app.get('/getAll', Controller.getAllIncedentReport );
-// app.delete('/delete/:_id', Controller.incedentReportDelete );
+app.post('/add', upload.array("attachments", 20),validator.body(maintenanceValidator.addMaintenanceReportSchema), Controller.maintenanceReportAdd);
+app.put('/update/:id', upload.array("attachments", 20), Controller.maintenanceReportUpdate);
+app.get('/get/:_id', Controller.maintenanceReportGetById);
+app.get('/getAll', Controller.getAllMaintenanceReport);
+app.delete('/delete/:_id', Controller.maintenanceReportDelete );
 
 
 module.exports = (app);
