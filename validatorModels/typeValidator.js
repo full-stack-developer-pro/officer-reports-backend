@@ -23,6 +23,6 @@ module.exports.listTypeSchema = Joi.object({
     }).required(),
     listName: Joi.string().required(),
     isDefault: Joi.boolean().optional(),
-    category:  Joi.string().required(),
+    category: Joi.string().valid("Equipment", "Incident", "Maintenance", "Observation", "Parking_Violation", "Visitor_ID").required(),
     
 });

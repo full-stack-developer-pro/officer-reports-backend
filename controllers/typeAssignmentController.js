@@ -3,12 +3,13 @@ const response = require("../services/response");
 
 module.exports.typeAssignmentCreate = async (req, res) => {
     try {
-        const { typeListId, typeIds, adminId } = req.body;
+        const { typeListId, typeIds, adminId, category } = req.body;
 
         const addData = new TypeAssignment({
             typeListId, 
             typeIds,
-            adminId
+            adminId,
+            category
         });
 
         const savedData = await addData.save();

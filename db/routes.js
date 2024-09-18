@@ -13,6 +13,7 @@ module.exports.set_routes = (app) => {
     const IncedentReport = require('../routes/incedentReportRoute');
     const maintenanceReport = require('../routes/maintenanceReportRoute');
     const parkingReport = require('../routes/parkingViolationRoute');
+    const typeAssignment = require('../routes/typeAssignmentRoute');
   
     app.use('/api/admin', admin);
     app.use('/api/client', client);
@@ -27,4 +28,5 @@ module.exports.set_routes = (app) => {
     app.use('/api/incedent-report', IncedentReport);
     app.use('/api/maintenance-report', maintenanceReport);
     app.use('/api/parking-violation', parkingReport);
+    app.use('/api/types-assignment', typeAssignment);
   };

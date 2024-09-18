@@ -88,7 +88,10 @@ module.exports.typeListGetById = async (req, res) => {
 
 module.exports.getAllTypeLists = async (req, res) => {
     try {
-        const getData = await ListType.find();
+        const { category } = req.query;
+        const query = category ? { category } : {};
+
+        const getData = await ListType.find(query);
 
         if (!getData || getData.length === 0) {
             return res.status(200).json({

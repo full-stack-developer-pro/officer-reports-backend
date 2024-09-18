@@ -20,4 +20,5 @@ module.exports.typeAssignmentSchema = Joi.object({
         }
         return value;
     })).required(),
+    category: Joi.string().valid("Equipment", "Incident", "Maintenance", "Observation", "Parking_Violation", "Visitor_ID").required(),
 });
