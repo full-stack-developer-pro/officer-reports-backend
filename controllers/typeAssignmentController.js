@@ -6,7 +6,7 @@ module.exports.typeAssignmentCreate = async (req, res) => {
         const { typeListId, typeIds, adminId, category } = req.body;
 
         const addData = new TypeAssignment({
-            typeListId, 
+            typeListId,
             typeIds,
             adminId,
             category
@@ -87,15 +87,17 @@ module.exports.typeAssignmentGetById = async (req, res) => {
     }
 }
 
-module.exports.getAllAssignment= async (req, res) => {
+module.exports.getAllAssignment = async (req, res) => {
+    const { category } = req.query;
+    const query = category ? { category } : {};
     try {
-        const getData = await TypeAssignment.find()
-                         .populate("typeListId")
-                         .populate("typeIds")
-                         .populate({
-                            path: "adminId",
-                            select: "firstName"
-                         });
+        const getData = await TypeAssignment.find(query)
+            .populate("typeListId")
+            .populate("typeIds")
+            .populate({
+                path: "adminId",
+                select: "firstName"
+            });
 
         if (!getData || getData.length === 0) {
             return res.status(404).json({

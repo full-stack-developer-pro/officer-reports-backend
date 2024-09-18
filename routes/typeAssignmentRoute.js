@@ -8,9 +8,9 @@ const auth = require("../services/roleService")
 
 
 app.post('/create', validator.body(typeAssignmentValidator.typeAssignmentSchema), Controller.typeAssignmentCreate); 
-// app.put('/update/:id',checkUserAuth, auth.admin, Controller.updateTypeList); 
-// app.get('/get/:_id', Controller.typeListGetById); 
-// app.get('/getAll',checkUserAuth, auth.admin, Controller.getAllTypeLists); 
-// app.delete('/delete/:_id',checkUserAuth, auth.admin, Controller.typeListDelete); 
+app.put('/update/:id', Controller.updateTypeAssignment); 
+app.get('/get/:_id', Controller.typeAssignmentGetById); 
+app.get('/getAll', Controller.getAllAssignment); 
+app.delete('/delete/:_id', Controller.assignmentDelete); 
 
 module.exports = (app);
