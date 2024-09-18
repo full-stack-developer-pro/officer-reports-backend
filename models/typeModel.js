@@ -11,6 +11,11 @@ const listSchema = new mongoose.Schema({
         type: String,
         enum: ["Equipment","Incident","Maintenance","Observation","Parking_Violation","Visitor_ID"]
     },
+    adminId: {
+        type: mongoose.Schema.ObjectId,
+        ref : "Admin",
+        required: true
+    },
 },
 {timestamps:true},
 );

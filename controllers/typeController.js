@@ -3,7 +3,7 @@ const response = require("../services/response");
 
 module.exports.addType = async (req, res) => {
     try {
-        const { color, typeName, category } = req.body;
+        const { color, typeName, category, adminId } = req.body;
 
         const existingTypeName = await ListType.findOne({ typeName });
         if (existingTypeName) {
@@ -18,6 +18,7 @@ module.exports.addType = async (req, res) => {
             color,
             typeName,
             category,
+            adminId
         });
 
         const savedData = await addData.save();
