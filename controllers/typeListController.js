@@ -3,12 +3,13 @@ const response = require("../services/response");
 
 module.exports.createListType = async (req, res) => {
     try {
-        const { listName, adminId, isDefault } = req.body;
+        const { listName, adminId, isDefault, category } = req.body;
 
         const addData = new ListType({
             listName,
             adminId,
-            isDefault
+            isDefault,
+            category
         });
 
         const savedData = await addData.save();
