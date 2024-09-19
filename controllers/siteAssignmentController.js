@@ -56,7 +56,7 @@ module.exports.siteAssignmentGetById = async (req, res) => {
                           })
                           .populate({
                             path: "siteIds",
-                            select: "typeName"
+                            select: "siteName"
                           });
 
         if (!getData || getData.length === 0) {

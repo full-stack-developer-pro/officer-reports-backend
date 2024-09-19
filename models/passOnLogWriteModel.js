@@ -76,3 +76,4 @@ const passOnLogSchema = new mongoose.Schema({
 const PassOnLog = mongoose.model('PassOnLog', passOnLogSchema);
 
 module.exports = PassOnLog;
+
