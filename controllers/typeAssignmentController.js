@@ -48,7 +48,16 @@ module.exports.typeAssignmentGetById = async (req, res) => {
     try {
         const { typeListId } = req.params;
 
-        const getData = await TypeAssignment.findOne({typeListId: typeListId});
+        const getData = await TypeAssignment.findOne({ typeListId: typeListId })
+            .populate({
+                path: "typeListId",
+                select: "listName"
+            })
+            .populate({
+                path: "typeIds",
+                select: "typeName"
+            });
+        ;
 
         if (!getData || getData.length === 0) {
             response.success = false;

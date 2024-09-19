@@ -1,4 +1,5 @@
 const SiteAssignment = require("../models/siteAssignmentModel");
+const { populate } = require("../models/typeListModel");
 const response = require("../services/response");
 
 module.exports.siteAssignmentCreateOrUpdate = async (req, res) => {
@@ -48,7 +49,15 @@ module.exports.siteAssignmentGetById = async (req, res) => {
     try {
         const {typeListId } = req.params;
 
-        const getData = await SiteAssignment.findOne({typeListId:typeListId});
+        const getData = await SiteAssignment.findOne({typeListId:typeListId})
+                          .populate({
+                            path: "typeListId",
+                            select: "listName"
+                          })
+                          .populate({
+                            path: "siteIds",
+                            select: "typeName"
+                          });
 
         if (!getData || getData.length === 0) {
             response.success = false;
