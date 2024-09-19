@@ -8,7 +8,7 @@ const auth = require("../services/roleService")
 
 
 app.post('/create', Controller.siteAssignmentCreateOrUpdate); 
-app.get('/get/:_id', Controller.siteAssignmentGetById); 
+app.get('/get/:typeListId', Controller.siteAssignmentGetById); 
 app.get('/getAll', Controller.getAllSiteAssignment); 
 app.delete('/delete/:_id', Controller.assignmentDelete); 
 

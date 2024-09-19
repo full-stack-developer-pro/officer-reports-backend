@@ -46,9 +46,9 @@ module.exports.siteAssignmentCreateOrUpdate = async (req, res) => {
 
 module.exports.siteAssignmentGetById = async (req, res) => {
     try {
-        const { _id } = req.params;
+        const {typeListId } = req.params;
 
-        const getData = await SiteAssignment.findById(_id);
+        const getData = await SiteAssignment.findOne({typeListId:typeListId});
 
         if (!getData || getData.length === 0) {
             response.success = false;

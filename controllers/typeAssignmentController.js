@@ -46,9 +46,9 @@ module.exports.typeAssignmentCreateOrUpdate = async (req, res) => {
 
 module.exports.typeAssignmentGetById = async (req, res) => {
     try {
-        const { _id } = req.params;
+        const { typeListId } = req.params;
 
-        const getData = await TypeAssignment.findById(_id);
+        const getData = await TypeAssignment.findOne({typeListId: typeListId});
 
         if (!getData || getData.length === 0) {
             response.success = false;

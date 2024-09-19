@@ -179,7 +179,7 @@ module.exports.parkingViolationReportDelete = async (req, res) => {
 
 module.exports.parkingViolationSearch = async (req, res) => {
     try {
-        const { parkingViolationTypeId, clientSiteId, licensePlateNumber, LicensePlateComparison } = req.body;
+        const { parkingViolationTypeId, clientSiteId, licensePlateNumber, licensePlateComparison } = req.body;
 
         let query = {};
 
@@ -191,16 +191,16 @@ module.exports.parkingViolationSearch = async (req, res) => {
             query.clientSiteId = clientSiteId;
         }
 
-        if (licensePlateNumber && LicensePlateComparison) {
-            switch (LicensePlateComparison) {
+        if (licensePlateNumber && licensePlateComparison) {
+            switch (licensePlateComparison) {
                 case 'is_equal_to':
                     query.licensePlateNumber = licensePlateNumber;
                     break;
                 case 'starts_with':
-                    query.licensePlateNumber = new RegExp('^' + licensePlateNumber, 'i'); // Case insensitive
+                    query.licensePlateNumber = new RegExp('^' + licensePlateNumber, 'i');
                     break;
                 case 'contain':
-                    query.licensePlateNumber = new RegExp(licensePlateNumber, 'i'); // Case insensitive match
+                    query.licensePlateNumber = new RegExp(licensePlateNumber, 'i');
                     break;
                 default:
                     return res.status(400).json({ message: 'Invalid LicensePlateComparison value' });
@@ -211,6 +211,6 @@ module.exports.parkingViolationSearch = async (req, res) => {
 
         res.status(200).json(parkingViolations);
     } catch (error) {
-        res.status(500).json({ message: 'Server error', error });
+        res.status(500).json({ message: 'Internal Server error', error });
     }
 };

@@ -23,6 +23,7 @@ app.put('/update/:id', upload.array("attachments", 20), Controller.parkingViolat
 app.get('/get/:_id', Controller.parkingViolationReportGetById);
 app.get('/getAll', Controller.getAllParkingViolationReport);
 app.delete('/delete/:_id', Controller.parkingViolationReportDelete);
+app.post('/search', Controller.parkingViolationSearch);
 
 
 module.exports = (app);
