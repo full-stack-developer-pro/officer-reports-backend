@@ -176,3 +176,41 @@ module.exports.parkingViolationReportDelete = async (req, res) => {
     }
 }
 
+
+module.exports.parkingViolationSearch = async (req, res) => {
+    try {
+        const { parkingViolationTypeId, clientSiteId, licensePlateNumber, LicensePlateComparison } = req.body;
+
+        let query = {};
+
+        if (parkingViolationTypeId) {
+            query.parkingViolationTypeId = parkingViolationTypeId;
+        }
+
+        if (clientSiteId) {
+            query.clientSiteId = clientSiteId;
+        }
+
+        if (licensePlateNumber && LicensePlateComparison) {
+            switch (LicensePlateComparison) {
+                case 'is_equal_to':
+                    query.licensePlateNumber = licensePlateNumber;
+                    break;
+                case 'starts_with':
+                    query.licensePlateNumber = new RegExp('^' + licensePlateNumber, 'i'); // Case insensitive
+                    break;
+                case 'contain':
+                    query.licensePlateNumber = new RegExp(licensePlateNumber, 'i'); // Case insensitive match
+                    break;
+                default:
+                    return res.status(400).json({ message: 'Invalid LicensePlateComparison value' });
+            }
+        }
+
+        const parkingViolations = await ParkingViolation.find(query);
+
+        res.status(200).json(parkingViolations);
+    } catch (error) {
+        res.status(500).json({ message: 'Server error', error });
+    }
+};

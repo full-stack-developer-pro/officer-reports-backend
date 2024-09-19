@@ -1,58 +1,40 @@
 const SiteAssignment = require("../models/siteAssignmentModel");
 const response = require("../services/response");
 
-module.exports.siteAssignmentCreate = async (req, res) => {
+module.exports.siteAssignmentCreateOrUpdate = async (req, res) => {
     try {
         const { typeListId, siteIds, adminId, category } = req.body;
 
-        const addData = new SiteAssignment({
-            typeListId,
-            siteIds,
-            adminId,
-            category
-        });
+        let existingRecord = await SiteAssignment.findOne({ typeListId });
 
-        const savedData = await addData.save();
+        if (existingRecord) {
+            existingRecord.siteIds = siteIds;
+            existingRecord.adminId = adminId;
+            existingRecord.category = category;
 
-        return res.status(201).json({
-            success: true,
-            message: "Sites Assign successfully.",
-            data: savedData,
-        });
-    } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-            data: null,
-        });
-    }
-};
+            const updatedData = await existingRecord.save();
 
-module.exports.updateSiteAssignment = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { typeListId, siteIds, } = req.body;
+            return res.status(200).json({
+                success: true,
+                message: "Changes have been saved successfully.",
+                data: updatedData,
+            });
+        } else {
+            const addData = new SiteAssignment({
+                typeListId,
+                siteIds,
+                adminId,
+                category
+            });
 
+            const savedData = await addData.save();
 
-        const updatedListType = await SiteAssignment.findByIdAndUpdate(
-            id,
-            { typeListId, siteIds },
-            { new: true, runValidators: true }
-        );
-
-        if (!updatedListType) {
-            return res.status(404).json({
-                success: false,
-                message: "Assignment not found.",
-                data: null,
+            return res.status(201).json({
+                success: true,
+                message: "Sites assigned successfully.",
+                data: savedData,
             });
         }
-
-        return res.status(200).json({
-            success: true,
-            message: "Site Assignment updated successfully.",
-            data: updatedListType,
-        });
     } catch (error) {
         return res.status(500).json({
             success: false,

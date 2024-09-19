@@ -32,6 +32,7 @@ const officersSchema = new mongoose.Schema({
   payRateOvertime: { type: Number, default: null },
   payRateOvertime2: { type: Number, default: null },
   timeZoneId: { type: Number },
+  
 }, { timestamps: true });
 
 const Officer = mongoose.model('Officer', officersSchema);

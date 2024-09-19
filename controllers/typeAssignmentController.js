@@ -1,58 +1,40 @@
 const TypeAssignment = require("../models/typeAssignmentModel");
 const response = require("../services/response");
 
-module.exports.typeAssignmentCreate = async (req, res) => {
+module.exports.typeAssignmentCreateOrUpdate = async (req, res) => {
     try {
         const { typeListId, typeIds, adminId, category } = req.body;
 
-        const addData = new TypeAssignment({
-            typeListId,
-            typeIds,
-            adminId,
-            category
-        });
+        let existingRecord = await TypeAssignment.findOne({ typeListId });
 
-        const savedData = await addData.save();
+        if (existingRecord) {
+            existingRecord.typeIds = typeIds;
+            existingRecord.adminId = adminId;
+            existingRecord.category = category;
 
-        return res.status(201).json({
-            success: true,
-            message: "Types Assign successfully.",
-            data: savedData,
-        });
-    } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-            data: null,
-        });
-    }
-};
+            const updatedData = await existingRecord.save();
 
-module.exports.updateTypeAssignment = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { typeListId, typeIds, } = req.body;
+            return res.status(200).json({
+                success: true,
+                message: "Changes have been saved successfully.",
+                data: updatedData,
+            });
+        } else {
+            const addData = new TypeAssignment({
+                typeListId,
+                typeIds,
+                adminId,
+                category
+            });
 
+            const savedData = await addData.save();
 
-        const updatedListType = await TypeAssignment.findByIdAndUpdate(
-            id,
-            { typeListId, typeIds },
-            { new: true, runValidators: true }
-        );
-
-        if (!updatedListType) {
-            return res.status(404).json({
-                success: false,
-                message: "Assignment not found.",
-                data: null,
+            return res.status(201).json({
+                success: true,
+                message: "Types assigned successfully.",
+                data: savedData,
             });
         }
-
-        return res.status(200).json({
-            success: true,
-            message: "Assignment updated successfully.",
-            data: updatedListType,
-        });
     } catch (error) {
         return res.status(500).json({
             success: false,

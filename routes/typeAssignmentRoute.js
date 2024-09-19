@@ -7,8 +7,7 @@ const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 
 
-app.post('/create', validator.body(typeAssignmentValidator.typeAssignmentSchema), Controller.typeAssignmentCreate); 
-app.put('/update/:id', Controller.updateTypeAssignment); 
+app.post('/create', Controller.typeAssignmentCreateOrUpdate); 
 app.get('/get/:_id', Controller.typeAssignmentGetById); 
 app.get('/getAll', Controller.getAllAssignment); 
 app.delete('/delete/:_id', Controller.assignmentDelete); 
