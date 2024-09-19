@@ -15,6 +15,7 @@ module.exports.set_routes = (app) => {
     const parkingReport = require('../routes/parkingViolationRoute');
     const typeAssignment = require('../routes/typeAssignmentRoute');
     const siteAssignment = require('../routes/siteAssignmentRoute');
+    const passOnLog = require('../routes/passOnLogWriteRoute');
   
     app.use('/api/admin', admin);
     app.use('/api/client', client);
@@ -31,4 +32,5 @@ module.exports.set_routes = (app) => {
     app.use('/api/parking-violation', parkingReport);
     app.use('/api/types-assignment', typeAssignment);
     app.use('/api/site-assignment', siteAssignment);
+    app.use('/api/passOnLogWrite', passOnLog);
   };

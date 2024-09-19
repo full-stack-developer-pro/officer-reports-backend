@@ -60,10 +60,10 @@ module.exports.typeAssignmentGetById = async (req, res) => {
         ;
 
         if (!getData || getData.length === 0) {
-            response.success = false;
+            response.success = true;
             response.message = "Assignment Not Found.";
             response.data = null;
-            res.status(404).json(response);
+            res.status(200).json(response);
         } else {
             response.success = true;
             response.message = "Assignment Get Successfully.";
@@ -91,8 +91,8 @@ module.exports.getAllAssignment = async (req, res) => {
             });
 
         if (!getData || getData.length === 0) {
-            return res.status(404).json({
-                success: false,
+            return res.status(200).json({
+                success: true,
                 message: "Data Not Found.",
                 data: null,
             });
