@@ -18,19 +18,19 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
-app.post('/add', upload.fields([
+app.post('/add', checkUserAuth, auth.officer, upload.fields([
     { name: 'officerAttachments', maxCount: 20 },
     { name: 'vehicleAttachments', maxCount: 20 }
 ]), Controller.fieldInspectionAdd);
 
-app.put('/update/:id', upload.fields([
+app.put('/update/:id', checkUserAuth, auth.admin, upload.fields([
     { name: 'officerAttachments', maxCount: 20 },
     { name: 'vehicleAttachments', maxCount: 20 }
 ]), Controller.fieldInspectionUpdate);
 
-app.get('/get/:_id', Controller.fieldInspectionGetById );
-app.get('/getAll', Controller.getAllfieldInspections );
-app.delete('/delete/:_id', Controller.fieldInspectionDelete );
+app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.fieldInspectionGetById );
+app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllfieldInspections );
+app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.fieldInspectionDelete );
 
 
 module.exports = (app);

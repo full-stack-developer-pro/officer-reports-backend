@@ -29,7 +29,7 @@ inDriver: {
     type: String
 },
 inNotes: {
-    type: string
+    type: String
 },
 inSealNumber: {
     type: String
@@ -103,6 +103,9 @@ tractorNumber: {
 },
 VIN: {
     type: String,
+},
+attachments: {
+    type: Array,
 }
 }, { timestamps: true });
 

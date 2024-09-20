@@ -17,6 +17,7 @@ module.exports.set_routes = (app) => {
     const siteAssignment = require('../routes/siteAssignmentRoute');
     const passOnLog = require('../routes/passOnLogWriteRoute');
     const temperatureLog = require('../routes/temperatureRoute');
+    const truckCheckIn = require('../routes/truckCheckInRoute');
   
     app.use('/api/admin', admin);
     app.use('/api/client', client);
@@ -35,4 +36,5 @@ module.exports.set_routes = (app) => {
     app.use('/api/site-assignment', siteAssignment);
     app.use('/api/passOnLogWrite', passOnLog);
     app.use('/api/temperatureLog', temperatureLog);
+    app.use('/api/truckCheckIn', truckCheckIn);
   };

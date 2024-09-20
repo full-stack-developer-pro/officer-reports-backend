@@ -1,44 +1,49 @@
-// const TruckCheckIn = require("../models/truckCheckInModel");
-// const response = require("../services/response");
+const TruckCheckIn = require("../models/truckCheckInModel");
+const response = require("../services/response");
 
-// module.exports.temperatureLogCreate = async (req, res) => {
-//     try {
-//         const { clientId, clientSiteId, company, inDate, inDriver, userId, LPNumber, temperature,  
-//             userName, officerFullName, siteName, clientName, fuelLevel, humidity, CO2Level } = req.body;
+module.exports.truckCheckInCreate = async (req, res) => {
+    try {
+        const { clientId, clientSiteId, company, inDate, inDriver, userId, LPNumber, tractorNumber,
+            VIN, inSealNumber, inTrailerNumber, dockBayNumber } = req.body;
 
-//         const reportData = new TruckCheckIn({
-//             equipmentTypeId, 
-//             equipmentId, 
-//             equipmentTypeName, 
-//             adminId, 
-//             clientId, 
-//             userId, 
-//             clientSiteId, 
-//             temperature,  
-//             userName, 
-//             officerFullName, 
-//             siteName, 
-//             clientName, 
-//             fuelLevel, 
-//             humidity, 
-//             CO2Level
-//         });
+        const attachments = req.files;
 
-//         const savedData = await reportData.save();
+        const attachmentsPaths = attachments.map((image) => ({
+            path: image.path,
+            url: `/uploads/${image.filename}`,
+        }));
 
-//         return res.status(201).json({ success: true, message: "temperature log added successfully", data: savedData });
-//     } catch (error) {
-//         console.error(error);
-//         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
-//     }
-// };
+        const reportData = new TruckCheckIn({
+            clientId,
+            clientSiteId,
+            company,
+            inDate,
+            inDriver,
+            userId,
+            LPNumber,
+            tractorNumber,
+            VIN,
+            inSealNumber,
+            inTrailerNumber,
+            dockBayNumber,
+            attachments: attachmentsPaths
+        });
+
+        const savedData = await reportData.save();
+
+        return res.status(201).json({ success: true, message: "truck check in detail added successfully", data: savedData });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    }
+};
 
 
-module.exports.temperatureLogGetById = async (req, res) => {
+module.exports.truckCheckInGetById = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const getData = await TemperatureLog.findById(_id);
+        const getData = await TruckCheckIn.findById(_id);
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -59,9 +64,9 @@ module.exports.temperatureLogGetById = async (req, res) => {
     }
 }
 
-module.exports.getAllTemperatureLog = async (req, res) => {
+module.exports.getAllTruckCheckIn = async (req, res) => {
     try {
-        const getData = await TemperatureLog.find();
+        const getData = await TruckCheckIn.find();
 
         if (!getData || getData.length === 0) {
             return res.status(404).json({
