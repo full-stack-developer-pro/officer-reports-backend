@@ -1,5 +1,4 @@
 const SiteAssignment = require("../models/siteAssignmentModel");
-const { populate } = require("../models/typeListModel");
 const response = require("../services/response");
 
 module.exports.siteAssignmentCreateOrUpdate = async (req, res) => {
@@ -9,7 +8,8 @@ module.exports.siteAssignmentCreateOrUpdate = async (req, res) => {
         let existingRecord = await SiteAssignment.findOne({ typeListId });
 
         if (existingRecord) {
-            existingRecord.siteIds = siteIds;
+    
+            existingRecord.siteIds = [...new Set([...existingRecord.siteIds, ...siteIds])];
             existingRecord.adminId = adminId;
             existingRecord.category = category;
 
@@ -21,18 +21,19 @@ module.exports.siteAssignmentCreateOrUpdate = async (req, res) => {
                 data: updatedData,
             });
         } else {
-            const addData = new SiteAssignment({
+            
+            const newData = new SiteAssignment({
                 typeListId,
                 siteIds,
                 adminId,
-                category
+                category,
             });
 
-            const savedData = await addData.save();
+            const savedData = await newData.save();
 
             return res.status(201).json({
                 success: true,
-                message: "Sites assigned successfully.",
+                message: "Site assigned successfully.",
                 data: savedData,
             });
         }

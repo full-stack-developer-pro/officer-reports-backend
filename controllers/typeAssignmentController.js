@@ -8,7 +8,8 @@ module.exports.typeAssignmentCreateOrUpdate = async (req, res) => {
         let existingRecord = await TypeAssignment.findOne({ typeListId });
 
         if (existingRecord) {
-            existingRecord.typeIds = typeIds;
+    
+            existingRecord.typeIds = [...new Set([...existingRecord.typeIds, ...typeIds])];
             existingRecord.adminId = adminId;
             existingRecord.category = category;
 
@@ -20,18 +21,19 @@ module.exports.typeAssignmentCreateOrUpdate = async (req, res) => {
                 data: updatedData,
             });
         } else {
-            const addData = new TypeAssignment({
+            
+            const newData = new TypeAssignment({
                 typeListId,
                 typeIds,
                 adminId,
-                category
+                category,
             });
 
-            const savedData = await addData.save();
+            const savedData = await newData.save();
 
             return res.status(201).json({
                 success: true,
-                message: "Types assigned successfully.",
+                message: "Type assigned successfully.",
                 data: savedData,
             });
         }
