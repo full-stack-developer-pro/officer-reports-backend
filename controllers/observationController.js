@@ -87,7 +87,11 @@ module.exports.observationGetById = async (req, res) => {
 
 module.exports.getAllObservations = async (req, res) => {
     try {
-        const getData = await Observation.find();
+        const getData = await Observation.find()
+                      .populate({
+                        path: "observationTypeId",
+                        select: "typeName"
+                      });
 
         if (!getData || getData.length === 0) {
             return res.status(404).json({
