@@ -196,8 +196,8 @@ module.exports.getAllfieldInspections = async (req, res) => {
         const getData = await FieldInspection.find();
 
         if (!getData || getData.length === 0) {
-            return res.status(404).json({
-                success: false,
+            return res.status(200).json({
+                success: true,
                 message: "Data Not Found.",
                 data: null,
             });

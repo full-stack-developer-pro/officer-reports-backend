@@ -22,4 +22,8 @@ app.post('/add', checkUserAuth, auth.officer, upload.array("attachments", 20),va
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.truckCheckInGetById);
 app.get('/getAll', checkUserAuth, auth.adminOrOfficer, Controller.getAllTruckCheckIn);
 
+// checked out
+app.put('/checkOut/:id', checkUserAuth, auth.officer, Controller.truckCheckOut);
+app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.truckCheckInAndOutDelete);
+
 module.exports = (app);

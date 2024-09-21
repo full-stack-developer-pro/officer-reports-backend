@@ -94,8 +94,8 @@ module.exports.getAllObservations = async (req, res) => {
                       });
 
         if (!getData || getData.length === 0) {
-            return res.status(404).json({
-                success: false,
+            return res.status(200).json({
+                success: true,
                 message: "Data Not Found.",
                 data: null,
             });

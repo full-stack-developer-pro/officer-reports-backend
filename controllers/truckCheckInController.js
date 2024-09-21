@@ -90,11 +90,57 @@ module.exports.getAllTruckCheckIn = async (req, res) => {
     }
 };
 
-module.exports.temperatureLogDelete = async (req, res) => {
+
+module.exports.truckCheckOut = async (req, res) => {
+    try {
+        const { id } = req.params;  
+        const { outDriver, outNotes, outSealNumber, outTrailerNumber } = req.body;
+
+        const originalCheckIn = await TruckCheckIn.findById(id);
+        if (!originalCheckIn) {
+            return res.status(404).json({ success: false, message: "data not found", data: null });
+        }
+
+        const newCheckIn = new TruckCheckIn({
+            clientId: originalCheckIn.clientId,
+            clientSiteId: originalCheckIn.clientSiteId,
+            company: originalCheckIn.company,
+            inDate: originalCheckIn.inDate,
+            inDriver: originalCheckIn.inDriver,
+            userId: originalCheckIn.userId,
+            LPNumber: originalCheckIn.LPNumber,
+            tractorNumber: originalCheckIn.tractorNumber,
+            VIN: originalCheckIn.VIN,
+            inSealNumber: originalCheckIn.inSealNumber,
+            inTrailerNumber: originalCheckIn.inTrailerNumber,
+            dockBayNumber: originalCheckIn.dockBayNumber,
+            attachments: originalCheckIn.attachments,
+            
+       
+            outDriver,
+            outNotes,
+            outSealNumber,
+            outTrailerNumber,
+            isOut: true,
+            outDate: new Date
+        });
+
+
+        const savedData = await newCheckIn.save();
+
+        return res.status(201).json({ success: true, message: "Truck checked Out.", data: savedData });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    }
+};
+
+
+module.exports.truckCheckInAndOutDelete = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const Data = await TemperatureLog.findByIdAndDelete(_id);
+        const Data = await TruckCheckIn.findByIdAndDelete(_id);
 
         if (!Data || Data.length === 0) {
             response.success = false;
@@ -114,4 +160,3 @@ module.exports.temperatureLogDelete = async (req, res) => {
         res.status(500).json(response);
     }
 }
-
