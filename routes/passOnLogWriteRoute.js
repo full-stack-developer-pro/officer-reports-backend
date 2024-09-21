@@ -18,9 +18,9 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
-app.post('/add', upload.array("attachments", 20), Controller.passOnLogCreate);
-app.get('/get/:_id', Controller.passLogGetById);
-app.get('/getAll', Controller.getAllPassLog);
-app.delete('/delete/:_id', Controller.passLogDelete);
+app.post('/add', checkUserAuth, auth.officer, upload.array("attachments", 20), Controller.passOnLogCreate);
+app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.passLogGetById);
+app.get('/getAll', checkUserAuth, auth.adminOrOfficer, Controller.getAllPassLog);
+app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.passLogDelete);
 
 module.exports = (app);

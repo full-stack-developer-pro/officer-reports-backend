@@ -7,9 +7,9 @@ const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 
 
-app.post('/create', validator.body(scheduleValidator.scheduleAddSchema), Controller.createSchedule); 
-app.get("/get/:_id", Controller.scheduleGetById);
-app.get("/getAll", Controller.getAllSchedule);
-app.delete("/delete/:_id", Controller.scheduleDelete);
+app.post('/create', checkUserAuth, auth.admin, validator.body(scheduleValidator.scheduleAddSchema), Controller.createSchedule); 
+app.get("/get/:_id", checkUserAuth, auth.adminOrOfficer, Controller.scheduleGetById);
+app.get("/getAll", checkUserAuth, auth.adminOrOfficer, Controller.getAllSchedule);
+app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.scheduleDelete);
 
 module.exports = (app);

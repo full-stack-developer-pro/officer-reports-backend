@@ -7,9 +7,9 @@ const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 
 
-app.post('/add', validator.body(tempValidator.temperatureSchema), Controller.temperatureLogCreate);  
-app.get("/get/:_id", Controller.temperatureLogGetById);
-app.get("/getAll", Controller.getAllTemperatureLog);
-app.delete("/delete/:_id", Controller.temperatureLogDelete);
+app.post('/add', checkUserAuth, auth.officer, validator.body(tempValidator.temperatureSchema), Controller.temperatureLogCreate);  
+app.get("/get/:_id", checkUserAuth, auth.adminOrOfficer, Controller.temperatureLogGetById);
+app.get("/getAll", checkUserAuth, auth.admin, Controller.getAllTemperatureLog);
+app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.temperatureLogDelete);
 
 module.exports = (app);
