@@ -23,5 +23,6 @@ app.post('/add', checkUserAuth, auth.officer, upload.array("attachments", 20), C
 app.get("/get/:_id", checkUserAuth, auth.adminOrOfficer, Controller.visitorLogGetById);
 app.get("/getAll", checkUserAuth, auth.admin, Controller.getAllVisitorLogs);
 app.get("/getByUserId/:userId", checkUserAuth, auth.officer, Controller.getAllVisitorLogsByUserId);
+app.put("/check-out/:id", checkUserAuth, auth.officer, Controller.visitorCheckOut);
 
 module.exports = (app);

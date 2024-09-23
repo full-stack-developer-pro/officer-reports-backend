@@ -47,6 +47,15 @@ const visitorSchema = new mongoose.Schema({
     isCheckOut: {
         type: Boolean,
         default: false
+    },
+    outNotes: {
+        type: String,
+    },
+    outDate: {
+        type: String,
+    },
+    inDate: {
+        type: String,
     }
 }, { timestamps: true });
 

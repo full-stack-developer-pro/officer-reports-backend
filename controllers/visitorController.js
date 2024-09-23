@@ -24,12 +24,51 @@ module.exports.visitorLogCreate = async (req, res) => {
             faceCovering,
             inNotes, 
             visitorIdOther,
-            attachments: attachmentsPaths
+            attachments: attachmentsPaths,
+            inDate: new Date
         });
 
         const savedData = await reportData.save();
 
         return res.status(201).json({ success: true, message: "visitor log added successfully", data: savedData });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    }
+};
+
+
+module.exports.visitorCheckOut = async (req, res) => {
+    try {
+        const { id } = req.params;  
+        const { outNotes } = req.body;
+
+        const originalCheckIn = await Visitor.findById(id);
+        if (!originalCheckIn) {
+            return res.status(404).json({ success: false, message: "data not found", data: null });
+        }
+
+        const newCheckIn = new Visitor({
+            LPNumber: originalCheckIn.LPNumber,
+            afterTypeChange: originalCheckIn.afterTypeChange,
+            badgeNumber: originalCheckIn.badgeNumber,
+            visitorName: originalCheckIn.visitorName,
+            clientSiteId: originalCheckIn.clientSiteId,
+            userId: originalCheckIn.userId,
+            visitorIdTypeId: originalCheckIn.visitorIdTypeId,
+            destination: originalCheckIn.destination,
+            inNotes: originalCheckIn.inNotes,
+            visitorIdOther: originalCheckIn.visitorIdOther,
+            
+            outNotes,
+            isCheckOut: true,
+            outDate: new Date
+        });
+
+
+        const savedData = await newCheckIn.save();
+
+        return res.status(201).json({ success: true, message: "Visitor checked Out.", data: savedData });
     } catch (error) {
         console.error(error);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
