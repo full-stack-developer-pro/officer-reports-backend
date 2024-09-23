@@ -50,6 +50,7 @@ const visitorSchema = new mongoose.Schema({
     },
     outNotes: {
         type: String,
+        default: null
     },
     outDate: {
         type: String,
