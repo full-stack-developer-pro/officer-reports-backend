@@ -7,7 +7,7 @@ module.exports.truckCheckInSchema = Joi.object({
             return helpers.message('Invalid clientId');
         }
         return value;
-    }).required(),
+    }).optional(),
     
     clientSiteId: Joi.string().custom((value, helpers) => {
         if (!mongoose.Types.ObjectId.isValid(value)) {
