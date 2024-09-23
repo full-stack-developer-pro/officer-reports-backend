@@ -34,7 +34,7 @@ userId: {
 },
 vacationRequestStatus: {
     type: String,
-    default: null
+    default: "Pending"
 },
 vacationRequestStatusId: {
     type: String

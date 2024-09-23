@@ -21,6 +21,7 @@ const upload = multer({ storage: storage });
 app.post('/add', checkUserAuth, auth.officer, upload.array("attachments", 20),validator.body(truckCheckInValidator.truckCheckInSchema), Controller.truckCheckInCreate);
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.truckCheckInGetById);
 app.get('/getAll', checkUserAuth, auth.adminOrOfficer, Controller.getAllTruckCheckIn);
+app.get('/getByUserId/:userId', checkUserAuth, auth.officer, Controller.getAllTruckLogsByUserId);
 
 // checked out
 app.put('/checkOut/:id', checkUserAuth, auth.officer, Controller.truckCheckOut);

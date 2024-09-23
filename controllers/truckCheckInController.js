@@ -160,3 +160,31 @@ module.exports.truckCheckInAndOutDelete = async (req, res) => {
         res.status(500).json(response);
     }
 }
+
+
+module.exports.getAllTruckLogsByUserId = async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const getData = await TruckCheckIn.find({ userId: userId });
+
+        if (!getData || getData.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Data Not Found.",
+                data: null,
+            });
+        } else {
+            return res.status(200).json({
+                success: true,
+                message: "Data retrieved successfully.",
+                data: getData,
+            });
+        }
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};

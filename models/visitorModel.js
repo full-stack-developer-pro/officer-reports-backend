@@ -1,0 +1,56 @@
+const mongoose = require('mongoose');
+
+const visitorSchema = new mongoose.Schema({
+    LPNumber: {
+        type: String,
+    },
+    afterTypeChange: {
+        type: Boolean,
+        default: true
+    },
+    attachments: {
+        type: Array,
+    },
+    badgeNumber: {
+        type: String,
+    },
+    visitorName: {
+        type: String,
+    },
+    userId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    },
+    clientSiteId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Site"
+    },
+    visitorIdTypeId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Type"
+    },
+    company: {
+        type: String,
+    },
+    destination: {
+        type: String,
+    },
+    faceCovering: {
+        type: String,
+    },
+    inNotes: {
+        type: String,
+    },
+    visitorIdOther: {
+        type: String,
+    },
+    isCheckOut: {
+        type: Boolean,
+        default: false
+    }
+}, { timestamps: true });
+
+const Visitor = mongoose.model('Visitor', visitorSchema);
+
+module.exports = Visitor;
+
