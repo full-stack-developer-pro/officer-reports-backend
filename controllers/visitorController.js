@@ -3,7 +3,7 @@ const response = require("../services/response");
 
 module.exports.visitorLogCreate = async (req, res) => {
     try {
-        const { LPNumber, badgeNumber, visitorName, userId, clientSiteId, visitorIdTypeId, destination, faceCovering,
+        const { LPNumber, badgeNumber, company, visitorName, userId, clientSiteId, visitorIdTypeId, destination, faceCovering,
             inNotes, visitorIdOther } = req.body;
 
         const attachments = req.files;
@@ -24,6 +24,7 @@ module.exports.visitorLogCreate = async (req, res) => {
             faceCovering,
             inNotes, 
             visitorIdOther,
+            company,
             attachments: attachmentsPaths,
             inDate: new Date
         });
@@ -59,6 +60,7 @@ module.exports.visitorCheckOut = async (req, res) => {
             destination: originalCheckIn.destination,
             inNotes: originalCheckIn.inNotes,
             visitorIdOther: originalCheckIn.visitorIdOther,
+            company: originalCheckIn.company,
             
             outNotes,
             isCheckOut: true,
