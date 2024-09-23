@@ -9,20 +9,20 @@ module.exports.temperatureSchema = Joi.object({
         }
         return value;
     }).required(),
-    equipmentTypeName: Joi.string().required(),
+    equipmentTypeName: Joi.string().optional(),
     equipmentId: Joi.string().required(),
     clientId: Joi.string().custom((value, helpers) => {
         if (!mongoose.Types.ObjectId.isValid(value)) {
             return helpers.error("Invalid clientId");
         }
         return value;
-    }).required(),
+    }).optional(),
     adminId: Joi.string().custom((value, helpers) => {
         if (!mongoose.Types.ObjectId.isValid(value)) {
             return helpers.error("Invalid adminId");
         }
         return value;
-    }).required(),
+    }).optional(),
     userId: Joi.string().custom((value, helpers) => {
         if (!mongoose.Types.ObjectId.isValid(value)) {
             return helpers.error("Invalid userId");
@@ -36,7 +36,8 @@ module.exports.temperatureSchema = Joi.object({
         return value;
     }).required(),
     temperature: Joi.number().required(),
-    userName: Joi.string().required(),
+    typeIfOther: Joi.string().optional(),
+    userName: Joi.string().optional(),
     isDeleted: Joi.boolean().optional(),
     deletedDate: Joi.string().allow(null).optional(),
     officerFullName: Joi.string().optional(),

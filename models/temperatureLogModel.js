@@ -4,6 +4,9 @@ const temperatureLogSchema = new mongoose.Schema({
     postShift: {
         type: String
     },
+    typeIfOther: {
+        type: String
+    },
     equipmentTypeId: {
         type: mongoose.Schema.ObjectId,
         ref: "Type"

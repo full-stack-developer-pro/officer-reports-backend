@@ -1,44 +1,46 @@
+const mongoose = require('mongoose');
 
+const vacationSchema = new mongoose.Schema({
+reason: {
+    type: String
+},
+deletedDate: {
+    type: String,
+    default: null
+},
+emailAddress: {
+    type: String
+},
+phone: {
+    type: String,
+},
+startDate: {
+    type: String,
+},
+endDate: {
+    type: String,
+},
+isDeleted: {
+    type: Boolean,
+    default: false
+},
+updatedDate: {
+    type: String,
+    default: null
+},
+userId: {
+    type: mongoose.Schema.ObjectId,
+    ref: "Officer"
+},
+vacationRequestStatus: {
+    type: String,
+    default: null
+},
+vacationRequestStatusId: {
+    type: String
+}
+}, { timestamps: true });
 
-// reason: {
-//     type: String
-// },
-// deletedDate: {
-//     type: String,
-//     default: null
-// },
-// : 
-// null
-// EmailAddress
-// : 
-// "info@securitybasegroup.com"
-// EndDate
-// : 
-// "2024-08-05T18:30:00Z"
-// IsDeleted
-// : 
-// false
-// Phone
-// : 
-// "3238070731"
-// StartDate
-// : 
-// "2024-07-08T18:30:00Z"
-// UpdatedByUserId
-// : 
-// null
-// UpdatedDate
-// : 
-// null
-// UserId
-// : 
-// 169962
-// VacationRequestId
-// : 
-// 39293
-// VacationRequestStatu
-// : 
-// null
-// VacationRequestStatusId
-// : 
-// 1
+const Vacation = mongoose.model('Vacation', vacationSchema);
+
+module.exports = Vacation;
