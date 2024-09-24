@@ -88,6 +88,51 @@ module.exports.getAllPassLog = async (req, res) => {
     }
 };
 
+module.exports.getAllPassLogByUserId = async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const getData = await PassOnLog.find({ userId: userId});
+
+        if (!getData || getData.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Data Not Found.",
+                data: null,
+            });
+        } else {
+            return res.status(200).json({
+                success: true,
+                message: "Data retrieved successfully.",
+                data: getData,
+            });
+        }
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};
+
+module.exports.passOnLogUpdate = async (req, res) => {
+    try {
+        const {_id} = req.params;
+        const { isRead } = req.body;
+
+        const reportData = await PassOnLog.findByIdAndUpdate(_id,{
+            isRead
+        }, { new: true });
+
+        const savedData = await reportData.save();
+
+        return res.status(200).json({ success: true, message: "Pass On Log Updated successfully", data: savedData });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    }
+};
+
 module.exports.passLogDelete = async (req, res) => {
     try {
         const { _id } = req.params;
