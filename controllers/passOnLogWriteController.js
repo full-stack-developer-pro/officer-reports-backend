@@ -41,7 +41,10 @@ module.exports.passLogGetById = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const getData = await PassOnLog.findById(_id);
+        const getData = await PassOnLog.findById(_id).populate({
+            path: "userId",
+            select: "firstName"
+        });
 
         if (!getData || getData.length === 0) {
             response.success = false;
