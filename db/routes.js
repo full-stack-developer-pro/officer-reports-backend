@@ -20,6 +20,7 @@ module.exports.set_routes = (app) => {
     const truckCheckIn = require('../routes/truckCheckInRoute');
     const vacation = require('../routes/vacationRoute');
     const visitor = require('../routes/visitorRoute');
+    const policy = require('../routes/policyRoute');
   
     app.use('/api/admin', admin);
     app.use('/api/client', client);
@@ -41,4 +42,5 @@ module.exports.set_routes = (app) => {
     app.use('/api/truckCheckIn', truckCheckIn);
     app.use('/api/vacation', vacation);
     app.use('/api/visitor', visitor);
+    app.use('/api/policy-manual', policy);
   };
