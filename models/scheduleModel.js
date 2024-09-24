@@ -26,6 +26,7 @@ const scheduleSchema = new mongoose.Schema({
     dates: [
         {
             date: { type: String },
+            day: { type: String },
             startTime: { type: String },
             endTime: { type: String },
         },

@@ -5,18 +5,26 @@ const response = require("../services/response");
 module.exports.createSchedule = async (req, res) => {
     const { siteId, officerId, from, to, timezone, body } = req.body;
 
-    const fromDate = moment.tz(from, 'DD/MM/YYYY HH:mm', timezone);
-    const toDate = moment.tz(to, 'DD/MM/YYYY HH:mm', timezone);
+    const fromDate = moment.tz(from, 'DD/MM/YYYY HH:mm A', timezone);
+    const toDate = moment.tz(to, 'DD/MM/YYYY HH:mm A', timezone);
 
     try {
         const overlappingSchedule = await Schedule.findOne({
             officerId,
             $or: [
-                { 
-                    $and: [
-                        { from: { $lte: toDate.toDate() } },
-                        { to: { $gte: fromDate.toDate() } }
-                    ]
+                {
+                    from: { $lt: toDate.toDate() },
+                    to: { $gt: fromDate.toDate() }  
+                },
+                {
+                    from: { $gte: fromDate.toDate(), $lt: toDate.toDate() } 
+                },
+                {
+                    to: { $gt: fromDate.toDate(), $lte: toDate.toDate() }
+                },
+                {
+                    from: { $lte: fromDate.toDate() }, 
+                    to: { $gte: toDate.toDate() }
                 }
             ]
         });
@@ -34,8 +42,9 @@ module.exports.createSchedule = async (req, res) => {
         while (currentDate.isSameOrBefore(toDate, 'day')) {
             dates.push({
                 date: currentDate.format('DD/MM/YYYY'),
-                startTime: fromDate.format('HH:mm'),
-                endTime: toDate.format('HH:mm')
+                day: currentDate.format('dddd'),
+                startTime: fromDate.format('HH:mm A'),
+                endTime: toDate.format('HH:mm A')
             });
             currentDate.add(1, 'days');
         }
@@ -96,6 +105,38 @@ module.exports.scheduleGetById = async (req, res) => {
 module.exports.getAllSchedule = async (req, res) => {
     try {
         const getData = await Schedule.find()
+            .populate({
+                path: 'siteId',
+                select: 'siteName'
+            })
+            .populate({
+                path: 'officerId',
+                select: 'firstName'
+            });
+
+        if (!getData || getData.length === 0) {
+            response.success = false;
+            response.message = "Schedule Not Found.";
+            response.data = null;
+            res.status(404).json(response);
+        } else {
+            response.success = true;
+            response.message = "Schedule Get Successfully.";
+            response.data = getData;
+            res.status(200).json(response);
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error";
+        response.data = null;
+        res.status(500).json(response);
+    }
+}
+
+module.exports.getAllScheduleByUserId = async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const getData = await Schedule.find({ officerId: userId })
             .populate({
                 path: 'siteId',
                 select: 'siteName'
