@@ -4,9 +4,9 @@ const response = require("../services/response");
 module.exports.passOnLogCreate = async (req, res) => {
     try {
         const { postShift, userId, clientSiteId, note, userName, officerFullName, siteName, clientName, adminId, clientId,
-              } = req.body;
+        } = req.body;
 
-        const attachments  = req.files;
+        const attachments = req.files;
 
         const attachmentsPaths = attachments.map((image) => ({
             path: image.path,
@@ -14,15 +14,15 @@ module.exports.passOnLogCreate = async (req, res) => {
         }));
 
         const reportData = new PassOnLog({
-            postShift, 
-            userId, 
-            clientSiteId, 
-            note, 
-            userName, 
-            officerFullName, 
-            siteName, 
-            clientName, 
-            adminId, 
+            postShift,
+            userId,
+            clientSiteId,
+            note,
+            userName,
+            officerFullName,
+            siteName,
+            clientName,
+            adminId,
             clientId,
             attachments: attachmentsPaths
         });
@@ -94,7 +94,7 @@ module.exports.getAllPassLog = async (req, res) => {
 module.exports.getAllPassLogByUserId = async (req, res) => {
     try {
         const { userId } = req.params;
-        const getData = await PassOnLog.find({ userId: userId});
+        const getData = await PassOnLog.find({ userId: userId });
 
         if (!getData || getData.length === 0) {
             return res.status(404).json({
@@ -120,10 +120,10 @@ module.exports.getAllPassLogByUserId = async (req, res) => {
 
 module.exports.passOnLogUpdate = async (req, res) => {
     try {
-        const {_id} = req.params;
+        const { _id } = req.params;
         const { isRead } = req.body;
 
-        const reportData = await PassOnLog.findByIdAndUpdate(_id,{
+        const reportData = await PassOnLog.findByIdAndUpdate(_id, {
             isRead
         }, { new: true });
 

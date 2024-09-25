@@ -6,7 +6,7 @@ module.exports.fieldInspectionAdd = async (req, res) => {
         const { entityId, additionalComments, adminQuestions, adminQuestionDetail, alert, alertDetail, clientSiteId, createdAccuracyFeet, createdDistanceFromSiteFeet, createdHasLocationInfo, createdLatitude,
             createdLongitude, DARCompleted, DARCompletedDetail, deviceInfo, deviceType, distracted, distractedDetail, inspectedOfficer, knowPostOrders, knowPostOrdersDetail, meetClient, meetClientDetail,
             openedAccuracyFeet, openedDateUtc, openedDistanceFromSiteFeet, openedHasLocationInfo, openedLatitude, openedLongitude, properUniform, properUniformDetail, properlyGroomed, properlyGroomedDetail, validLicenses,
-            validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleGoodCondition, vehicleServiceRequired, vehicleServiceRequiredDetail } = req.body;
+            validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleDocsPresentDetail, vehicleGoodCondition, vehicleServiceRequired, vehicleServiceRequiredDetail } = req.body;
 
         const officerAttachments = req.files.officerAttachments || [];
         const vehicleAttachments = req.files.vehicleAttachments || [];
@@ -61,6 +61,7 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             vehicleDocsDetail,
             vehicleConditionDetail,
             vehicleDocsPresent,
+            vehicleDocsPresentDetail,
             vehicleGoodCondition,
             vehicleAttachments: vehicleAttachmentsPaths,
             vehicleServiceRequired,

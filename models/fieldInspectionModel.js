@@ -43,7 +43,7 @@ createdLongitude: {
     type: Number
 },
 DARCompleted: {
-    type: Boolean
+    type: String
 },
 DARCompletedDetail: {
     type: String
@@ -121,6 +121,9 @@ vehicleConditionDetail: {
     type: String
 },
 vehicleDocsPresent: {
+    type: String,
+},
+vehicleDocsPresentDetail: {
     type: String,
 },
 vehicleGoodCondition: {
