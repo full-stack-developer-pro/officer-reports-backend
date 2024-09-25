@@ -14,16 +14,16 @@ module.exports.createSchedule = async (req, res) => {
             $or: [
                 {
                     from: { $lt: toDate.toDate() },
-                    to: { $gt: fromDate.toDate() }  
+                    to: { $gt: fromDate.toDate() }
                 },
                 {
-                    from: { $gte: fromDate.toDate(), $lt: toDate.toDate() } 
+                    from: { $gte: fromDate.toDate(), $lt: toDate.toDate() }
                 },
                 {
                     to: { $gt: fromDate.toDate(), $lte: toDate.toDate() }
                 },
                 {
-                    from: { $lte: fromDate.toDate() }, 
+                    from: { $lte: fromDate.toDate() },
                     to: { $gte: toDate.toDate() }
                 }
             ]
@@ -151,12 +151,24 @@ module.exports.getAllScheduleByUserId = async (req, res) => {
             response.message = "Schedule Not Found.";
             response.data = null;
             res.status(404).json(response);
-        } else {
-            response.success = true;
-            response.message = "Schedule Get Successfully.";
-            response.data = getData;
-            res.status(200).json(response);
         }
+
+        const updatedData = getData.map(schedule => {
+            const siteName = schedule.siteId.siteName;
+            const updatedDates = schedule.dates.map(date => ({
+                ...date.toObject(),
+                siteName
+            }));
+            return {
+                ...schedule.toObject(),
+                dates: updatedDates
+            };
+        });
+
+        response.success = true;
+        response.message = "Schedule Get Successfully.";
+        response.data = updatedData;
+        res.status(200).json(response);
     } catch (error) {
         response.success = false;
         response.message = "Internal Server Error";
@@ -164,7 +176,6 @@ module.exports.getAllScheduleByUserId = async (req, res) => {
         res.status(500).json(response);
     }
 }
-
 
 module.exports.scheduleDelete = async (req, res) => {
     try {
