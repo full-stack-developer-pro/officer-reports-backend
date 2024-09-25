@@ -1,4 +1,5 @@
 const Joi = require('joi');
+const { Types: { ObjectId } } = require('mongoose');
 
 module.exports.officerAddSchema = Joi.object({
   userName: Joi.string().required(),
@@ -18,7 +19,12 @@ module.exports.officerAddSchema = Joi.object({
   emailAddress: Joi.string().email().required(),
   websiteURL: Joi.string().uri().allow(null),
   clientId: Joi.string().required(),
-  clientSiteId: Joi.number().required(),
+  assignSiteIds: Joi.array().items(Joi.string().custom((value, helpers) => {
+    if (!ObjectId.isValid(value)) {
+        return helpers.error('any.invalid');
+    }
+    return value;
+})).optional(),
   isSupervisor: Joi.boolean().required(),
   customerSourceId: Joi.number().required(),
   payrollEmployeeNumber: Joi.string().allow(null),

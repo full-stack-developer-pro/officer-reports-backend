@@ -17,7 +17,7 @@ const officersSchema = new mongoose.Schema({
   emailAddress: { type: String, required: true },
   websiteURL: { type: String, default: null },
   clientId: { type: mongoose.Schema.ObjectId, ref: "Client", required: true },
-  clientSiteId: { type: Number, required: true },
+  assignSiteIds: [{ type: mongoose.Schema.ObjectId, ref: "Site", required: true }],
   isSupervisor: { type: Boolean, required: true },
   customerSourceId: { type: Number, required: true },
   payrollEmployeeNumber: { type: String, default: null },

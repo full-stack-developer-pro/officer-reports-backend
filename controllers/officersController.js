@@ -5,7 +5,7 @@ const jwtService = require('../services/jwtService');
 
 module.exports.officerCreate = async (req, res) => {
     try {
-        const { clientId, clientSiteId, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
+        const { clientId, assignSiteIds, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
             state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword } = req.body;
 
         if (password !== confirmPassword) {
@@ -24,7 +24,7 @@ module.exports.officerCreate = async (req, res) => {
 
         const newUser = new Officer({
             clientId: clientId,
-            clientSiteId: clientSiteId,
+            assignSiteIds: assignSiteIds,
             isSupervisor: isSupervisor,
             firstName: firstName,
             lastName: lastName,
@@ -91,7 +91,15 @@ module.exports.officerGetById = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const getData = await Officer.findById(_id);
+        const getData = await Officer.findById(_id)
+                      .populate({
+                        path: "assignSiteIds",
+                        select: "siteName clientId",
+                        populate: {
+                            path: "clientId", 
+                            select: "companyName"  
+                        }
+                      });
 
         if (!getData || getData.length === 0) {
             response.success = false;
