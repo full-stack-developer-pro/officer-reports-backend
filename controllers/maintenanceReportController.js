@@ -76,8 +76,6 @@ module.exports.maintenanceReportUpdate = async (req, res) => {
     }
 };
 
-
-
 module.exports.maintenanceReportGetById = async (req, res) => {
     try {
         const { _id } = req.params;

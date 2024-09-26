@@ -23,6 +23,7 @@ module.exports.set_routes = (app) => {
     const policy = require('../routes/policyRoute');
     const clientUser = require('../routes/clientUserRoute');
     const siteUser = require('../routes/siteUserRoute');
+    const incedentCheckList = require('../routes/incedentChecklistRoute');
   
     app.use('/api/admin', admin);
     app.use('/api/client', client);
@@ -47,4 +48,5 @@ module.exports.set_routes = (app) => {
     app.use('/api/policy-manual', policy);
     app.use('/api/client-user', clientUser);
     app.use('/api/site-user', siteUser);
+    app.use('/api/incedent-checklist', incedentCheckList);
   };
