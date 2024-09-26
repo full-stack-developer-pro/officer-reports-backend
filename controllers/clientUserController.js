@@ -110,14 +110,16 @@ module.exports.getAllUsersByClientId = async (req, res) => {
         const getData = await User.find(query);
 
         if (!getData || getData.length === 0) {
-            response.success = false;
+            response.success = true;
             response.message = "Users Not Found.";
             response.data = null;
-            return res.status(404).json(response);
+            response.count = 0;
+            return res.status(200).json(response);
         } else {
             response.success = true;
             response.message = "Users Get Successfully.";
             response.data = getData;
+            response.count = getData.length;
             return res.status(200).json(response);
         }
     } catch (error) {
