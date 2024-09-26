@@ -1,6 +1,8 @@
 const QRCode = require('qrcode');
 const QRCodeModel = require('../models/siteCheckInOutCodeModel'); 
 const response = require("../services/response");
+const fs = require('fs');
+const path = require('path');
 
 module.exports.generateQRCode = async (req, res) => {
     try {
@@ -95,8 +97,8 @@ module.exports.getAllQRCodesByClientSiteId = async (req, res) => {
         const getData = await QRCodeModel.find({clientSiteId: clientSiteId });
 
         if (!getData || getData.length === 0) {
-            return res.status(404).json({
-                success: false,
+            return res.status(200).json({
+                success: true,
                 message: "Data Not Found.",
                 data: null,
             });
@@ -140,3 +142,57 @@ module.exports.codeDelete = async (req, res) => {
         res.status(500).json(response);
     }
 }
+
+
+module.exports.downloadQRCode = async (req, res) => {
+    try {
+        const { id } = req.params; 
+
+        const qrCodeData = await QRCodeModel.findById(id);
+
+        if (!qrCodeData) {
+            return res.status(404).json({
+                success: false,
+                message: "QR Code not found."
+            });
+        }
+
+        const qrCodesDir = path.join(__dirname, '..', 'qrcodes');
+        
+        if (!fs.existsSync(qrCodesDir)) {
+            fs.mkdirSync(qrCodesDir, { recursive: true });
+        }
+
+        const filePath = path.join(qrCodesDir, `${qrCodeData.codeName}.png`);
+
+        await QRCode.toFile(filePath, qrCodeData.codeName, {
+            color: {
+                dark: '#000',
+                light: '#FFF'
+            }
+        });
+
+        res.download(filePath, `${qrCodeData.codeName}.png`, (err) => {
+            if (err) {
+                console.error("Error downloading the file:", err);
+                return res.status(500).json({
+                    success: false,
+                    message: "Error downloading QR code.",
+                    error: err.message
+                });
+            }
+            fs.unlink(filePath, (unlinkErr) => {
+                if (unlinkErr) {
+                    console.error("Error deleting the file:", unlinkErr);
+                }
+            });
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            error: error.message
+        });
+    }
+};

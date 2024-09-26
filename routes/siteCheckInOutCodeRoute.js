@@ -12,5 +12,6 @@ app.put('/update/:id', checkUserAuth, auth.admin, Controller.updateQRCode);
 app.get("/get/:_id", checkUserAuth, auth.admin, Controller.codeGetById);
 app.get("/getAll/:clientSiteId", checkUserAuth, auth.admin, Controller.getAllQRCodesByClientSiteId);
 app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.codeDelete);
+app.get("/download/:id", checkUserAuth, auth.admin, Controller.downloadQRCode);
 
 module.exports = (app);
