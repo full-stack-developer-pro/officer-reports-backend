@@ -1,0 +1,142 @@
+const QRCode = require('qrcode');
+const QRCodeModel = require('../models/siteCheckInOutCodeModel'); 
+const response = require("../services/response");
+
+module.exports.generateQRCode = async (req, res) => {
+    try {
+        const { codeName, clientSiteId } = req.body;
+
+        const qrCodeUrl = await QRCode.toDataURL(codeName);
+
+        const newQRCode = new QRCodeModel({
+            codeName,          
+            qrCodeUrl,
+            clientSiteId  
+        });
+
+        const savedQRCode = await newQRCode.save();
+
+        res.status(200).json({
+            success: true,
+            message: "QR code generated and saved successfully.",
+            data: savedQRCode  
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Error generating or saving QR code.",
+            error: error.message
+        });
+    }
+};
+
+module.exports.updateQRCode = async (req, res) => {
+    try {
+        const { id } = req.params; 
+        const { codeName } = req.body;
+
+        const qrCodeUrl = await QRCode.toDataURL(codeName);
+
+        const updatedQRCode = await QRCodeModel.findByIdAndUpdate(
+            id,
+            { codeName, qrCodeUrl },
+            { new: true }
+        );
+
+        if (!updatedQRCode) {
+            return res.status(404).json({
+                success: false,
+                message: "QR Code not found."
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "QR Code updated successfully.",
+            data: updatedQRCode
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Error updating QR Code.",
+            error: error.message
+        });
+    }
+};
+
+module.exports.codeGetById = async (req, res) => {
+    try {
+        const { _id } = req.params;
+
+        const getData = await QRCodeModel.findById(_id);
+
+        if (!getData || getData.length === 0) {
+            response.success = false;
+            response.message = "Data Not Found.";
+            response.data = null;
+            res.status(404).json(response);
+        } else {
+            response.success = true;
+            response.message = "Code Get Successfully.";
+            response.data = getData;
+            res.status(200).json(response);
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error";
+        response.data = null;
+        res.status(500).json(response);
+    }
+}
+
+module.exports.getAllQRCodesByClientSiteId = async (req, res) => {
+    try {
+        const { clientSiteId } = req.params;
+        const getData = await QRCodeModel.find({clientSiteId: clientSiteId });
+
+        if (!getData || getData.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Data Not Found.",
+                data: null,
+            });
+        } else {
+            return res.status(200).json({
+                success: true,
+                message: "Data retrieved successfully.",
+                data: getData,
+            });
+        }
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};
+
+module.exports.codeDelete = async (req, res) => {
+    try {
+        const { _id } = req.params;
+
+        const Data = await QRCodeModel.findByIdAndDelete(_id);
+
+        if (!Data || Data.length === 0) {
+            response.success = false;
+            response.message = "Data Not Found.";
+            response.data = null;
+            res.status(404).json(response);
+        } else {
+            response.success = true;
+            response.message = "Data Deleted Successfully.";
+            response.data = Data;
+            res.status(200).json(response);
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error";
+        response.data = null;
+        res.status(500).json(response);
+    }
+}
