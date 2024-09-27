@@ -1,8 +1,10 @@
 const QRCode = require('qrcode');
+const PDFDocument = require('pdfkit');
 const QRCodeModel = require('../models/siteCheckInOutCodeModel'); 
 const response = require("../services/response");
 const fs = require('fs');
 const path = require('path');
+const ClientSiteModel= require("../models/sitesModel")
 
 module.exports.generateQRCode = async (req, res) => {
     try {
@@ -185,6 +187,80 @@ module.exports.downloadQRCode = async (req, res) => {
                 if (unlinkErr) {
                     console.error("Error deleting the file:", unlinkErr);
                 }
+            });
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            error: error.message
+        });
+    }
+};
+
+module.exports.downloadQRCodePDF = async (req, res) => {
+    try {
+        const qrCodeDataList = await QRCodeModel.find(); 
+
+        if (!qrCodeDataList || qrCodeDataList.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "No QR Codes found."
+            });
+        }
+
+        const doc = new PDFDocument();
+        const pdfPath = path.join(__dirname, '..', 'qrcodes', 'qrcodes.pdf');
+
+        const writeStream = fs.createWriteStream(pdfPath);
+        doc.pipe(writeStream);
+
+        const clientSiteMap = {};
+        for (const qrCodeData of qrCodeDataList) {
+            if (!clientSiteMap[qrCodeData.clientSiteId]) {
+                const clientSite = await ClientSiteModel.findById(qrCodeData.clientSiteId);
+                clientSiteMap[qrCodeData.clientSiteId] = clientSite ? clientSite.siteName : 'Unknown Site';
+            }
+        }
+
+        for (const qrCodeData of qrCodeDataList) {
+            const qrCodeImage = qrCodeData.qrCodeUrl;
+            const siteName = clientSiteMap[qrCodeData.clientSiteId];
+            const codeName = qrCodeData.codeName;
+            const codeId = qrCodeData._id; 
+
+            doc.text(`Site Name: ${siteName}`, { align: 'left', fontSize: 12 });
+            doc.text(`Code Name: ${codeName} (ID: ${codeId})`, { align: 'left', fontSize: 12 });
+            doc.image(Buffer.from(qrCodeImage.split(",")[1], 'base64'), { width: 150 });
+            doc.addPage(); 
+        }
+
+        doc.end();
+
+        writeStream.on('finish', () => {
+            res.download(pdfPath, 'qrcodes.pdf', (err) => {
+                if (err) {
+                    console.error("Error downloading the file:", err);
+                    return res.status(500).json({
+                        success: false,
+                        message: "Error downloading QR codes PDF.",
+                        error: err.message
+                    });
+                }
+
+                fs.unlink(pdfPath, (unlinkErr) => {
+                    if (unlinkErr) {
+                    }
+                });
+            });
+        });
+
+        writeStream.on('error', (error) => {
+            return res.status(500).json({
+                success: false,
+                message: "Error generating PDF.",
+                error: error.message
             });
         });
 

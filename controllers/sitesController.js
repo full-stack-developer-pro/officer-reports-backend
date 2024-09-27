@@ -1,6 +1,62 @@
+const axios = require('axios');
 const Sites = require('../models/sitesModel');
 const response = require("../services/response");
 const { sitesAddSchema, sitesUpdateSchema } = require('../validatorModels/sitesValidator');
+
+//const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY"   //"AIzaSyCob0UDjFOPJJpt3LdlzINkUCEyK3UlMWA"  //process.env.GOOGLE_API_KEY;
+const GOOGLE_API_KEY = "AIzaSyCob0UDjFOPJJpt3LdlzINkUCEyK3UlMWA" 
+
+// module.exports.addSite = async (req, res) => {
+//     const { error, value } = sitesAddSchema.validate(req.body);
+
+//     if (error) {
+//         return res.status(400).json({
+//             success: false,
+//             message: error.details[0].message,
+//             data: null
+//         });
+//     }
+
+//     try {
+//         if (value.startingAddress) {
+//             const address = value.startingAddress;
+//             const geoCodeUrl = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${GOOGLE_API_KEY}`;
+            
+//             const geoResponse = await axios.get(geoCodeUrl);
+//             console.log("geoResponse:", geoResponse)
+//             const geoData = geoResponse.data;
+//             console.log("geoData:", geoData)
+
+//             if (geoData.status === 'OK') {
+//                 const location = geoData.results[0].geometry.location;
+//                 value.siteLatitude = location.lat;
+//                 value.siteLongitude = location.lng;
+//             } else {
+//                 return res.status(400).json({
+//                     success: false,
+//                     message: 'Unable to fetch geolocation for the provided address.',
+//                     data: null
+//                 });
+//             }
+//         }
+
+//         const newSite = new Sites(value);
+
+//         await newSite.save();
+
+//         res.status(201).json({
+//             success: true,
+//             message: 'Site added successfully.',
+//             data: newSite
+//         });
+//     } catch (err) {
+//         res.status(500).json({
+//             success: false,
+//             message: 'Internal Server Error.',
+//             error: err.message
+//         });
+//     }
+// };
 
 module.exports.addSite = async (req, res) => {
     const { error, value } = sitesAddSchema.validate(req.body);

@@ -6,9 +6,41 @@ const sitesSchema = new Schema({
         type: mongoose.Schema.ObjectId,
         ref: "Client"
     },
+    adminId: {
+        type: mongoose.Schema.ObjectId,
+        ref: "Admin"
+    },
     companyName: {
         type: String,
         default: ""
+    },
+    address1: {
+        type: String,
+         default: null
+    },
+    address2: {
+        type: String,
+        default: null
+    },
+    city: {
+        type: String,
+        default: null
+    },
+    state: {
+        type: String,
+        default: null
+    },
+    postalCode: {
+        type: String,
+        default: null
+    },
+    restrictSignInGeo: {
+        type: Boolean,
+        default: true
+    },
+    restrictSignInGeoMobile: {
+        type: Boolean,
+        default: true
     },
     DARApprovalRequired: {
         type: Boolean,

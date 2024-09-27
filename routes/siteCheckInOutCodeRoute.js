@@ -13,5 +13,6 @@ app.get("/get/:_id", checkUserAuth, auth.admin, Controller.codeGetById);
 app.get("/getAll/:clientSiteId", checkUserAuth, auth.admin, Controller.getAllQRCodesByClientSiteId);
 app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.codeDelete);
 app.get("/download/:id", checkUserAuth, auth.admin, Controller.downloadQRCode);
+app.post("/download-pdf", checkUserAuth, auth.admin, Controller.downloadQRCodePDF);
 
 module.exports = (app);
