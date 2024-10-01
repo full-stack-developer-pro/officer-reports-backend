@@ -11,6 +11,7 @@ module.exports.officerAddSchema = Joi.object({
   address1: Joi.string().required(),
   address2: Joi.string().required(),
   city: Joi.string().required(),
+  employeeNumber: Joi.string().optional(),
   state: Joi.string().required(),
   postalCode: Joi.string().required(),
   country: Joi.string().required(),

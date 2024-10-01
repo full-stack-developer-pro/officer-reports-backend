@@ -12,5 +12,6 @@ app.post('/login', validator.body(officerValidator.loginSchema), Controller.logi
 app.get("/get/:_id", checkUserAuth, auth.adminOrOfficer, Controller.officerGetById);
 app.get("/getAll", checkUserAuth, auth.admin, Controller.getAllOfficers);
 app.put("/change-password/:_id", Controller.changePassword);
+app.put("/update/:_id", checkUserAuth, auth.admin, Controller.officerUpdate);
  
 module.exports = (app);

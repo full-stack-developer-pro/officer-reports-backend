@@ -87,6 +87,31 @@ module.exports.login = async (req, res) => {
     }
 };
 
+module.exports.adminGetById = async (req, res) => {
+    try {
+        const { _id } = req.params;
+
+        const getData = await Admin.findById(_id)
+
+        if (!getData || getData.length === 0) {
+            response.success = false;
+            response.message = "Admin Not Found.";
+            response.data = null;
+            res.status(404).json(response);
+        } else {
+            response.success = true;
+            response.message = "Admin Get Successfully.";
+            response.data = getData;
+            res.status(200).json(response);
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error";
+        response.data = null;
+        res.status(500).json(response);
+    }
+}
+
 
 module.exports.updateUser = async (req, res) => {
     try {

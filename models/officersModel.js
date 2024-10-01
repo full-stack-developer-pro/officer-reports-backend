@@ -12,6 +12,7 @@ const officersSchema = new mongoose.Schema({
   state: { type: String },
   postalCode: { type: String },
   country: { type: String,},
+  employeeNumber: { type: String },
   phoneNumber: { type: String },
   pushoverKey: { type: String },
   emailAddress: { type: String },

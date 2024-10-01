@@ -5,7 +5,7 @@ const jwtService = require('../services/jwtService');
 
 module.exports.officerCreate = async (req, res) => {
     try {
-        const { clientId, assignSiteIds, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
+        const { clientId, employeeNumber, assignSiteIds, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
             state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword } = req.body;
 
         if (password !== confirmPassword) {
@@ -24,6 +24,7 @@ module.exports.officerCreate = async (req, res) => {
 
         const newUser = new Officer({
             clientId: clientId,
+            employeeNumber: employeeNumber,
             assignSiteIds: assignSiteIds,
             isSupervisor: isSupervisor,
             firstName: firstName,
@@ -45,6 +46,52 @@ module.exports.officerCreate = async (req, res) => {
         const savedUser = await newUser.save();
 
         return res.status(201).json({ success: true, message: "Officer Add successfully", data: savedUser });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    }
+};
+
+module.exports.officerUpdate = async (req, res) => {
+    try {
+        const { _id } = req.params;
+        const { firstName, lastName, employeeNumber, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2, 
+            city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
+            apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2     } = req.body;
+
+        const updateddata = await Officer.findByIdAndUpdate(_id, {
+            firstName, 
+            lastName, 
+            employeeNumber, 
+            isSupervisor, 
+            emailAddress, 
+            phoneNumber, 
+            pushoverKey, 
+            address1, 
+            address2, 
+            city,
+            state, 
+            postalCode, 
+            country, 
+            assignSiteIds,
+            timeZoneId, 
+            payrollEmployeeNumber, 
+            overtimePaidWeekly, 
+            overtimePaidDaily, 
+            overtime2PaidDaily,
+            apply7ConsecDayRule, 
+            overtimeWeeklyAfterHrs, 
+            overtimeDailyAfterHrs,
+            overtime2DailyAfterHrs, 
+            payRate, 
+            payRateOvertime, 
+            payRateOvertime2
+        },
+            { new: true });
+
+        const savedData = await updateddata.save();
+
+        return res.status(201).json({ success: true, message: "Officer Data Updated successfully", data: savedData });
     } catch (error) {
         console.error(error);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
@@ -122,18 +169,32 @@ module.exports.officerGetById = async (req, res) => {
 
 module.exports.getAllOfficers = async (req, res) => {
     try {
-        const getData = await Officer.find();
+        const { role } = req.query;
+
+        let query = {};
+
+        if (role) {
+            query.role = role;
+        }
+
+        const count = await Officer.countDocuments(query);
+
+        const getData = await Officer.find(query);
 
         if (!getData || getData.length === 0) {
-            response.success = false;
-            response.message = "Officers Not Found.";
-            response.data = null;
-            res.status(404).json(response);
+            res.status(200).json({
+                success: true,
+                message: "Officers Not Found.",
+                data: null,
+                count: 0
+            });
         } else {
-            response.success = true;
-            response.message = "Officers Get Successfully.";
-            response.data = getData;
-            res.status(200).json(response);
+            res.status(200).json({
+                success: true,
+                message: "Officers Get Successfully.",
+                data: getData,
+                count: count
+            });
         }
     } catch (error) {
         response.success = false;

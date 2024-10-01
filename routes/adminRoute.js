@@ -4,8 +4,8 @@ const app = express();
 //const multer = require('multer');
 const validator = require('express-joi-validation').createValidator({passError:true})
 const userValidator = require('../validatorModels/adminValidator')
-// const {checkUserAuth} = require("../middleware/auth")
-// const auth = require("../services/roleService")
+const {checkUserAuth} = require("../middleware/auth")
+const auth = require("../services/roleService")
 
 // const storage = multer.diskStorage({
 //     destination: function (req, file, cb) {
@@ -20,8 +20,9 @@ const userValidator = require('../validatorModels/adminValidator')
 
 app.post('/signup', validator.body(userValidator.signUpSchema), Controller.signUp); 
 app.post('/login', validator.body(userValidator.loginSchema), Controller.login); 
-app.put('/update/:id', Controller.updateUser); 
-app.post('/forgot-password', Controller.forgotPassword); 
-app.put('/reset-password', Controller.resetPassword); 
+app.get('/get/:_id', checkUserAuth, auth.admin, Controller.adminGetById); 
+app.put('/update/:id', checkUserAuth, auth.admin, Controller.updateUser); 
+app.post('/forgot-password', checkUserAuth, auth.admin, Controller.forgotPassword); 
+app.put('/reset-password', checkUserAuth, auth.admin, Controller.resetPassword); 
 
 module.exports = (app);
