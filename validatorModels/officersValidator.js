@@ -7,7 +7,7 @@ module.exports.officerAddSchema = Joi.object({
   confirmPassword: Joi.string().required(),
   firstName: Joi.string().required(),
   lastName: Joi.string().required(),
-  companyName: Joi.string().required(),
+  companyName: Joi.string().optional(),
   address1: Joi.string().required(),
   address2: Joi.string().required(),
   city: Joi.string().required(),
@@ -27,7 +27,7 @@ module.exports.officerAddSchema = Joi.object({
     return value;
 })).optional(),
   isSupervisor: Joi.boolean().required(),
-  customerSourceId: Joi.number().required(),
+  customerSourceId: Joi.number().optional(),
   payrollEmployeeNumber: Joi.string().allow(null),
   overtimePaidWeekly: Joi.boolean().default(false),
   overtimePaidDaily: Joi.boolean().default(false),
@@ -39,7 +39,7 @@ module.exports.officerAddSchema = Joi.object({
   payRate: Joi.number().allow(null),
   payRateOvertime: Joi.number().allow(null),
   payRateOvertime2: Joi.number().allow(null),
-  timeZoneId: Joi.number()
+  timeZoneId: Joi.string()
 });
 
 module.exports.loginSchema = Joi.object({
