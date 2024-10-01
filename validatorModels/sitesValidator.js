@@ -2,9 +2,11 @@ const Joi = require('joi');
 
 module.exports.sitesAddSchema = Joi.object({
     clientId: Joi.string().hex().length(24).required().allow(null),
+    adminId: Joi.string().hex().length(24).optional().allow(null),
     companyName: Joi.string().optional().allow(''),
     DARApprovalRequired: Joi.boolean().optional().default(false),
     DAREmail: Joi.boolean().optional().default(false),
+    DAREditable: Joi.boolean().optional().default(false),
     displayName: Joi.string().optional().allow(''),
     address1: Joi.string().optional().allow(null),
     address2: Joi.string().optional().allow(null),
@@ -12,6 +14,7 @@ module.exports.sitesAddSchema = Joi.object({
     geofenceDefinition: Joi.string().optional().allow(''),
     geofenceTypeId: Joi.number().optional().allow(null),
     IRApprovalRequired: Joi.boolean().optional().default(false),
+    IREditable: Joi.boolean().optional().default(false),
     incidentTypeListId: Joi.string().optional().allow(''),
     maintenanceTypeListId: Joi.number().optional().allow(null),
     OTTEnabled: Joi.boolean().optional().default(true),
@@ -42,15 +45,19 @@ module.exports.sitesAddSchema = Joi.object({
     clockOutWindowAfter: Joi.number().optional(),
     clockOutWindowBefore: Joi.number().optional(),
     checkClockIn: Joi.boolean().optional(),
+    checkClockOut: Joi.boolean().optional(),
     checkOTTScans: Joi.boolean().optional(),
+    restrictSignInGeo: Joi.boolean().optional().default(true),
+    restrictSignInGeoMobile: Joi.boolean().optional().default(true),
+    payrollEnabled: Joi.boolean().optional().default(false),
+    schedulingEnabled: Joi.boolean().optional().default(true),
+    siteRequireHIPAACompliance: Joi.number().optional(),
+    scansCheckInterval: Joi.number().optional(),
     minimumScanCount: Joi.number().optional(),
     minimumStopsScanned: Joi.number().optional(),
     landline1: Joi.string().allow(null),
     landline2: Joi.string().allow(null),
+    phoneClockInOutOnly: Joi.boolean().optional().default(false),
     smsToSupervisor: Joi.boolean().optional(),
     sendGeoFenceAlert: Joi.boolean().optional()
 });
-
-
-
-

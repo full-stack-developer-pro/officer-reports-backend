@@ -46,6 +46,10 @@ const sitesSchema = new Schema({
         type: Boolean,
         default: false
     },
+    DAREditable: {
+        type: Boolean,
+        default: false
+    },
     DAREmail: {
         type: Boolean,
         default: false
@@ -53,9 +57,6 @@ const sitesSchema = new Schema({
     displayName: {
         type: String,
         default: ""
-    },
-    equipmentTypeListId: {
-        type: Number,
     },
     geofenceDefinition: {
         type: String,
@@ -67,21 +68,41 @@ const sitesSchema = new Schema({
         type: Boolean,
         default: false
     },
+    IREditable: {
+        type: Boolean,
+        default: false
+    },
+    payrollEnabled: {
+        type: Boolean,
+        default: false
+    },
     incidentTypeListId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "ListType"
     },
     maintenanceTypeListId: {
-        type: Number,
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "ListType"
+    },
+    equipmentTypeListId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "ListType"
     },
     OTTEnabled: {
         type: Boolean,
         default: true
     },
     observationTypeListId: {
-        type: Number,
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "ListType"
     },
     parkingViolationTypeListId: {
-        type: Number,
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "ListType"
+    },
+    visitorIdTypeListId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "ListType"
     },
     QBCustomerID: {
         type: Number,
@@ -98,12 +119,23 @@ const sitesSchema = new Schema({
     tourTrackingEnabled: {
         type: Boolean
     },
+    reportingEnabledCustomer: {
+        type: Boolean,
+        default: true,
+    },
+    schedulingEnabled: {
+        type: Boolean,
+        default: true,
+    },
     HIPAACompliant: {
         type: Boolean,
     },
+    siteRequireHIPAACompliance: {
+        type: Number,
+    },
     SRApprovalRequired: {
         type: Boolean,
-        default: true
+        default: false
     },
     SREditable: {
         type: Boolean,
@@ -141,19 +173,22 @@ const sitesSchema = new Schema({
     tourStopTimeToSendDaily: {
         type: Date,
     },
-    visitorIdTypeListId: {
-        type: Number,
-    },
     clockInWindowAfter: { type: Number },
     clockInWindowBefore: { type: Number },
     clockOutWindowAfter: { type: Number },
     clockOutWindowBefore: { type: Number },
     checkClockIn: { type: Boolean },
+    checkClockOut: { type: Boolean },
     checkOTTScans: { type: Boolean },
+    scansCheckInterval: { type: Number },
     minimumScanCount: { type: Number },
     minimumStopsScanned: { type: Number },
     landline1: { type: String },
     landline2: { type: String },
+    phoneClockInOutOnly: {
+        type: Boolean,
+        default: false
+    },
     smsToSupervisor: { type: Boolean },
     sendGeoFenceAlert: { type: Boolean }
 }, {
