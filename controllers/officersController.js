@@ -105,7 +105,7 @@ module.exports.officerUpdate = async (req, res) => {
 
         const savedData = await updateddata.save();
 
-        return res.status(201).json({ success: true, message: "Officer Data Updated successfully", data: savedData });
+        return res.status(200).json({ success: true, message: "Officer Data Updated successfully", data: savedData });
     } catch (error) {
         console.error(error);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });

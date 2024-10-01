@@ -8,7 +8,7 @@ const auth = require("../services/roleService")
 
 
 app.post('/add', validator.body(sitesValidator.sitesAddSchema), Controller.addSite); 
-app.put('/update/:siteId', validator.body(sitesValidator.sitesUpdateSchema), Controller.updateSite); 
+app.put('/update/:siteId', Controller.updateSite); 
 app.get("/get/:_id", Controller.siteGetById);
 app.get("/getAll", Controller.getAllSites);
 app.delete("/delete/:_id", Controller.siteDelete);
