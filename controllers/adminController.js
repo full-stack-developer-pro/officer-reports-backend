@@ -134,26 +134,36 @@ module.exports.updateAdmin = async (req, res) => {
             ...(postalCode && { postalCode }),
         };
 
-        const existingUser = await Admin.findOne({ emailAddress });
+        const existingUser = await Admin.findOne({ emailAddress, _id: { $ne: userId } });
         if (existingUser) {
-            response.success = false;
-            response.message = "Email address already exists";
-            response.data = null;
-            return res.status(409).send(response);
+            return res.status(409).json({
+                success: false,
+                message: "Email address already exists in another account.",
+                data: null
+            });
         }
-
+        
         const updatedUser = await Admin.findByIdAndUpdate(userId, updateFields, { new: true });
 
         if (!updatedUser) {
             return res.status(404).json({ success: false, message: 'Admin not found', data: null });
         }
 
-        return res.status(200).json({ success: true, message: 'Admin updated successfully', data: updatedUser });
+        return res.status(200).json({
+            success: true,
+            message: 'Admin updated successfully',
+            data: updatedUser
+        });
     } catch (error) {
         console.error(error);
-        return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+        return res.status(500).json({
+            success: false,
+            message: 'Internal Server Error',
+            data: null
+        });
     }
 };
+
 
 
 module.exports.forgotPassword = async (req, res) => {
