@@ -150,18 +150,34 @@ module.exports.addSite = async (req, res) => {
 };
 
 module.exports.updateSite = async (req, res) => {
-    const { siteId } = req.params;
-    const { error, value } = sitesUpdateSchema.validate(req.body);
-
-    if (error) {
-        return res.status(400).json({
-            success: false,
-            message: error.details[0].message,
-            data: null
-        });
-    }
     try {
-        const updatedSite = await Sites.findByIdAndUpdate(siteId, value, { new: true });
+    const { siteId } = req.params;
+
+    const { DARApprovalRequired, DAREmail, DAREditable,
+        displayName, address1, address2, equipmentTypeListId, geofenceDefinition,
+        geofenceTypeId, IRApprovalRequired, IREditable, incidentTypeListId, maintenanceTypeListId,
+        OTTEnabled, observationTypeListId, parkingViolationTypeListId, QBCustomerID,
+        QBModified, geofenceRadius, geofenceCenter, reportingEnabled, tourTrackingEnabled,
+        HIPAACompliant, SRApprovalRequired, SREditable, siteName, startingAddress, timeZoneId,
+        timeZoneName, tourExceptionEmail, tourStopEmail, tourStopTimeToSendDaily,
+        visitorIdTypeListId, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter,
+        clockOutWindowBefore, checkClockIn, checkClockOut, checkOTTScans, restrictSignInGeo,
+        restrictSignInGeoMobile, payrollEnabled, schedulingEnabled, siteRequireHIPAACompliance,
+        scansCheckInterval, minimumScanCount, minimumStopsScanned, landline1, landline2,
+        phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert} = req.body;
+
+        const updatedSite = await Sites.findByIdAndUpdate(siteId, { DARApprovalRequired, DAREmail, DAREditable,
+            displayName, address1, address2, equipmentTypeListId, geofenceDefinition,
+            geofenceTypeId, IRApprovalRequired, IREditable, incidentTypeListId, maintenanceTypeListId,
+            OTTEnabled, observationTypeListId, parkingViolationTypeListId, QBCustomerID,
+            QBModified, geofenceRadius, geofenceCenter, reportingEnabled, tourTrackingEnabled,
+            HIPAACompliant, SRApprovalRequired, SREditable, siteName, startingAddress, timeZoneId,
+            timeZoneName, tourExceptionEmail, tourStopEmail, tourStopTimeToSendDaily,
+            visitorIdTypeListId, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter,
+            clockOutWindowBefore, checkClockIn, checkClockOut, checkOTTScans, restrictSignInGeo,
+            restrictSignInGeoMobile, payrollEnabled, schedulingEnabled, siteRequireHIPAACompliance,
+            scansCheckInterval, minimumScanCount, minimumStopsScanned, landline1, landline2,
+            phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert} , { new: true });
 
         if (!updatedSite) {
             return res.status(404).json({
