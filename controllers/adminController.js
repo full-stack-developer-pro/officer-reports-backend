@@ -113,12 +113,12 @@ module.exports.adminGetById = async (req, res) => {
 }
 
 
-module.exports.updateUser = async (req, res) => {
+module.exports.updateAdmin = async (req, res) => {
     try {
         const userId = req.params.id;
         const {
             firstName, lastName, emailAddress, phoneNumber, company, address1, address2, city,
-            state, postalCode, country, numberOfEmployees, howDidYouFindUs, userName
+            state, postalCode
         } = req.body;
 
         const updateFields = {
@@ -132,10 +132,6 @@ module.exports.updateUser = async (req, res) => {
             ...(city && { city }),
             ...(state && { state }),
             ...(postalCode && { postalCode }),
-            ...(country && { country }),
-            ...(numberOfEmployees && { numberOfEmployees }),
-            ...(howDidYouFindUs && { howDidYouFindUs }),
-            ...(userName && { userName }),
         };
 
         const existingUser = await Admin.findOne({ emailAddress });

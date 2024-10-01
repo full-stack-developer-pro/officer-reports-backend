@@ -21,7 +21,7 @@ const auth = require("../services/roleService")
 app.post('/signup', validator.body(userValidator.signUpSchema), Controller.signUp); 
 app.post('/login', validator.body(userValidator.loginSchema), Controller.login); 
 app.get('/get/:_id', checkUserAuth, auth.admin, Controller.adminGetById); 
-app.put('/update/:id', checkUserAuth, auth.admin, Controller.updateUser); 
+app.put('/update/:id', checkUserAuth, auth.admin, Controller.updateAdmin); 
 app.post('/forgot-password', checkUserAuth, auth.admin, Controller.forgotPassword); 
 app.put('/reset-password', checkUserAuth, auth.admin, Controller.resetPassword); 
 

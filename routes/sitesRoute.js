@@ -13,4 +13,6 @@ app.get("/get/:_id", Controller.siteGetById);
 app.get("/getAll", Controller.getAllSites);
 app.delete("/delete/:_id", Controller.siteDelete);
 
+app.get("/getMaps", Controller.getMaps);
+
 module.exports = (app);

@@ -4,7 +4,7 @@ const response = require("../services/response");
 const { sitesAddSchema, sitesUpdateSchema } = require('../validatorModels/sitesValidator');
 
 //const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY"   //"AIzaSyCob0UDjFOPJJpt3LdlzINkUCEyK3UlMWA"  //process.env.GOOGLE_API_KEY;
-const GOOGLE_API_KEY = "AIzaSyCob0UDjFOPJJpt3LdlzINkUCEyK3UlMWA" 
+const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY" 
 
 // module.exports.addSite = async (req, res) => {
 //     const { error, value } = sitesAddSchema.validate(req.body);
@@ -57,6 +57,67 @@ const GOOGLE_API_KEY = "AIzaSyCob0UDjFOPJJpt3LdlzINkUCEyK3UlMWA"
 //         });
 //     }
 // };
+
+
+module.exports.getMaps = async (req, res) => {
+    try {
+        const { location, radius } = req.query;
+
+        if (!location) {
+            return res.status(400).json({
+                success: false,
+                message: "Location is required"
+            });
+        }
+
+        if (!radius) {
+            return res.status(400).json({
+                success: false,
+                message: "Radius is required"
+            });
+        }
+
+        let latitude, longitude;
+        if (!location.includes(',')) {
+            const geocodeUrl = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(location)}&key=${GOOGLE_API_KEY}`;
+            const geocodeResponse = await axios.get(geocodeUrl);
+            if (geocodeResponse.data.results.length === 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid location"
+                });
+            }
+            latitude = geocodeResponse.data.results[0].geometry.location.lat;
+            longitude = geocodeResponse.data.results[0].geometry.location.lng;
+        } else {
+            [latitude, longitude] = location.split(',');
+        }
+
+        const googleMapsUrl = `https://maps.googleapis.com/maps/api/timezone/json?location=${latitude},${longitude}&key=${GOOGLE_API_KEY}`;
+        const googlePlacesUrl = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${latitude},${longitude}&radius=${radius}&key=${GOOGLE_API_KEY}`;
+        const googleGeocodeUrl = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${GOOGLE_API_KEY}`;
+
+        const [timezoneResponse, placesResponse, geocodeResponse] = await Promise.all([
+            axios.get(googleMapsUrl),
+            axios.get(googlePlacesUrl),
+            axios.get(googleGeocodeUrl)
+        ]);
+
+        res.status(200).json({
+            success: true,
+            timezone: timezoneResponse.data,
+            nearbyPlaces: placesResponse.data.results,
+            address: geocodeResponse.data.results[0].formatted_address
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            error: error.message
+        });
+    }
+};
 
 module.exports.addSite = async (req, res) => {
     const { error, value } = sitesAddSchema.validate(req.body);
