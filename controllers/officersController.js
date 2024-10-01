@@ -6,7 +6,9 @@ const jwtService = require('../services/jwtService');
 module.exports.officerCreate = async (req, res) => {
     try {
         const { clientId, employeeNumber, assignSiteIds, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
-            state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword } = req.body;
+            state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword,
+            timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
+            apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2 } = req.body;
 
         if (password !== confirmPassword) {
             return res.status(400).json({ success: false, message: "Passwords do not match", data: null });
@@ -42,6 +44,18 @@ module.exports.officerCreate = async (req, res) => {
             customerSourceId: customerSourceId,
             userName: userName,
             password: hashedPassword,
+            timeZoneId: timeZoneId, 
+            payrollEmployeeNumber: payrollEmployeeNumber, 
+            overtimePaidWeekly: overtimePaidWeekly, 
+            overtimePaidDaily: overtimePaidDaily, 
+            overtime2PaidDaily: overtime2PaidDaily,
+            apply7ConsecDayRule: apply7ConsecDayRule, 
+            overtimeWeeklyAfterHrs: overtimeWeeklyAfterHrs, 
+            overtimeDailyAfterHrs: overtimeDailyAfterHrs, 
+            overtime2DailyAfterHrs: overtime2DailyAfterHrs, 
+            payRate: payRate, 
+            payRateOvertime: payRateOvertime, 
+            payRateOvertime2: payRateOvertime2
         });
         const savedUser = await newUser.save();
 
