@@ -199,9 +199,10 @@ module.exports.downloadQRCode = async (req, res) => {
     }
 };
 
+
 module.exports.downloadQRCodePDF = async (req, res) => {
     try {
-        const qrCodeDataList = await QRCodeModel.find(); 
+        const qrCodeDataList = await QRCodeModel.find();
 
         if (!qrCodeDataList || qrCodeDataList.length === 0) {
             return res.status(404).json({
@@ -214,7 +215,7 @@ module.exports.downloadQRCodePDF = async (req, res) => {
         const pdfPath = path.join(pdfDirectory, 'qrcodes.pdf');
 
         if (!fs.existsSync(pdfDirectory)) {
-            fs.mkdirSync(pdfDirectory, { recursive: true }); 
+            fs.mkdirSync(pdfDirectory, { recursive: true });
         }
 
         const doc = new PDFDocument();
@@ -222,6 +223,7 @@ module.exports.downloadQRCodePDF = async (req, res) => {
         doc.pipe(writeStream);
 
         const clientSiteMap = {};
+
         for (const qrCodeData of qrCodeDataList) {
             if (!clientSiteMap[qrCodeData.clientSiteId]) {
                 const clientSite = await ClientSiteModel.findById(qrCodeData.clientSiteId);
@@ -233,11 +235,18 @@ module.exports.downloadQRCodePDF = async (req, res) => {
             const qrCodeImage = qrCodeData.qrCodeUrl;
             const siteName = clientSiteMap[qrCodeData.clientSiteId];
             const codeName = qrCodeData.codeName;
-            const codeId = qrCodeData._id; 
+            const codeId = qrCodeData._id;
 
             doc.text(`Site Name: ${siteName}`, { align: 'left', fontSize: 12 });
             doc.text(`Code Name: ${codeName} (ID: ${codeId})`, { align: 'left', fontSize: 12 });
-            doc.image(Buffer.from(qrCodeImage.split(",")[1], 'base64'), { width: 150 });
+
+            if (qrCodeImage.startsWith('data:image/')) {
+                const base64Data = qrCodeImage.split(',')[1];
+                const buffer = Buffer.from(base64Data, 'base64');
+                doc.image(buffer, { width: 150 });
+            } else {
+                console.error("Invalid QR code format:", qrCodeImage);
+            }
             doc.addPage();
         }
 
