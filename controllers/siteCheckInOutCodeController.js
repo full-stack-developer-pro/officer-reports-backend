@@ -79,36 +79,39 @@ module.exports.generateQRCode = async (req, res) => {
   const puppeteer = require('puppeteer');
 
 
-  module.exports.downloadQRCodePDF = async (req, res) => {
+  module.exports.downloadQRCodePDF =   async (req, res) => {
     try {
+      // Fetch all QR Codes from the database
       const qrCodes = await QRCodeModel.find();
   
-      const htmlString = await ejs.renderFile(path.join(__dirname, '../services/qr_code_pdf_template.ejs'), { qrCodes });
+      // Define the path to the EJS template
+      const templatePath = path.join(__dirname, '../services/qr_code_pdf_template.ejs'); // Adjust the path
   
-      const browser = await puppeteer.launch();
-      const page = await browser.newPage();
+      // Render the EJS template, passing the fetched QR codes
+      const htmlString = await ejs.renderFile(templatePath, { qrCodes });
   
-      await page.setContent(htmlString, { waitUntil: 'networkidle0' });
-  
-      const pdfBuffer = await page.pdf({
-        format: 'A4',
-        printBackground: true,
+      // Generate the PDF from the rendered HTML
+      const pdf = await new Promise((resolve, reject) => {
+        htmlPDF.create(htmlString, { format: 'A4', orientation: 'portrait' }).toBuffer((err, buffer) => {
+          if (err) return reject(err);
+          resolve(buffer);
+        });
       });
   
-      await browser.close();
-  
+      // Set the appropriate headers to indicate a file download
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', 'attachment; filename=qr_codes.pdf');
-      res.send(pdfBuffer);
-  
+      res.send(pdf);
     } catch (error) {
+      // Handle errors and send a failure response
       res.status(500).json({
         success: false,
         message: 'Error generating or saving QR code PDF.',
-        error: error.message,
+        error: error.message
       });
     }
   };
+
 
 module.exports.updateQRCode = async (req, res) => {
     try {
