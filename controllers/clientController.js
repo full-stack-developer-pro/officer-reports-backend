@@ -64,28 +64,59 @@ module.exports.getById = async (req,res) => {
     }
 }
 
-module.exports.getAllClients = async (req,res) => {
+module.exports.getAllClients = async (req, res) => {
     try {
-        const getData = await Client.find();
+        const totalClients = await Client.countDocuments();
+
+        const getData = await Client.aggregate([
+            {
+                $lookup: {
+                    from: 'sites', 
+                    localField: '_id',
+                    foreignField: 'clientId',
+                    as: 'sites'
+                }
+            },
+            {
+                $addFields: {
+                    siteCount: { $size: '$sites' } 
+                }
+            },
+            {
+                $project: {
+                    _id: 1,
+                    companyName: 1,
+                    displayName: 1,
+                    siteCount: 1,
+                    emailIncidentsToUsers: 1,
+                    emailAddress: 1
+                }
+            }
+        ]);
 
         if (!getData || getData.length === 0) {
-            response.success = false;
-            response.message = "Clients Not Found.";
-            response.data = null;
-            res.status(404).json(response);
+            res.status(200).json({
+                success: true,
+                message: "Clients Not Found.",
+                data: null,
+                totalClients: 0
+            });
         } else {
-            response.success = true;
-            response.message = "Clients Get Successfully.";
-            response.data = getData;
-            res.status(200).json(response);
+            res.status(200).json({
+                success: true,
+                message: "Clients Get Successfully.",
+                data: getData,
+                totalClients: totalClients
+            });
         }
     } catch (error) {
-        response.success = false;
-        response.message = "Internal Server Error.";
-        response.data = null;
-        res.status(500).json(response);
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null
+        });
     }
-}
+};
 
 module.exports.clientDelete = async (req,res) => {
     try {
