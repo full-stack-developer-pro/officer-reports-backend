@@ -153,31 +153,35 @@ module.exports.updateSite = async (req, res) => {
     try {
     const { siteId } = req.params;
 
-    const { DARApprovalRequired, DAREmail, DAREditable,
-        displayName, address1, address2, equipmentTypeListId, geofenceDefinition,
-        geofenceTypeId, IRApprovalRequired, IREditable, incidentTypeListId, maintenanceTypeListId,
-        OTTEnabled, observationTypeListId, parkingViolationTypeListId, QBCustomerID,
-        QBModified, geofenceRadius, geofenceCenter, reportingEnabled, tourTrackingEnabled,
-        HIPAACompliant, SRApprovalRequired, SREditable, siteName, startingAddress, timeZoneId,
-        timeZoneName, tourExceptionEmail, tourStopEmail, tourStopTimeToSendDaily,
-        visitorIdTypeListId, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter,
-        clockOutWindowBefore, checkClockIn, checkClockOut, checkOTTScans, restrictSignInGeo,
-        restrictSignInGeoMobile, payrollEnabled, schedulingEnabled, siteRequireHIPAACompliance,
-        scansCheckInterval, minimumScanCount, minimumStopsScanned, landline1, landline2,
-        phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert} = req.body;
+    const { 
+        restrictSignInGeo, restrictSignInGeoMobile, DARApprovalRequired, DAREditable, 
+        DAREmail, displayName, geofenceDefinition, geofenceTypeId, IRApprovalRequired, 
+        IREditable, payrollEnabled, incidentEnabled, incidentEditable, dailyActivityEnabled, 
+        dailyActivityEditable, dailyActivityEmail, fieldInspectionEnabled, tourStopScansEmail, 
+        tourException, landlineOnly, checkTourTrackerScanActivity, checkForClockIn, 
+        checkForClockOut, assignedSupervisor, incidentTypeListId, maintenanceTypeListId, 
+        equipmentTypeListId, OTTEnabled, observationTypeListId, parkingViolationTypeListId, 
+        visitorIdTypeListId, QBCustomerID, QBModified, geofenceRadius, geofenceCenter, 
+        reportingEnabled, schedulingEnabled, HIPAACompliant, siteRequireHIPAACompliance, 
+        SRApprovalRequired, SREditable, siteName, startingAddress, timeZoneId, timeZoneName, 
+        tourStopTimeToSendDaily, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter, 
+        clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned, 
+        landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert} = req.body;
 
-        const updatedSite = await Sites.findByIdAndUpdate(siteId, { DARApprovalRequired, DAREmail, DAREditable,
-            displayName, address1, address2, equipmentTypeListId, geofenceDefinition,
-            geofenceTypeId, IRApprovalRequired, IREditable, incidentTypeListId, maintenanceTypeListId,
-            OTTEnabled, observationTypeListId, parkingViolationTypeListId, QBCustomerID,
-            QBModified, geofenceRadius, geofenceCenter, reportingEnabled, tourTrackingEnabled,
-            HIPAACompliant, SRApprovalRequired, SREditable, siteName, startingAddress, timeZoneId,
-            timeZoneName, tourExceptionEmail, tourStopEmail, tourStopTimeToSendDaily,
-            visitorIdTypeListId, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter,
-            clockOutWindowBefore, checkClockIn, checkClockOut, checkOTTScans, restrictSignInGeo,
-            restrictSignInGeoMobile, payrollEnabled, schedulingEnabled, siteRequireHIPAACompliance,
-            scansCheckInterval, minimumScanCount, minimumStopsScanned, landline1, landline2,
-            phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert} , { new: true });
+        const updatedSite = await Sites.findByIdAndUpdate(siteId, { 
+            restrictSignInGeo, restrictSignInGeoMobile, DARApprovalRequired, DAREditable, 
+            DAREmail, displayName, geofenceDefinition, geofenceTypeId, IRApprovalRequired, 
+            IREditable, payrollEnabled, incidentEnabled, incidentEditable, dailyActivityEnabled, 
+            dailyActivityEditable, dailyActivityEmail, fieldInspectionEnabled, tourStopScansEmail, 
+            tourException, landlineOnly, checkTourTrackerScanActivity, checkForClockIn, 
+            checkForClockOut, assignedSupervisor, incidentTypeListId, maintenanceTypeListId, 
+            equipmentTypeListId, OTTEnabled, observationTypeListId, parkingViolationTypeListId, 
+            visitorIdTypeListId, QBCustomerID, QBModified, geofenceRadius, geofenceCenter, 
+            reportingEnabled, schedulingEnabled, HIPAACompliant, siteRequireHIPAACompliance, 
+            SRApprovalRequired, SREditable, siteName, startingAddress, timeZoneId, timeZoneName, 
+            tourStopTimeToSendDaily, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter, 
+            clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned, 
+            landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert} , { new: true });
 
         if (!updatedSite) {
             return res.status(404).json({

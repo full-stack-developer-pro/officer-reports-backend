@@ -76,6 +76,58 @@ const sitesSchema = new Schema({
         type: Boolean,
         default: false
     },
+    incidentEnabled: {
+        type: Boolean,
+        default: false
+    },
+    incidentEditable: {
+        type: Boolean,
+        default: false
+    },
+    dailyActivityEnabled: {
+        type: Boolean,
+        default: false
+    },
+    dailyActivityEditable: {
+        type: Boolean,
+        default: false
+    },
+    dailyActivityEmail: {
+        type: Boolean,
+        default: false
+    },
+    fieldInspectionEnabled: {
+        type: Boolean,
+        default: false
+    },
+    tourStopScansEmail: {
+        type: Boolean,
+        default: false
+    },
+    tourException: {
+        type: Boolean,
+        default: false
+    },
+    landlineOnly: {
+        type: Boolean,
+        default: false
+    },
+    checkTourTrackerScanActivity: {
+        type: Boolean,
+        default: false
+    },
+    checkForClockIn: {
+        type: Boolean,
+        default: false
+    },
+    checkForClockOut: {
+        type: Boolean,
+        default: false
+    },
+    assignedSupervisor: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Officer"
+    }],
     incidentTypeListId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "ListType"
@@ -116,13 +168,6 @@ const sitesSchema = new Schema({
     reportingEnabled: {
         type: Boolean,
     },
-    tourTrackingEnabled: {
-        type: Boolean
-    },
-    reportingEnabledCustomer: {
-        type: Boolean,
-        default: true,
-    },
     schedulingEnabled: {
         type: Boolean,
         default: true,
@@ -162,14 +207,6 @@ const sitesSchema = new Schema({
         type: String,
         default: ""
     },
-    tourExceptionEmail: {
-        type: Boolean,
-        default: false
-    },
-    tourStopEmail: {
-        type: Boolean,
-        default: false
-    },
     tourStopTimeToSendDaily: {
         type: Date,
     },
@@ -177,9 +214,6 @@ const sitesSchema = new Schema({
     clockInWindowBefore: { type: Number },
     clockOutWindowAfter: { type: Number },
     clockOutWindowBefore: { type: Number },
-    checkClockIn: { type: Boolean },
-    checkClockOut: { type: Boolean },
-    checkOTTScans: { type: Boolean },
     scansCheckInterval: { type: Number },
     minimumScanCount: { type: Number },
     minimumStopsScanned: { type: Number },
@@ -198,4 +232,5 @@ const sitesSchema = new Schema({
 const Sites = mongoose.model('Site', sitesSchema);
 
 module.exports = Sites;
+
 

@@ -25,6 +25,7 @@ module.exports.set_routes = (app) => {
     const siteUser = require('../routes/siteUserRoute');
     const incedentCheckList = require('../routes/incedentChecklistRoute');
     const siteCheckInOutCode = require('../routes/siteCheckInOutCodeRoute');
+    const officerTourStop = require('../routes/officerTourStopRoute');
   
     app.use('/api/admin', admin);
     app.use('/api/client', client);
@@ -51,4 +52,5 @@ module.exports.set_routes = (app) => {
     app.use('/api/site-user', siteUser);
     app.use('/api/incedent-checklist', incedentCheckList);
     app.use('/api/checkInOutCode', siteCheckInOutCode);
+    app.use('/api/siteTourStop', officerTourStop);
   };

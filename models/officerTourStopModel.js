@@ -1,14 +1,26 @@
+const mongoose = require('mongoose');
 
-   
-    // clientSiteId: {
-    //     type: mongoose.Schema.Types.ObjectId,
-    //     ref: "Site"
-    // },
-    // tourStopName: {
-    //     type: String
-    // },
-    // officerMessage: {
-    //     type: String
-    // },
-    // "PlacementInstructions": "efwfw",
-    // "TypeName": "QR Code"
+const tourStopSchema = new mongoose.Schema({
+    clientSiteId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Site"
+    },
+    tourStopName: {
+        type: String
+    },
+    officerMessage: {
+        type: String
+    },
+    placementInstructions: {
+        type: String,
+    },
+    typeName: {
+        type: String,
+    }
+},
+    { timestamps: true },
+);
+
+const TourStop = mongoose.model('TourStop', tourStopSchema);
+
+module.exports = TourStop;
