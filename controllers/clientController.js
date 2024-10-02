@@ -3,11 +3,12 @@ const response = require("../services/response");
 
 module.exports.clientAdd = async (req, res) => {
     try {
-        const { companyName, adminId, emailIncidentsToUsers } = req.body;
+        const { companyName, emailAddress, adminId, emailIncidentsToUsers } = req.body;
 
         const newUser = new Client({
             companyName: companyName,
             adminId: adminId,
+            emailAddress: emailAddress,
             emailIncidentsToUsers: emailIncidentsToUsers
         });
         const savedUser = await newUser.save();
@@ -22,10 +23,11 @@ module.exports.clientAdd = async (req, res) => {
 module.exports.clientUpdate = async (req, res) => {
     try {
         const { _id } = req.params;
-        const { companyName, emailIncidentsToUsers } = req.body;
+        const { companyName, emailAddress, emailIncidentsToUsers } = req.body;
 
         const updateddata = await Client.findByIdAndUpdate(_id, {
             companyName: companyName,
+            emailAddress: emailAddress,
             emailIncidentsToUsers: emailIncidentsToUsers
         },
             { new: true });
