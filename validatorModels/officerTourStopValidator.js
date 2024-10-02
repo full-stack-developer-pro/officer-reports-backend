@@ -12,4 +12,5 @@ module.exports.stopTourSchema = Joi.object({
     officerMessage: Joi.string().optional(),
     placementInstructions: Joi.string().optional(),
     typeName: Joi.string().optional(),
+    qrCode: Joi.string().optional(),
 });

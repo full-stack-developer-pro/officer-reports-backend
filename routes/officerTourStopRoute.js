@@ -8,9 +8,9 @@ const auth = require("../services/roleService")
 
 
 app.post('/create', checkUserAuth, auth.admin, validator.body(tourStopValidator.stopTourSchema), Controller.addTourStop); 
-// app.put('/update/:id', Controller.updateObservation); 
-// app.get('/get/:_id', Controller.observationGetById); 
-// app.get('/getAll', Controller.getAllObservations); 
-// app.delete('/delete/:_id', Controller.observationDelete);
+app.put('/update/:id', checkUserAuth, auth.admin, Controller.updateTourStop); 
+app.get('/get/:_id', Controller.tourStopGetById); 
+app.get('/getAll/:clientSiteId', Controller.getAllTourStops); 
+app.delete('/delete/:_id', Controller.tourStopDelete);
 
 module.exports = (app);

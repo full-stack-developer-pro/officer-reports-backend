@@ -16,7 +16,9 @@ const tourStopSchema = new mongoose.Schema({
     },
     typeName: {
         type: String,
-    }
+        enum: ["QRCode","NFCTag"]
+    },
+    qrCode: { type: String },
 },
     { timestamps: true },
 );
