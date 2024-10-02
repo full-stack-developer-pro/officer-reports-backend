@@ -13,5 +13,6 @@ app.get("/get/:_id", checkUserAuth, auth.adminOrOfficer, Controller.officerGetBy
 app.get("/getAll", checkUserAuth, auth.admin, Controller.getAllOfficers);
 app.put("/change-password/:_id", Controller.changePassword);
 app.put("/update/:_id", checkUserAuth, auth.admin, Controller.officerUpdate);
+app.get("/getSupervisor", checkUserAuth, auth.admin, Controller.getSuperviser);
  
 module.exports = (app);

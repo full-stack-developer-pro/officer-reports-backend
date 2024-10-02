@@ -218,6 +218,42 @@ module.exports.getAllOfficers = async (req, res) => {
     }
 }
 
+module.exports.getSuperviser = async (req, res) => {
+    try {
+        const { role, isSupervisor } = req.query;
+
+        let query = {};
+
+        if (role) {
+            query.role = role;
+        }
+        if (isSupervisor) {
+            query.isSupervisor = isSupervisor;
+        }
+
+        const getData = await Officer.find(query);
+
+        if (!getData || getData.length === 0) {
+            res.status(200).json({
+                success: true,
+                message: "Data Not Found.",
+                data: null,
+            });
+        } else {
+            res.status(200).json({
+                success: true,
+                message: "Supervisors Get Successfully.",
+                data: getData,
+            });
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error";
+        response.data = null;
+        res.status(500).json(response);
+    }
+}
+
 module.exports.officerDelete = async (req, res) => {
     try {
         const { _id } = req.params;

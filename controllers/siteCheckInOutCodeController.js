@@ -5,34 +5,96 @@ const response = require("../services/response");
 const fs = require('fs');
 const path = require('path');
 const ClientSiteModel= require("../models/sitesModel")
+const htmlPDF = require('html-pdf');
+const ejs = require('ejs');
+
+// module.exports.generateQRCode = async (req, res) => {
+//     try {
+//         const { codeName, clientSiteId } = req.body;
+
+//         const qrCodeUrl = await QRCode.toDataURL(codeName);
+
+//         const newQRCode = new QRCodeModel({
+//             codeName,          
+//             qrCodeUrl,
+//             clientSiteId  
+//         });
+
+//         const savedQRCode = await newQRCode.save();
+
+//         res.status(200).json({
+//             success: true,
+//             message: "QR code generated and saved successfully.",
+//             data: savedQRCode  
+//         });
+//     } catch (error) {
+//         res.status(500).json({
+//             success: false,
+//             message: "Error generating or saving QR code.",
+//             error: error.message
+//         });
+//     }
+// };
 
 module.exports.generateQRCode = async (req, res) => {
     try {
-        const { codeName, clientSiteId } = req.body;
+      const { codeName, clientSiteId } = req.body;
+  
+      const qrCodeUrl = await QRCode.toDataURL(codeName);
+  
+      const newQRCode = new QRCodeModel({
+        codeName,
+        qrCodeUrl,
+        clientSiteId
+      });
+  
+      const savedQRCode = await newQRCode.save();
 
-        const qrCodeUrl = await QRCode.toDataURL(codeName);
-
-        const newQRCode = new QRCodeModel({
-            codeName,          
-            qrCodeUrl,
-            clientSiteId  
-        });
-
-        const savedQRCode = await newQRCode.save();
-
-        res.status(200).json({
-            success: true,
-            message: "QR code generated and saved successfully.",
-            data: savedQRCode  
-        });
+      const htmlString = await ejs.render('qr_code_template.ejs', {
+        codeName: savedQRCode.codeName,
+        qrCodeUrl: savedQRCode.qrCodeUrl,
+        clientSiteId: savedQRCode.clientSiteId
+      });
+  
+      const pdf = await htmlPDF.generate(htmlString, {
+        format: 'A4',
+        orientation: 'portrait'
+      });
+  
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', 'attachment; filename=qr_code.pdf');
+      res.send(pdf);
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Error generating or saving QR code.",
-            error: error.message
-        });
+      res.status(500).json({
+        success: false,
+        message: 'Error generating or saving QR code.',
+        error: error.message
+      });
     }
-};
+  }
+
+module.exports.downloadPDF = async (req, res) => {
+    try {
+      const qrCodes = await QRCodeModel.find();
+  
+      const htmlString = await ejs.render('qr_codes_template.ejs', { qrCodes });
+  
+      const pdf = await htmlPDF.generate(htmlString, {
+        format: 'A4',
+        orientation: 'portrait'
+      });
+  
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', 'attachment; filename=qr_codes.pdf');
+      res.send(pdf);
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: 'Error generating or saving QR code.',
+        error: error.message
+      });
+    }
+  };
 
 module.exports.updateQRCode = async (req, res) => {
     try {
