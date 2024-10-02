@@ -154,7 +154,7 @@ module.exports.updateSite = async (req, res) => {
     const { siteId } = req.params;
 
     const { 
-        restrictSignInGeo, restrictSignInGeoMobile, DARApprovalRequired, DAREditable, 
+        tourTrackingEnabled, restrictSignInGeo, restrictSignInGeoMobile, DARApprovalRequired, DAREditable, 
         DAREmail, displayName, geofenceDefinition, geofenceTypeId, IRApprovalRequired, 
         IREditable, payrollEnabled, incidentEnabled, incidentEditable, dailyActivityEnabled, 
         dailyActivityEditable, dailyActivityEmail, fieldInspectionEnabled, tourStopScansEmail, 
@@ -169,7 +169,7 @@ module.exports.updateSite = async (req, res) => {
         landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert} = req.body;
 
         const updatedSite = await Sites.findByIdAndUpdate(siteId, { 
-            restrictSignInGeo, restrictSignInGeoMobile, DARApprovalRequired, DAREditable, 
+            tourTrackingEnabled, restrictSignInGeo, restrictSignInGeoMobile, DARApprovalRequired, DAREditable, 
             DAREmail, displayName, geofenceDefinition, geofenceTypeId, IRApprovalRequired, 
             IREditable, payrollEnabled, incidentEnabled, incidentEditable, dailyActivityEnabled, 
             dailyActivityEditable, dailyActivityEmail, fieldInspectionEnabled, tourStopScansEmail, 

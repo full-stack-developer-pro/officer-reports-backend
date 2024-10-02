@@ -36,23 +36,18 @@ const sitesSchema = new Schema({
     },
     restrictSignInGeo: {
         type: Boolean,
-        default: true
     },
     restrictSignInGeoMobile: {
         type: Boolean,
-        default: true
     },
     DARApprovalRequired: {
         type: Boolean,
-        default: false
     },
     DAREditable: {
         type: Boolean,
-        default: false
     },
     DAREmail: {
         type: Boolean,
-        default: false
     },
     displayName: {
         type: String,
@@ -66,71 +61,54 @@ const sitesSchema = new Schema({
     },
     IRApprovalRequired: {
         type: Boolean,
-        default: false
     },
     IREditable: {
         type: Boolean,
-        default: false
     },
     payrollEnabled: {
         type: Boolean,
-        default: false
     },
     incidentEnabled: {
         type: Boolean,
-        default: false
     },
     incidentEditable: {
         type: Boolean,
-        default: false
     },
     dailyActivityEnabled: {
         type: Boolean,
-        default: false
     },
     dailyActivityEditable: {
         type: Boolean,
-        default: false
     },
     dailyActivityEmail: {
         type: Boolean,
-        default: false
     },
     fieldInspectionEnabled: {
         type: Boolean,
-        default: false
     },
     fieldInspectionEditable: {
         type: Boolean,
-        default: false
     },
     tourStopScansEmail: {
         type: Boolean,
-        default: false
     },
     tourException: {
         type: Boolean,
-        default: false
     },
     landlineOnly: {
         type: Boolean,
-        default: false
     },
     checkTourTrackerScanActivity: {
         type: Boolean,
-        default: false
     },
     checkForClockIn: {
         type: Boolean,
-        default: false
     },
     checkForClockOut: {
         type: Boolean,
-        default: false
     },
     tourTrackingEnabled: {
         type: Boolean,
-        default: false
     },
     assignedSupervisor: [{
         type: mongoose.Schema.Types.ObjectId,
@@ -150,7 +128,6 @@ const sitesSchema = new Schema({
     },
     OTTEnabled: {
         type: Boolean,
-        default: true
     },
     observationTypeListId: {
         type: mongoose.Schema.Types.ObjectId,
@@ -188,11 +165,9 @@ const sitesSchema = new Schema({
     },
     SRApprovalRequired: {
         type: Boolean,
-        default: false
     },
     SREditable: {
         type: Boolean,
-        default: true
     },
     geofenceCenter: {
         latitude: {

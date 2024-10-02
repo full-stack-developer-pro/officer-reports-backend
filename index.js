@@ -4,6 +4,7 @@ var app = express();
 var bodyParser = require('body-parser');
 const validator = require('express-joi-validation').createValidator({passError:true})
 const cors = require ("cors");
+const path = require ("path");
 
 const port = process.env.PORT 
 
@@ -11,6 +12,10 @@ app.use(bodyParser.urlencoded({ extended: false }));
 app.use(bodyParser.json());
 app.use(express.json());
 app.use(cors());
+
+app.set('view engine', 'ejs');
+
+app.set('views', path.join(__dirname, 'views'));
 
 app.use('/uploads', express.static('uploads'));
 

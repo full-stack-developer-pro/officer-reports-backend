@@ -36,31 +36,39 @@ const ejs = require('ejs');
 //     }
 // };
 
+
 module.exports.generateQRCode = async (req, res) => {
     try {
       const { codeName, clientSiteId } = req.body;
   
+      // Generate the QR Code URL
       const qrCodeUrl = await QRCode.toDataURL(codeName);
   
+      // Create and save the new QR Code
       const newQRCode = new QRCodeModel({
         codeName,
         qrCodeUrl,
         clientSiteId
       });
-  
       const savedQRCode = await newQRCode.save();
-
-      const htmlString = await ejs.render('qr_code_template.ejs', {
+  
+      // Render the EJS template
+      const templatePath = path.join(__dirname, '../services/qr_code_template.ejs'); // Adjust the path to your template file
+      const htmlString = await ejs.renderFile(templatePath, {
         codeName: savedQRCode.codeName,
         qrCodeUrl: savedQRCode.qrCodeUrl,
         clientSiteId: savedQRCode.clientSiteId
       });
   
-      const pdf = await htmlPDF.generate(htmlString, {
-        format: 'A4',
-        orientation: 'portrait'
+      // Generate the PDF
+      const pdf = await new Promise((resolve, reject) => {
+        htmlPDF.create(htmlString, { format: 'A4', orientation: 'portrait' }).toBuffer((err, buffer) => {
+          if (err) return reject(err);
+          resolve(buffer);
+        });
       });
   
+      // Set response headers and send the PDF
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', 'attachment; filename=qr_code.pdf');
       res.send(pdf);
@@ -71,7 +79,7 @@ module.exports.generateQRCode = async (req, res) => {
         error: error.message
       });
     }
-  }
+  };
 
 module.exports.downloadPDF = async (req, res) => {
     try {
