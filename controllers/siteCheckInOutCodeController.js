@@ -41,10 +41,8 @@ module.exports.generateQRCode = async (req, res) => {
     try {
       const { codeName, clientSiteId } = req.body;
   
-      // Generate the QR Code URL
       const qrCodeUrl = await QRCode.toDataURL(codeName);
   
-      // Create and save the new QR Code
       const newQRCode = new QRCodeModel({
         codeName,
         qrCodeUrl,
@@ -52,15 +50,13 @@ module.exports.generateQRCode = async (req, res) => {
       });
       const savedQRCode = await newQRCode.save();
   
-      // Render the EJS template
-      const templatePath = path.join(__dirname, '../services/qr_code_template.ejs'); // Adjust the path to your template file
+      const templatePath = path.join(__dirname, '../services/qr_code_template.ejs'); 
       const htmlString = await ejs.renderFile(templatePath, {
         codeName: savedQRCode.codeName,
         qrCodeUrl: savedQRCode.qrCodeUrl,
         clientSiteId: savedQRCode.clientSiteId
       });
-  
-      // Generate the PDF
+
       const pdf = await new Promise((resolve, reject) => {
         htmlPDF.create(htmlString, { format: 'A4', orientation: 'portrait' }).toBuffer((err, buffer) => {
           if (err) return reject(err);
@@ -68,7 +64,6 @@ module.exports.generateQRCode = async (req, res) => {
         });
       });
   
-      // Set response headers and send the PDF
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', 'attachment; filename=qr_code.pdf');
       res.send(pdf);
@@ -81,25 +76,36 @@ module.exports.generateQRCode = async (req, res) => {
     }
   };
 
-module.exports.downloadPDF = async (req, res) => {
+  const puppeteer = require('puppeteer');
+
+
+  module.exports.downloadQRCodePDF = async (req, res) => {
     try {
       const qrCodes = await QRCodeModel.find();
   
-      const htmlString = await ejs.render('qr_codes_template.ejs', { qrCodes });
+      const htmlString = await ejs.renderFile(path.join(__dirname, '../services/qr_code_pdf_template.ejs'), { qrCodes });
   
-      const pdf = await htmlPDF.generate(htmlString, {
+      const browser = await puppeteer.launch();
+      const page = await browser.newPage();
+  
+      await page.setContent(htmlString, { waitUntil: 'networkidle0' });
+  
+      const pdfBuffer = await page.pdf({
         format: 'A4',
-        orientation: 'portrait'
+        printBackground: true,
       });
+  
+      await browser.close();
   
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', 'attachment; filename=qr_codes.pdf');
-      res.send(pdf);
+      res.send(pdfBuffer);
+  
     } catch (error) {
       res.status(500).json({
         success: false,
-        message: 'Error generating or saving QR code.',
-        error: error.message
+        message: 'Error generating or saving QR code PDF.',
+        error: error.message,
       });
     }
   };
@@ -270,115 +276,115 @@ module.exports.downloadQRCode = async (req, res) => {
 };
 
 
-module.exports.downloadQRCodePDF = async (req, res) => {
-    try {
-        const qrCodeDataList = await QRCodeModel.find(); // Fetch all QR code data
+// module.exports.downloadQRCodePDF = async (req, res) => {
+//     try {
+//         const qrCodeDataList = await QRCodeModel.find(); // Fetch all QR code data
 
-        // Check if data exists
-        if (!qrCodeDataList || qrCodeDataList.length === 0) {
-            return res.status(404).json({
-                success: false,
-                message: "No QR Codes found."
-            });
-        }
+//         // Check if data exists
+//         if (!qrCodeDataList || qrCodeDataList.length === 0) {
+//             return res.status(404).json({
+//                 success: false,
+//                 message: "No QR Codes found."
+//             });
+//         }
 
-        const pdfDirectory = path.join(__dirname, '..', 'qrcodes');
-        const pdfPath = path.join(pdfDirectory, 'qrcodes.pdf');
+//         const pdfDirectory = path.join(__dirname, '..', 'qrcodes');
+//         const pdfPath = path.join(pdfDirectory, 'qrcodes.pdf');
 
-        // Create directory if it doesn't exist
-        if (!fs.existsSync(pdfDirectory)) {
-            fs.mkdirSync(pdfDirectory, { recursive: true });
-        }
+//         // Create directory if it doesn't exist
+//         if (!fs.existsSync(pdfDirectory)) {
+//             fs.mkdirSync(pdfDirectory, { recursive: true });
+//         }
 
-        // Initialize the PDF document
-        const doc = new PDFDocument();
-        const writeStream = fs.createWriteStream(pdfPath);
-        doc.pipe(writeStream);
+//         // Initialize the PDF document
+//         const doc = new PDFDocument();
+//         const writeStream = fs.createWriteStream(pdfPath);
+//         doc.pipe(writeStream);
 
-        const clientSiteMap = {};
+//         const clientSiteMap = {};
 
-        // Fetch and map site names for each QR code data entry
-        for (const qrCodeData of qrCodeDataList) {
-            if (!clientSiteMap[qrCodeData.clientSiteId]) {
-                const clientSite = await ClientSiteModel.findById(qrCodeData.clientSiteId);
-                clientSiteMap[qrCodeData.clientSiteId] = clientSite ? clientSite.siteName : 'Unknown Site';
-            }
-        }
+//         // Fetch and map site names for each QR code data entry
+//         for (const qrCodeData of qrCodeDataList) {
+//             if (!clientSiteMap[qrCodeData.clientSiteId]) {
+//                 const clientSite = await ClientSiteModel.findById(qrCodeData.clientSiteId);
+//                 clientSiteMap[qrCodeData.clientSiteId] = clientSite ? clientSite.siteName : 'Unknown Site';
+//             }
+//         }
 
-        // Add QR code data to the PDF document
-        for (const qrCodeData of qrCodeDataList) {
-            const qrCodeImage = qrCodeData.qrCodeUrl; // Base64 image URL
-            const siteName = clientSiteMap[qrCodeData.clientSiteId];
-            const codeName = qrCodeData.codeName;
-            const codeId = qrCodeData._id;
+//         // Add QR code data to the PDF document
+//         for (const qrCodeData of qrCodeDataList) {
+//             const qrCodeImage = qrCodeData.qrCodeUrl; // Base64 image URL
+//             const siteName = clientSiteMap[qrCodeData.clientSiteId];
+//             const codeName = qrCodeData.codeName;
+//             const codeId = qrCodeData._id;
 
-            // Log the QR code details for debugging
-            console.log('Processing QR code:', { siteName, codeName, codeId, qrCodeImage });
+//             // Log the QR code details for debugging
+//             console.log('Processing QR code:', { siteName, codeName, codeId, qrCodeImage });
 
-            // Add some placeholder text to ensure something is written
-            doc.text(`Site Name: ${siteName}`, { align: 'left', fontSize: 12 });
-            doc.text(`Code Name: ${codeName} (ID: ${codeId})`, { align: 'left', fontSize: 12 });
+//             // Add some placeholder text to ensure something is written
+//             doc.text(`Site Name: ${siteName}`, { align: 'left', fontSize: 12 });
+//             doc.text(`Code Name: ${codeName} (ID: ${codeId})`, { align: 'left', fontSize: 12 });
 
-            // Check and render the QR code image, assuming it's a base64 string
-            if (qrCodeImage.startsWith('data:image/')) {
-                const base64Data = qrCodeImage.split(',')[1];
-                const buffer = Buffer.from(base64Data, 'base64');
+//             // Check and render the QR code image, assuming it's a base64 string
+//             if (qrCodeImage.startsWith('data:image/')) {
+//                 const base64Data = qrCodeImage.split(',')[1];
+//                 const buffer = Buffer.from(base64Data, 'base64');
 
-                // Verify buffer content before attempting to render
-                if (buffer) {
-                    doc.image(buffer, { width: 150 });
-                } else {
-                    console.error("Failed to convert base64 to buffer for QR code image:", qrCodeImage);
-                }
-            } else {
-                console.error("Invalid QR code format:", qrCodeImage);
-            }
+//                 // Verify buffer content before attempting to render
+//                 if (buffer) {
+//                     doc.image(buffer, { width: 150 });
+//                 } else {
+//                     console.error("Failed to convert base64 to buffer for QR code image:", qrCodeImage);
+//                 }
+//             } else {
+//                 console.error("Invalid QR code format:", qrCodeImage);
+//             }
 
-            // Add a new page for each entry (if needed)
-            doc.addPage();
-        }
+//             // Add a new page for each entry (if needed)
+//             doc.addPage();
+//         }
 
-        // Finalize the PDF file
-        doc.end();
+//         // Finalize the PDF file
+//         doc.end();
 
-        // When the PDF is fully written, send it as a download response
-        writeStream.on('finish', () => {
-            res.download(pdfPath, 'qrcodes.pdf', (err) => {
-                if (err) {
-                    console.error("Error downloading the file:", err);
-                    return res.status(500).json({
-                        success: false,
-                        message: "Error downloading QR codes PDF.",
-                        error: err.message
-                    });
-                }
+//         // When the PDF is fully written, send it as a download response
+//         writeStream.on('finish', () => {
+//             res.download(pdfPath, 'qrcodes.pdf', (err) => {
+//                 if (err) {
+//                     console.error("Error downloading the file:", err);
+//                     return res.status(500).json({
+//                         success: false,
+//                         message: "Error downloading QR codes PDF.",
+//                         error: err.message
+//                     });
+//                 }
 
-                // Clean up: delete the generated PDF after sending it
-                fs.unlink(pdfPath, (unlinkErr) => {
-                    if (unlinkErr) {
-                        console.error("Error deleting the file:", unlinkErr);
-                    }
-                });
-            });
-        });
+//                 // Clean up: delete the generated PDF after sending it
+//                 fs.unlink(pdfPath, (unlinkErr) => {
+//                     if (unlinkErr) {
+//                         console.error("Error deleting the file:", unlinkErr);
+//                     }
+//                 });
+//             });
+//         });
 
-        // Handle errors during PDF generation
-        writeStream.on('error', (error) => {
-            return res.status(500).json({
-                success: false,
-                message: "Error generating PDF.",
-                error: error.message
-            });
-        });
+//         // Handle errors during PDF generation
+//         writeStream.on('error', (error) => {
+//             return res.status(500).json({
+//                 success: false,
+//                 message: "Error generating PDF.",
+//                 error: error.message
+//             });
+//         });
 
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error",
-            error: error.message
-        });
-    }
-};
+//     } catch (error) {
+//         res.status(500).json({
+//             success: false,
+//             message: "Internal Server Error",
+//             error: error.message
+//         });
+//     }
+// };
 
 // module.exports.downloadQRCodePDF = async (req, res) => {
 //     try {
