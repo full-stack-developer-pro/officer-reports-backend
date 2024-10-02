@@ -100,6 +100,10 @@ const sitesSchema = new Schema({
         type: Boolean,
         default: false
     },
+    fieldInspectionEditable: {
+        type: Boolean,
+        default: false
+    },
     tourStopScansEmail: {
         type: Boolean,
         default: false
@@ -121,6 +125,10 @@ const sitesSchema = new Schema({
         default: false
     },
     checkForClockOut: {
+        type: Boolean,
+        default: false
+    },
+    tourTrackingEnabled: {
         type: Boolean,
         default: false
     },
@@ -208,7 +216,7 @@ const sitesSchema = new Schema({
         default: ""
     },
     tourStopTimeToSendDaily: {
-        type: Date,
+        type: String,
     },
     clockInWindowAfter: { type: Number },
     clockInWindowBefore: { type: Number },
