@@ -14,6 +14,7 @@ const clockInOutSchema = new mongoose.Schema({
     },
     outDate: {
         type: String,
+        default: null
     },
     inDateLocal: {
         type: String,
