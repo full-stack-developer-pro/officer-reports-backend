@@ -12,5 +12,6 @@ app.put('/update/:id', checkUserAuth, auth.admin, Controller.updateTourStop);
 app.get('/get/:_id',  checkUserAuth, auth.admin, Controller.tourStopGetById); 
 app.get('/getAll/:clientSiteId',  checkUserAuth, auth.admin, Controller.getAllTourStops); 
 app.delete('/delete/:_id',  checkUserAuth, auth.admin, Controller.tourStopDelete);
+app.post('/download-pdf/:clientSiteId', checkUserAuth, auth.admin, Controller.getAllForDownload);
 
 module.exports = (app);

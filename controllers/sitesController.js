@@ -1,6 +1,7 @@
 const axios = require('axios');
 const Sites = require('../models/sitesModel');
 const response = require("../services/response");
+const haversine = require('haversine');
 const { sitesAddSchema, sitesUpdateSchema } = require('../validatorModels/sitesValidator');
 
 //const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY"   //"AIzaSyCob0UDjFOPJJpt3LdlzINkUCEyK3UlMWA"  //process.env.GOOGLE_API_KEY;
@@ -281,3 +282,60 @@ module.exports.siteDelete = async (req, res) => {
         res.status(500).json(response);
     }
 }
+
+module.exports.siteAndUserLocationCheck = async (req, res) => {
+    try {
+        const { latitude, longitude } = req.query; 
+
+        const { _id } = req.params; 
+        const getData = await Sites.findById(_id);
+
+        if (!getData) {
+            return res.status(404).json({
+                success: false,
+                message: "Site Not Found.",
+                data: null
+            });
+        }
+
+        const siteLatitude = getData.geofenceCenter.latitude;
+        const siteLongitude = getData.geofenceCenter.longitude;
+        const geofenceRadius = getData.geofenceRadius; 
+
+        if (!latitude || !longitude) {
+            return res.status(400).json({
+                success: false,
+                message: "Latitude and longitude must be provided.",
+                data: null
+            });
+        }
+
+        const start = { latitude: parseFloat(latitude), longitude: parseFloat(longitude) };
+        const end = { latitude: siteLatitude, longitude: siteLongitude };
+        const distance = haversine(start, end, { unit: 'meter' });
+
+        if (distance > geofenceRadius) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not at the site location.",
+                distance,
+                data: null
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "You are at the site location.",
+            data: getData
+        });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            data: null
+        });
+    }
+};
+

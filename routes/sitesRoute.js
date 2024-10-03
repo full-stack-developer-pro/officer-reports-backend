@@ -15,4 +15,6 @@ app.delete("/delete/:_id", Controller.siteDelete);
 
 app.get("/getMaps", Controller.getMaps);
 
+app.get("/getForAttendence/:_id", Controller.siteAndUserLocationCheck);
+
 module.exports = (app);

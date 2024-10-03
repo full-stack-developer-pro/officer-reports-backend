@@ -182,3 +182,34 @@ module.exports.tourStopDelete = async (req, res) => {
         res.status(500).json(response);
     }
 }
+
+module.exports.getAllForDownload = async (req, res) => {
+    try {
+        const { clientSiteId } = req.params;
+        const getData = await TourStop.find({clientSiteId: clientSiteId})
+                        .populate({
+                            path: "clientSiteId",
+                            select: "siteName"
+                        });
+
+        if (!getData || getData.length === 0) {
+            return res.status(200).json({
+                success: true,
+                message: "Data Not Found.",
+                data: null,
+            });
+        } else {
+            return res.status(200).json({
+                success: true,
+                message: "Data retrieved successfully.",
+                data: getData,
+            });
+        }
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};

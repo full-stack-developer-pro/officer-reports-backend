@@ -36,33 +36,6 @@ module.exports.generateQRCode = async (req, res) => {
     }
 };
 
-// module.exports.downloadQRCodePDF = async (req, res) => {
-//     try {
-//         const qrCodes = await QRCodeModel.find();
-
-//         const templatePath = path.join(__dirname, '../services/qr_code_pdf_template.ejs'); 
-
-//         const htmlString = await ejs.renderFile(templatePath, { qrCodes });
-
-//         const pdf = await new Promise((resolve, reject) => {
-//             htmlPDF.create(htmlString, { format: 'A4', orientation: 'portrait' }).toBuffer((err, buffer) => {
-//                 if (err) return reject(err);
-//                 resolve(buffer);
-//             });
-//         });
-
-//         res.setHeader('Content-Type', 'application/pdf');
-//         res.setHeader('Content-Disposition', 'attachment; filename=qr_codes.pdf');
-//         res.send(pdf);
-//     } catch (error) {
-//         res.status(500).json({
-//             success: false,
-//             message: 'Error generating or saving QR code PDF.',
-//             error: error.message
-//         });
-//     }
-// };
-
 module.exports.downloadQRCodePDF = async (req, res) => {
     try {
         const { clientSiteId } = req.params;
