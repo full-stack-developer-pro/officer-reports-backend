@@ -84,21 +84,46 @@ module.exports.getAllPolicyManual = async (req, res) => {
 
 module.exports.policyManualUpdate = async (req, res) => {
     try {
-        const {_id} = req.params;
+        const { _id } = req.params;
         const { title, details } = req.body;
+        
+        const attachments = req.files;
+        let attachmentsPaths = [];
 
-        const reportData = await PolicyManual.findByIdAndUpdate(_id,{
-            title, details
-        }, { new: true });
+        if (attachments && attachments.length > 0) {
+            attachmentsPaths = attachments.map((image) => ({
+                path: image.path,
+                url: `/uploads/${image.filename}`,
+            }));
+        }
 
-        const savedData = await reportData.save();
+        const reportData = await PolicyManual.findById(_id);
 
-        return res.status(200).json({ success: true, message: "Policy Updated successfully", data: savedData });
+        if (!reportData) {
+            return res.status(404).json({ success: false, message: "Policy Manual not found" });
+        }
+
+        reportData.title = title || reportData.title;
+        reportData.details = details || reportData.details;
+
+        //for append
+        // if (attachmentsPaths.length > 0) {  
+        //     reportData.attachments = [...reportData.attachments, ...attachmentsPaths];
+        // }
+
+        if (attachmentsPaths.length > 0) {
+            reportData.attachments = attachmentsPaths;
+        }
+
+        const updatedData = await reportData.save();
+
+        return res.status(200).json({ success: true, message: "Policy Updated successfully", data: updatedData });
     } catch (error) {
         console.error(error);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
     }
 };
+
 
 module.exports.policyDelete = async (req, res) => {
     try {
