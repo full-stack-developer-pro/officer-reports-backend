@@ -11,10 +11,12 @@ const policyManualSchema = new mongoose.Schema({
         type: Array,
     },
     categoryName: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Category"
     },
     subCategoryName: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Category"
     },
     promotions: {
         type: String

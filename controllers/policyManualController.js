@@ -35,7 +35,15 @@ module.exports.policyGetById = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const getData = await PolicyManual.findById(_id);
+        const getData = await PolicyManual.findById(_id)
+        .populate({
+            path: "categoryName",
+            select: "categoryName"
+         })
+         .populate({
+            path: "subCategoryName",
+            select: "categoryName"
+         });
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -58,19 +66,30 @@ module.exports.policyGetById = async (req, res) => {
 
 module.exports.getAllPolicyManual = async (req, res) => {
     try {
-        const getData = await PolicyManual.find();
+        const count = await PolicyManual.countDocuments();
+        const getData = await PolicyManual.find()
+                         .populate({
+                            path: "categoryName",
+                            select: "categoryName"
+                         })
+                         .populate({
+                            path: "subCategoryName",
+                            select: "categoryName"
+                         });
 
         if (!getData || getData.length === 0) {
-            return res.status(404).json({
-                success: false,
+            return res.status(200).json({
+                success: true,
                 message: "Data Not Found.",
                 data: null,
+                count: 0
             });
         } else {
             return res.status(200).json({
                 success: true,
                 message: "Data retrieved successfully.",
                 data: getData,
+                count: count
             });
         }
     } catch (error) {
