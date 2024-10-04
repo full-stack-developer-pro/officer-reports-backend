@@ -9,12 +9,10 @@ module.exports.categoryValidationSchema = Joi.object({
         }),
     categoryName: Joi.string()
         .required()
-        .min(3)
         .max(50)
         .messages({
             "string.base": "Category name should be a string.",
             "string.empty": "Category name is required.",
-            "string.min": "Category name should have at least 3 characters.",
             "string.max": "Category name should have at most 50 characters.",
         }),
     parentId: Joi.string()
