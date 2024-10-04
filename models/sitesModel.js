@@ -207,7 +207,47 @@ const sitesSchema = new Schema({
         default: false
     },
     smsToSupervisor: { type: Boolean },
-    sendGeoFenceAlert: { type: Boolean }
+    sendGeoFenceAlert: { type: Boolean },
+    clientContact: {
+        type: String,
+        default: null
+    },
+    clientPhone: {
+        type: String,
+        default: null
+    },
+    maintenance: {
+        type: String,
+        default: null
+    },
+    maintenancePhone: {
+        type: String,
+        default: null
+    },
+    phoneNo: {
+        type: String,
+        default: null
+    },
+    policeContact: {
+        type: String,
+        default: null
+    },
+    policePhone: {
+        type: String,
+        default: null
+    },
+    postOrderComments: {
+        type: String,
+        default: null
+    },
+    towingContact: {
+        type: String,
+        default: null
+    },
+    towingPhone: {
+        type: String,
+        default: null
+    },
 }, {
     timestamps: true
 });

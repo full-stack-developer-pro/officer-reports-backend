@@ -61,11 +61,13 @@ module.exports.getClockInOut = async (req, res) => {
             response.success = true;
             response.message = "Data Not Found.";
             response.data = null;
+            response.clientSiteId = null;
             return res.status(200).json(response);
         } else {
             response.success = true;
             response.message = "Data retrieved Successfully.";
             response.data = getData;
+            response.clientSiteId = clientSiteId;
             return res.status(200).json(response);
         }
     } catch (error) {
