@@ -5,16 +5,6 @@ module.exports.addCategory = async (req, res) => {
     try {
         const { adminId, categoryName, parentId, type  } = req.body;
 
-        const existingCategory = await Category.findOne({ categoryName, type });
-
-        if (existingCategory) {
-            return res.status(400).json({
-                success: false,
-                message: "Category already exists with the name.",
-                data: null,
-            });
-        }
-
         const addData = new Category({
             adminId, categoryName, parentId, type
         });
