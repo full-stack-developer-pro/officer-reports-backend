@@ -11,7 +11,7 @@ module.exports.startShift = async (req, res) => {
             inDate: new Date().toISOString(),
             inDateLocal: new Date().toLocaleString(),
             isComplete: false,
-            minutesBetween: 0,  
+            minutesBetween: 0, 
         });
 
         await newClockIn.save();
@@ -49,6 +49,35 @@ module.exports.endShift = async (req, res) => {
         res.status(500).json({ message: "Failed to end shift", error });
     }
 };
+
+
+module.exports.getClockInOut = async (req, res) => {
+    try {
+        const { clientSiteId } = req.params;
+
+        const getData = await ClockInOut.find({clientSiteId: clientSiteId});
+
+        if (!getData || getData.length === 0) {
+            response.success = true;
+            response.message = "Data Not Found.";
+            response.data = null;
+            return res.status(200).json(response);
+        } else {
+            response.success = true;
+            response.message = "Data retrieved Successfully.";
+            response.data = getData;
+            return res.status(200).json(response);
+        }
+    } catch (error) {
+        const response = {
+            success: false,
+            message: "Internal Server Error",
+            data: null,
+        };
+        return res.status(500).json(response);
+    }
+};
+
 
 // // Go to Break
 // router.post("/go-to-break", async (req, res) => {

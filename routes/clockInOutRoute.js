@@ -8,9 +8,9 @@ const auth = require("../services/roleService")
 
 
 app.post('/shift-start', checkUserAuth, auth.officer, Controller.startShift); 
-app.post('/shift-end', checkUserAuth, auth.officer, Controller.endShift); 
-// app.put('/update/:id',  checkUserAuth, auth.admin, Controller.userUpdate); 
-// app.get('/get/:_id', checkUserAuth, auth.admin, Controller.userGetById); 
+app.post('/shift-end', checkUserAuth, auth.officer, Controller.endShift);  
+app.get('/get/:clientSiteId', checkUserAuth, auth.admin, Controller.getClockInOut);
+
 // app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllUsers); 
 // app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.userDelete); 
 // app.put('/changePassword/:_id', checkUserAuth, auth.admin, validator.body(userValidator.changePasswordSchema), Controller.changePassword);
