@@ -110,7 +110,21 @@ module.exports.incedentReportGetById = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const getData = await IncidentReport.findById(_id);
+        const count = await IncidentReport.countDocuments();
+
+        const getData = await IncidentReport.findById(_id)
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -133,7 +147,19 @@ module.exports.incedentReportGetById = async (req, res) => {
 
 module.exports.getAllIncedentReport = async (req, res) => {
     try {
-        const getData = await IncidentReport.find();
+        const getData = await IncidentReport.find()
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
 
         if (!getData || getData.length === 0) {
             return res.status(200).json({
