@@ -29,6 +29,7 @@ module.exports.set_routes = (app) => {
     const Category = require('../routes/categoryRoute');
     const clockInOut = require('../routes/clockInOutRoute');
     const postOrder = require('../routes/postOrderRoute');
+    const comment = require('../routes/commentRoute');
   
     app.use('/api/admin', admin);
     app.use('/api/client', client);
@@ -59,4 +60,5 @@ module.exports.set_routes = (app) => {
     app.use('/api/category', Category);
     app.use('/api/clockInOut', clockInOut);
     app.use('/api/postOrder', postOrder);
+    app.use('/api/comment', comment);
   };

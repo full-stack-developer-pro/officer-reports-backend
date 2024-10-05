@@ -1,26 +1,28 @@
 const DailyActivityReport = require("../models/dailyActivityReportModel");
 const response = require("../services/response");
+const mongoose = require('mongoose');
 
 module.exports.addDailyActivityReport = async (req, res) => {
     try {
         const { additionalNotes, userId, postItemsReceived, postShift, relievingOfficerFirstName, relievingOfficerLastName, specialInstructions, observations, clientSiteId } = req.body;
-        
+
         const attachments = req.files;
 
         const attachmentsPaths = attachments.map((image) => ({
-          path: image.path,
-          url: `/uploads/${image.filename}`,
+            _id: new mongoose.Types.ObjectId(),
+            path: image.path,
+            url: `/uploads/${image.filename}`,
         }));
 
         const addData = new DailyActivityReport({
-            additionalNotes, 
-            postItemsReceived, 
-            postShift, 
-            relievingOfficerFirstName, 
-            relievingOfficerLastName, 
-            specialInstructions, 
-            observations, 
-            clientSiteId ,
+            additionalNotes,
+            postItemsReceived,
+            postShift,
+            relievingOfficerFirstName,
+            relievingOfficerLastName,
+            specialInstructions,
+            observations,
+            clientSiteId,
             attachments: attachmentsPaths,
             userId
         });
@@ -43,51 +45,61 @@ module.exports.addDailyActivityReport = async (req, res) => {
 
 module.exports.updateDailyActivityReport = async (req, res) => {
     try {
-      const { _id } = req.params;
-      const { additionalNotes, postItemsReceived, postShift, relievingOfficerFirstName, relievingOfficerLastName, specialInstructions, observations, clientSiteId } = req.body;
-      const attachments = req.files;
+        const { _id } = req.params;
+        const { additionalNotes, postItemsReceived, postShift, relievingOfficerFirstName, relievingOfficerLastName, specialInstructions, observations, clientSiteId } = req.body;
+        const attachments = req.files;
 
-      const existingData = await DailyActivityReport.findById(_id);
-      if (!existingData) {
-        return res.status(404).json({
-          success: false,
-          message: "Daily Activity Report not found",
-          data: null
-        });
-      }
-  
-      existingData.additionalNotes = additionalNotes || existingData.additionalNotes;
-      existingData.postItemsReceived = postItemsReceived || existingData.postItemsReceived;
-      existingData.postShift = postShift || existingData.postShift;
-      existingData.relievingOfficerFirstName = relievingOfficerFirstName || existingData.relievingOfficerFirstName;
-      existingData.relievingOfficerLastName = relievingOfficerLastName || existingData.relievingOfficerLastName;
-      existingData.specialInstructions = specialInstructions || existingData.specialInstructions;
-      existingData.observations = observations || existingData.observations;
-      existingData.clientSiteId = clientSiteId || existingData.clientSiteId;
-  
-      if (attachments && attachments.length > 0) {
-        const attachmentsPaths = images.map((image) => ({
-          path: image.path,
-          url: `/uploads/${image.filename}`,
-        }));
-        existingData.attachments = attachmentsPaths;
-      }
-      await existingData.save();
-  
-      response.success = true;
-      response.message = 'daily activity report updated successfully';
-      response.data = existingData;
-  
-      res.status(200).json(response);
+        const existingData = await DailyActivityReport.findById(_id);
+        if (!existingData) {
+            return res.status(404).json({
+                success: false,
+                message: "Daily Activity Report not found",
+                data: null
+            });
+        }
+
+        existingData.additionalNotes = additionalNotes || existingData.additionalNotes;
+        existingData.postItemsReceived = postItemsReceived || existingData.postItemsReceived;
+        existingData.postShift = postShift || existingData.postShift;
+        existingData.relievingOfficerFirstName = relievingOfficerFirstName || existingData.relievingOfficerFirstName;
+        existingData.relievingOfficerLastName = relievingOfficerLastName || existingData.relievingOfficerLastName;
+        existingData.specialInstructions = specialInstructions || existingData.specialInstructions;
+        existingData.observations = observations || existingData.observations;
+        existingData.clientSiteId = clientSiteId || existingData.clientSiteId;
+
+        //   if (attachments && attachments.length > 0) {
+        //     const attachmentsPaths = images.map((image) => ({
+        //       path: image.path,
+        //       url: `/uploads/${image.filename}`,
+        //     }));
+        //     existingData.attachments = attachmentsPaths;
+        //   }
+
+        if (attachments && attachments.length > 0) {
+            const attachmentsPaths = attachments.map((file) => ({
+                _id: new mongoose.Types.ObjectId(),
+                path: file.path,
+                url: `/uploads/${file.filename}`,
+            }));
+            existingData.attachments = [...existingData.attachments, ...attachmentsPaths];
+        }
+
+        await existingData.save();
+
+        response.success = true;
+        response.message = 'daily activity report updated successfully';
+        response.data = existingData;
+
+        res.status(200).json(response);
     } catch (error) {
-      console.error(error);
-  
-      response.success = false;
-      response.message = 'Internal Server Error';
-      response.data = null;
-      res.status(500).json(response);
+        console.error(error);
+
+        response.success = false;
+        response.message = 'Internal Server Error';
+        response.data = null;
+        res.status(500).json(response);
     }
-  };
+};
 
 
 module.exports.dailyActivityReportGetById = async (req, res) => {
@@ -95,26 +107,26 @@ module.exports.dailyActivityReportGetById = async (req, res) => {
         const { _id } = req.params;
 
         const getData = await DailyActivityReport.findById(_id)
-        .populate({
-            path: "userId",
-            select: "firstName lastName"
-        })
-        .populate({
-            path: "clientSiteId",
-            select: "siteName clientId",
-            populate: {
-                path: "clientId", 
-                select: "companyName"  
-            }
-        })
-        .populate({
-            path: "observations",
-            select: "observationTypeId comments observationDateDisplay",
-            populate: {
-                path: "observationTypeId", 
-                select: "typeName"  
-            }
-        });
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            })
+            .populate({
+                path: "observations",
+                select: "observationTypeId comments observationDateDisplay",
+                populate: {
+                    path: "observationTypeId",
+                    select: "typeName"
+                }
+            });
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -139,26 +151,26 @@ module.exports.getAllDailyActivityReports = async (req, res) => {
     try {
         const count = await DailyActivityReport.countDocuments();
         const getData = await DailyActivityReport.find()
-                        .populate({
-                            path: "userId",
-                            select: "firstName lastName"
-                        })
-                        .populate({
-                            path: "clientSiteId",
-                            select: "siteName clientId",
-                            populate: {
-                                path: "clientId", 
-                                select: "companyName"  
-                            }
-                        })
-                        .populate({
-                            path: "observations",
-                            select: "observationTypeId comments observationDateDisplay",
-                            populate: {
-                                path: "observationTypeId", 
-                                select: "typeName"  
-                            }
-                        });
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            })
+            .populate({
+                path: "observations",
+                select: "observationTypeId comments observationDateDisplay",
+                populate: {
+                    path: "observationTypeId",
+                    select: "typeName"
+                }
+            });
 
         if (!getData || getData.length === 0) {
             return res.status(200).json({
