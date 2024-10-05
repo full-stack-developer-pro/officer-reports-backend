@@ -25,5 +25,6 @@ app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.dailyActivit
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllDailyActivityReports);  
 app.delete('/delete/:_id',  checkUserAuth, auth.admin, Controller.dailyActivityReportDelete); 
 app.delete('/remove/:reportId/:attachmentId',  checkUserAuth, auth.admin, Controller.removeAttachment); 
+app.post('/send-mail/:reportId', checkUserAuth, auth.admin, Controller.sendReportEmail); 
 
 module.exports = (app);

@@ -1,4 +1,5 @@
 const DailyActivityReport = require("../models/dailyActivityReportModel");
+const { sendEmail } = require("../services/emailService");
 const response = require("../services/response");
 const mongoose = require('mongoose');
 
@@ -215,42 +216,81 @@ module.exports.dailyActivityReportDelete = async (req, res) => {
 
 module.exports.removeAttachment = async (req, res) => {
     try {
-      const { reportId, attachmentId } = req.params;
-  
-      const report = await DailyActivityReport.findById(reportId);
-      if (!report) {
-        return res.status(404).json({
-          success: false,
-          message: 'Daily Activity Report not found',
-        });
-      }
-  
-      const attachmentIndex = report.attachments.findIndex(
-        (attachment) => attachment._id.toString() === attachmentId
-      );
-  
-      if (attachmentIndex === -1) {
-        return res.status(404).json({
-          success: false,
-          message: 'Attachment not found',
-        });
-      }
-  
-      report.attachments.splice(attachmentIndex, 1);
-      
-      await report.save();
-  
-      return res.status(200).json({
-        success: true,
-        message: 'Attachment removed successfully',
-        data: report,
-      });
-    } catch (error) {
-      console.error(error);
-      return res.status(500).json({
-        success: false,
-        message: 'Internal Server Error',
-      });
-    }
-  };
+        const { reportId, attachmentId } = req.params;
 
+        const report = await DailyActivityReport.findById(reportId);
+        if (!report) {
+            return res.status(404).json({
+                success: false,
+                message: 'Daily Activity Report not found',
+            });
+        }
+
+        const attachmentIndex = report.attachments.findIndex(
+            (attachment) => attachment._id.toString() === attachmentId
+        );
+
+        if (attachmentIndex === -1) {
+            return res.status(404).json({
+                success: false,
+                message: 'Attachment not found',
+            });
+        }
+
+        report.attachments.splice(attachmentIndex, 1);
+
+        await report.save();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Attachment removed successfully',
+            data: report,
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: 'Internal Server Error',
+        });
+    }
+};
+
+module.exports.sendReportEmail = async (req, res) => {
+    try {
+        const { reportId } = req.params;
+
+        const report = await DailyActivityReport.findById(reportId).populate('userId', 'emailAddress');
+
+        if (!report) {
+            return res.status(404).json({
+                success: false,
+                message: 'Daily Activity Report not found',
+            });
+        }
+
+        const userEmail = report.userId.emailAddress;
+
+        if (!userEmail) {
+            return res.status(404).json({
+                success: false,
+                message: 'User email not found',
+            });
+        }
+
+        const subject = `Daily Activity Report`;
+        const text = `Dear ${report.userId.firstName}, \n\nTest Email For Your Daily Activity Report. \nThanks`;
+
+        await sendEmail(userEmail, subject, text);
+
+        return res.status(200).json({
+            success: true,
+            message: 'Email sent successfully.',
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: 'Internal Server Error',
+        });
+    }
+};
