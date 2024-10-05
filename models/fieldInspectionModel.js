@@ -137,6 +137,14 @@ vehicleServiceRequired: {
 },
 vehicleServiceRequiredDetail: {
     type: String
+},
+isApproved: {
+    type: String,
+    default: "N/A"
+},
+visibleToClientSite: {
+    type: String,
+    default: "yes"
 }
 },
 {timestamps:true},

@@ -34,6 +34,14 @@ const dailyActivitySchema = new mongoose.Schema({
         type: mongoose.Schema.ObjectId,
         ref: "Officer"
     },
+    isApproved: {
+        type: String,
+        default: "N/A"
+    },
+    visibleToClientSite: {
+        type: String,
+        default: "yes"
+    }
 },
 {timestamps:true},
 );

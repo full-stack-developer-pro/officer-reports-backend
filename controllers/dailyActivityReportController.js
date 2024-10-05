@@ -117,19 +117,42 @@ module.exports.dailyActivityReportGetById = async (req, res) => {
 
 module.exports.getAllDailyActivityReports = async (req, res) => {
     try {
-        const getData = await DailyActivityReport.find();
+        const count = await DailyActivityReport.countDocuments();
+        const getData = await DailyActivityReport.find()
+                        .populate({
+                            path: "userId",
+                            select: "firstName lastName"
+                        })
+                        .populate({
+                            path: "clientSiteId",
+                            select: "siteName clientId",
+                            populate: {
+                                path: "clientId", 
+                                select: "companyName"  
+                            }
+                        })
+                        .populate({
+                            path: "observations",
+                            select: "observationTypeId comments observationDateDisplay",
+                            populate: {
+                                path: "observationTypeId", 
+                                select: "typeName"  
+                            }
+                        });;
 
         if (!getData || getData.length === 0) {
             return res.status(200).json({
                 success: true,
                 message: "Data Not Found.",
                 data: null,
+                count: 0
             });
         } else {
             return res.status(200).json({
                 success: true,
                 message: "Daily Activity Report retrieved successfully.",
                 data: getData,
+                count: count
             });
         }
     } catch (error) {
