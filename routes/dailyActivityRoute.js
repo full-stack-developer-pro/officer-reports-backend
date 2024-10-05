@@ -24,5 +24,6 @@ app.put('/update/:_id',  upload.array('attachments', 20), Controller.updateDaily
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.dailyActivityReportGetById);  
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllDailyActivityReports);  
 app.delete('/delete/:_id',  checkUserAuth, auth.admin, Controller.dailyActivityReportDelete); 
+app.delete('/remove/:reportId/:attachmentId',  checkUserAuth, auth.admin, Controller.removeAttachment); 
 
 module.exports = (app);

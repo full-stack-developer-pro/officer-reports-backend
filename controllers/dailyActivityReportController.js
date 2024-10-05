@@ -67,14 +67,6 @@ module.exports.updateDailyActivityReport = async (req, res) => {
         existingData.observations = observations || existingData.observations;
         existingData.clientSiteId = clientSiteId || existingData.clientSiteId;
 
-        //   if (attachments && attachments.length > 0) {
-        //     const attachmentsPaths = images.map((image) => ({
-        //       path: image.path,
-        //       url: `/uploads/${image.filename}`,
-        //     }));
-        //     existingData.attachments = attachmentsPaths;
-        //   }
-
         if (attachments && attachments.length > 0) {
             const attachmentsPaths = attachments.map((file) => ({
                 _id: new mongoose.Types.ObjectId(),
@@ -220,4 +212,45 @@ module.exports.dailyActivityReportDelete = async (req, res) => {
         res.status(500).json(response);
     }
 }
+
+module.exports.removeAttachment = async (req, res) => {
+    try {
+      const { reportId, attachmentId } = req.params;
+  
+      const report = await DailyActivityReport.findById(reportId);
+      if (!report) {
+        return res.status(404).json({
+          success: false,
+          message: 'Daily Activity Report not found',
+        });
+      }
+  
+      const attachmentIndex = report.attachments.findIndex(
+        (attachment) => attachment._id.toString() === attachmentId
+      );
+  
+      if (attachmentIndex === -1) {
+        return res.status(404).json({
+          success: false,
+          message: 'Attachment not found',
+        });
+      }
+  
+      report.attachments.splice(attachmentIndex, 1);
+      
+      await report.save();
+  
+      return res.status(200).json({
+        success: true,
+        message: 'Attachment removed successfully',
+        data: report,
+      });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({
+        success: false,
+        message: 'Internal Server Error',
+      });
+    }
+  };
 
