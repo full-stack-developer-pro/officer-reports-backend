@@ -94,7 +94,27 @@ module.exports.dailyActivityReportGetById = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const getData = await DailyActivityReport.findById(_id);
+        const getData = await DailyActivityReport.findById(_id)
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId", 
+                select: "companyName"  
+            }
+        })
+        .populate({
+            path: "observations",
+            select: "observationTypeId comments observationDateDisplay",
+            populate: {
+                path: "observationTypeId", 
+                select: "typeName"  
+            }
+        });
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -138,7 +158,7 @@ module.exports.getAllDailyActivityReports = async (req, res) => {
                                 path: "observationTypeId", 
                                 select: "typeName"  
                             }
-                        });;
+                        });
 
         if (!getData || getData.length === 0) {
             return res.status(200).json({
