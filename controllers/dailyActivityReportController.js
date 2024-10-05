@@ -278,7 +278,7 @@ module.exports.sendReportEmail = async (req, res) => {
         }
 
         const subject = `Daily Activity Report`;
-        const text = `Dear ${report.userId.firstName}, \n\nTest Email For Your Daily Activity Report. \nThanks`;
+        const text = `Dear User, \n\nTest Email For Your Daily Activity Report. \nThanks`;
 
         await sendEmail(userEmail, subject, text);
 
