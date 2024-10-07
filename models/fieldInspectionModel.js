@@ -140,7 +140,11 @@ vehicleServiceRequiredDetail: {
 },
 isApproved: {
     type: String,
-    default: "N/A"
+    default: "No"
+},
+approvedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Admin"
 },
 visibleToClientSite: {
     type: String,

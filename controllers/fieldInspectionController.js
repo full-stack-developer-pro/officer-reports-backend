@@ -1,5 +1,6 @@
 const FieldInspection = require("../models/fieldInspectionModel");
 const response = require("../services/response");
+const mongoose = require('mongoose');
 
 module.exports.fieldInspectionAdd = async (req, res) => {
     try {
@@ -12,11 +13,13 @@ module.exports.fieldInspectionAdd = async (req, res) => {
         const vehicleAttachments = req.files.vehicleAttachments || [];
 
         const officerAttachmentsPaths = officerAttachments.map((image) => ({
+            _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
         }));
 
         const vehicleAttachmentsPaths = vehicleAttachments.map((image) => ({
+            _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
         }));
@@ -86,21 +89,29 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
             createdHasLocationInfo, createdLatitude, createdLongitude, DARCompleted, DARCompletedDetail, deviceInfo, deviceType, distracted, distractedDetail,
             inspectedOfficer, knowPostOrders, knowPostOrdersDetail, meetClient, meetClientDetail, openedAccuracyFeet, openedDateUtc, openedDistanceFromSiteFeet,
             openedHasLocationInfo, openedLatitude, openedLongitude, properUniform, properUniformDetail, properlyGroomed, properlyGroomedDetail, validLicenses,
-            validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleGoodCondition, vehicleServiceRequired, vehicleServiceRequiredDetail
+            validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleGoodCondition, vehicleServiceRequired, vehicleServiceRequiredDetail, approvedBy
         } = req.body;
 
         const officerAttachments = req.files.officerAttachments || [];
         const vehicleAttachments = req.files.vehicleAttachments || [];
 
         const officerAttachmentsPaths = officerAttachments.map((image) => ({
+            _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
         }));
 
         const vehicleAttachmentsPaths = vehicleAttachments.map((image) => ({
+            _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
         }));
+
+        const existingInspection = await FieldInspection.findById(id);
+
+        if (!existingInspection) {
+            return res.status(404).json({ success: false, message: "Field Inspection not found" });
+        }
 
         const updateData = {
             entityId,
@@ -143,14 +154,22 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
             vehicleDocsPresent,
             vehicleGoodCondition,
             vehicleServiceRequired,
-            vehicleServiceRequiredDetail
+            vehicleServiceRequiredDetail,
+            approvedBy
         };
 
         if (officerAttachments.length > 0) {
-            updateData.officerAttachments = officerAttachmentsPaths;
+            updateData.officerAttachments = [
+                ...existingInspection.officerAttachments,
+                ...officerAttachmentsPaths 
+            ];
         }
+
         if (vehicleAttachments.length > 0) {
-            updateData.vehicleAttachments = vehicleAttachmentsPaths;
+            updateData.vehicleAttachments = [
+                ...existingInspection.vehicleAttachments, 
+                ...vehicleAttachmentsPaths 
+            ];
         }
 
         const updatedData = await FieldInspection.findByIdAndUpdate(id, updateData, { new: true });
@@ -194,6 +213,7 @@ module.exports.fieldInspectionGetById = async (req, res) => {
 
 module.exports.getAllfieldInspections = async (req, res) => {
     try {
+        const count = await FieldInspection.countDocuments();
         const getData = await FieldInspection.find();
 
         if (!getData || getData.length === 0) {
@@ -201,12 +221,14 @@ module.exports.getAllfieldInspections = async (req, res) => {
                 success: true,
                 message: "Data Not Found.",
                 data: null,
+                count: 0
             });
         } else {
             return res.status(200).json({
                 success: true,
                 message: "Field Inspections retrieved successfully.",
                 data: getData,
+                count: count
             });
         }
     } catch (error) {
@@ -243,3 +265,47 @@ module.exports.fieldInspectionDelete = async (req, res) => {
     }
 }
 
+module.exports.removeAttachment = async (req, res) => {
+    try {
+        const { reportId, attachmentId } = req.params;
+
+        const inspection = await FieldInspection.findById(reportId);
+
+        if (!inspection) {
+            return res.status(404).json({ success: false, message: "Field Inspection not found" });
+        }
+
+        const updatedOfficerAttachments = inspection.officerAttachments.filter(
+            attachment => attachment._id.toString() !== attachmentId
+        );
+
+        const updatedVehicleAttachments = inspection.vehicleAttachments.filter(
+            attachment => attachment._id.toString() !== attachmentId
+        );
+
+        if (
+            updatedOfficerAttachments.length === inspection.officerAttachments.length &&
+            updatedVehicleAttachments.length === inspection.vehicleAttachments.length
+        ) {
+            return res.status(404).json({ success: false, message: "Attachment not found" });
+        }
+
+        inspection.officerAttachments = updatedOfficerAttachments;
+        inspection.vehicleAttachments = updatedVehicleAttachments;
+
+        await inspection.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Attachment removed successfully",
+            data: inspection
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            data: null
+        });
+    }
+};

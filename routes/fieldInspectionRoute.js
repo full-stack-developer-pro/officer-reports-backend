@@ -31,6 +31,6 @@ app.put('/update/:id', checkUserAuth, auth.admin, upload.fields([
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.fieldInspectionGetById );
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllfieldInspections );
 app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.fieldInspectionDelete );
-
+app.delete('/file/remove/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment );
 
 module.exports = (app);
