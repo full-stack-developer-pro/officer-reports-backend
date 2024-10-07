@@ -19,10 +19,10 @@ const storage = multer.diskStorage({
 const upload = multer({ storage: storage });
 
 app.post('/add', checkUserAuth, auth.officer, upload.array("attachments", 20),validator.body(maintenanceValidator.addMaintenanceReportSchema), Controller.maintenanceReportAdd);
-app.put('/update/:id', upload.array("attachments", 20), Controller.maintenanceReportUpdate);
+app.put('/update/:id', checkUserAuth, auth.admin, upload.array("attachments", 20), Controller.maintenanceReportUpdate);
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.maintenanceReportGetById);
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllMaintenanceReport);
 app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.maintenanceReportDelete );
-
+app.delete('/file/remove/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment );
 
 module.exports = (app);

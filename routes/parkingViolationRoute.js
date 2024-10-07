@@ -23,6 +23,7 @@ app.put('/update/:id', upload.array("attachments", 20), Controller.parkingViolat
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.parkingViolationReportGetById);
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllParkingViolationReport);
 app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.parkingViolationReportDelete);
+app.delete('/file/remove/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment);
 app.post('/search', checkUserAuth, auth.adminOrOfficer, Controller.parkingViolationSearch);
 
 

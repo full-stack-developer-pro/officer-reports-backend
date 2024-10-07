@@ -1,5 +1,6 @@
 const MaintenanceReport = require("../models/maintenanceReportModel");
 const response = require("../services/response");
+const mongoose = require('mongoose');
 
 module.exports.maintenanceReportAdd = async (req, res) => {
     try {
@@ -8,6 +9,7 @@ module.exports.maintenanceReportAdd = async (req, res) => {
         const attachments  = req.files;
 
         const attachmentsPaths = attachments.map((image) => ({
+            _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
         }));
@@ -41,6 +43,7 @@ module.exports.maintenanceReportUpdate = async (req, res) => {
 
         const attachments = req.files;
         const attachmentsPaths = attachments.map((image) => ({
+            _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
         }));
@@ -80,7 +83,19 @@ module.exports.maintenanceReportGetById = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const getData = await MaintenanceReport.findById(_id);
+        const getData = await MaintenanceReport.findById(_id)
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -103,19 +118,34 @@ module.exports.maintenanceReportGetById = async (req, res) => {
 
 module.exports.getAllMaintenanceReport = async (req, res) => {
     try {
-        const getData = await MaintenanceReport.find();
+        const count = await MaintenanceReport.countDocuments();
+        const getData = await MaintenanceReport.find()
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
 
         if (!getData || getData.length === 0) {
             return res.status(404).json({
                 success: false,
                 message: "Data Not Found.",
                 data: null,
+                count: 0
             });
         } else {
             return res.status(200).json({
                 success: true,
                 message: "Maintenance Reports retrieved successfully.",
                 data: getData,
+                count: count
             });
         }
     } catch (error) {
@@ -152,3 +182,43 @@ module.exports.maintenanceReportDelete = async (req, res) => {
     }
 }
 
+module.exports.removeAttachment = async (req, res) => {
+    try {
+        const { reportId, attachmentId } = req.params;
+
+        const report = await MaintenanceReport.findById(reportId);
+        if (!report) {
+            return res.status(404).json({
+                success: false,
+                message: 'Report not found',
+            });
+        }
+
+        const attachmentIndex = report.attachments.findIndex(
+            (attachment) => attachment._id.toString() === attachmentId
+        );
+
+        if (attachmentIndex === -1) {
+            return res.status(404).json({
+                success: false,
+                message: 'Attachment not found',
+            });
+        }
+
+        report.attachments.splice(attachmentIndex, 1);
+
+        await report.save();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Attachment removed successfully',
+            data: report,
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: 'Internal Server Error',
+        });
+    }
+};
