@@ -10,7 +10,7 @@ const auth = require("../services/roleService")
 app.post('/create', validator.body(officerValidator.officerAddSchema), Controller.officerCreate); 
 app.post('/login', validator.body(officerValidator.loginSchema), Controller.login);
 app.get("/get/:_id", checkUserAuth, auth.adminOrOfficer, Controller.officerGetById);
-app.get("/getAll", checkUserAuth, auth.admin, Controller.getAllOfficers);
+app.get("/getAll", checkUserAuth, auth.adminOrOfficer, Controller.getAllOfficers);
 app.put("/change-password/:_id", Controller.changePassword);
 app.put("/update/:_id", checkUserAuth, auth.admin, Controller.officerUpdate);
 app.get("/getSupervisor", checkUserAuth, auth.admin, Controller.getSuperviser);

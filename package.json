@@ -14,10 +14,12 @@
     "axios": "^1.7.7",
     "bcrypt": "^5.1.1",
     "cors": "^2.8.5",
+    "device-detector-js": "^3.0.3",
     "dotenv": "^16.4.5",
     "ejs": "^3.1.10",
     "express": "^4.19.2",
     "express-joi-validation": "^5.0.1",
+    "express-useragent": "^1.0.15",
     "haversine": "^1.1.1",
     "html-pdf": "^3.0.1",
     "joi": "^17.13.3",
@@ -32,6 +34,7 @@
     "pdfkit": "^0.15.0",
     "puppeteer": "^23.4.1",
     "qrcode": "^1.5.4",
+    "ua-parser-js": "^1.0.39",
     "user-agent-parser": "^0.6.0",
     "uuid": "^10.0.0"
   }

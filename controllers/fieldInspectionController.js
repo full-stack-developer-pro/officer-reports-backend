@@ -2,16 +2,32 @@ const FieldInspection = require("../models/fieldInspectionModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
-const userAgentParser = require('user-agent-parser');
+//const userAgentParser = require('user-agent-parser');
+//const uaParser = require('device-detector-js');
+const uaParser = require('ua-parser-js');
+const userAgent = require('express-useragent');
+
+function userAgentParser(userAgent) {
+    const parser = new uaParser(userAgent);
+    const device = parser.getDevice();
+    const browser = parser.getBrowser();
+    const os = parser.getOS();
+
+    return {
+        device,
+        browser,
+        os
+    };
+}
 
 const haversineDistance = (lat1, lon1, lat2, lon2) => {
     const toRadians = (degrees) => degrees * (Math.PI / 180);
-    const R = 6371; 
+    const R = 6371;
 
     const dLat = toRadians(lat2 - lat1);
     const dLon = toRadians(lon2 - lon1);
 
-    const a = 
+    const a =
         Math.sin(dLat / 2) * Math.sin(dLat / 2) +
         Math.cos(toRadians(lat1)) * Math.cos(toRadians(lat2)) *
         Math.sin(dLon / 2) * Math.sin(dLon / 2);
@@ -196,14 +212,14 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
         if (officerAttachments.length > 0) {
             updateData.officerAttachments = [
                 ...existingInspection.officerAttachments,
-                ...officerAttachmentsPaths 
+                ...officerAttachmentsPaths
             ];
         }
 
         if (vehicleAttachments.length > 0) {
             updateData.vehicleAttachments = [
-                ...existingInspection.vehicleAttachments, 
-                ...vehicleAttachmentsPaths 
+                ...existingInspection.vehicleAttachments,
+                ...vehicleAttachmentsPaths
             ];
         }
 
@@ -283,10 +299,16 @@ module.exports.fieldInspectionGetById = async (req, res) => {
             openedLon
         );
 
-        const userAgent = req.headers['user-agent'];
-        const parsedUserAgent = userAgentParser(userAgent);
-        const deviceType = parsedUserAgent.device ? parsedUserAgent.device.type || 'unknown' : 'unknown';
+        const userAgentHeader = req.headers['user-agent'];
 
+        const parsedUserAgent = userAgentParser(userAgentHeader);
+
+        let deviceType = parsedUserAgent.device?.type || 'unknown';
+
+        if (deviceType === 'unknown') {
+            const fallbackParser = userAgent.parse(userAgentHeader);
+            deviceType = fallbackParser.isMobile ? 'mobile' : fallbackParser.isTablet ? 'tablet' : 'desktop';
+        }
 
         getData.openedLatitude = openedLat;
         getData.openedLongitude = openedLon;
@@ -353,18 +375,18 @@ module.exports.getAllfieldInspections = async (req, res) => {
     try {
         const count = await FieldInspection.countDocuments();
         const getData = await FieldInspection.find()
-        .populate({
-            path: "userId",
-            select: "firstName lastName"
-        })
-        .populate({
-            path: "clientSiteId",
-            select: "siteName clientId",
-            populate: {
-                path: "clientId",
-                select: "companyName"
-            }
-        });
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            });
 
         if (!getData || getData.length === 0) {
             return res.status(200).json({
