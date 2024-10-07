@@ -73,6 +73,10 @@ const incidentReportSchema = new Schema({
     witnessNames: {
         type: String,
     },
+    isApproved: {
+        type: String,
+        default: "N/A"
+    },
 }, {
     timestamps: true
 });

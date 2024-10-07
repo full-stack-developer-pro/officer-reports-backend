@@ -23,6 +23,7 @@ app.put('/update/:id', upload.array("attachments", 20), Controller.incedentRepor
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.incedentReportGetById );
 app.get('/getAll', checkUserAuth, auth.adminOrOfficer, Controller.getAllIncedentReport );
 app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.incedentReportDelete );
+app.delete('/file/remove/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment );
 
 
 module.exports = (app);
