@@ -2,6 +2,7 @@ const FieldInspection = require("../models/fieldInspectionModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
+const userAgentParser = require('user-agent-parser');
 
 const haversineDistance = (lat1, lon1, lat2, lon2) => {
     const toRadians = (degrees) => degrees * (Math.PI / 180);
@@ -119,8 +120,8 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
             entityId, additionalComments, adminQuestions, adminQuestionDetail, alert, alertDetail, clientSiteId, createdAccuracyFeet, createdDistanceFromSiteFeet,
             createdHasLocationInfo, createdLatitude, createdLongitude, DARCompleted, DARCompletedDetail, deviceInfo, deviceType, distracted, distractedDetail,
             inspectedOfficer, knowPostOrders, knowPostOrdersDetail, meetClient, meetClientDetail, openedAccuracyFeet, openedDateUtc, openedDistanceFromSiteFeet,
-            openedHasLocationInfo, openedLatitude, openedLongitude, properUniform, properUniformDetail, properlyGroomed, properlyGroomedDetail, validLicenses,
-            validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleGoodCondition, vehicleServiceRequired, vehicleServiceRequiredDetail, approvedBy
+            openedHasLocationInfo, openedLatitude, openedLongitude, properUniform, properUniformDetail, properlyGroomed, properlyGroomedDetail, validLicenses, isApproved,
+            validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleGoodCondition, vehicleServiceRequired, vehicleServiceRequiredDetail, approvedBy, approvedDate
         } = req.body;
 
         const officerAttachments = req.files.officerAttachments || [];
@@ -186,7 +187,9 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
             vehicleGoodCondition,
             vehicleServiceRequired,
             vehicleServiceRequiredDetail,
-            approvedBy
+            isApproved,
+            approvedBy,
+            approvedDate
         };
 
         if (officerAttachments.length > 0) {
@@ -235,6 +238,10 @@ module.exports.fieldInspectionGetById = async (req, res) => {
                 select: "firstName lastName"
             })
             .populate({
+                path: "approvedBy",
+                select: "firstName lastName"
+            })
+            .populate({
                 path: "clientSiteId",
                 select: "siteName clientId geofenceCenter",
                 populate: {
@@ -262,6 +269,7 @@ module.exports.fieldInspectionGetById = async (req, res) => {
 
         const openedLat = parseFloat(openedLatitude);
         const openedLon = parseFloat(openedLongitude);
+        const openedDate = new Date();
 
         const openedDistanceFromSiteFeet = haversineDistance(
             geofenceCenter.latitude,
@@ -270,9 +278,16 @@ module.exports.fieldInspectionGetById = async (req, res) => {
             openedLon
         );
 
+        const userAgent = req.headers['user-agent'];
+        const parsedUserAgent = userAgentParser(userAgent);
+        const deviceType = parsedUserAgent.device ? parsedUserAgent.device.type || 'unknown' : 'unknown';
+
+
         getData.openedLatitude = openedLat;
         getData.openedLongitude = openedLon;
+        getData.openedDateUtc = openedDate;
         getData.openedDistanceFromSiteFeet = openedDistanceFromSiteFeet;
+        getData.deviceType = deviceType;
 
         await getData.save();
 

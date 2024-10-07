@@ -146,6 +146,10 @@ approvedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Admin"
 },
+approvedDate: {
+    type: String,
+    default: null
+},
 visibleToClientSite: {
     type: String,
     default: "yes"
