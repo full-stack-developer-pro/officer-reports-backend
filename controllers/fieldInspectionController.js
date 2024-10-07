@@ -23,7 +23,7 @@ const haversineDistance = (lat1, lon1, lat2, lon2) => {
 
 module.exports.fieldInspectionAdd = async (req, res) => {
     try {
-        const { entityId, additionalComments, adminQuestions, adminQuestionDetail, alert, alertDetail, clientSiteId, createdHasLocationInfo, createdLatitude,
+        const { entityId, additionalComments, adminQuestions, adminQuestionDetail, alert, alertDetail, clientSiteId, createdHasLocationInfo, createdLatitude, userId,
             createdLongitude, DARCompleted, DARCompletedDetail, deviceInfo, deviceType, distracted, distractedDetail, inspectedOfficer, knowPostOrders, knowPostOrdersDetail, meetClient, meetClientDetail,
             openedAccuracyFeet, openedDateUtc, openedDistanceFromSiteFeet, openedHasLocationInfo, openedLatitude, openedLongitude, properUniform, properUniformDetail, properlyGroomed, properlyGroomedDetail, validLicenses,
             validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleDocsPresentDetail, vehicleGoodCondition, vehicleServiceRequired, vehicleServiceRequiredDetail } = req.body;
@@ -98,7 +98,8 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             vehicleGoodCondition,
             vehicleAttachments: vehicleAttachmentsPaths,
             vehicleServiceRequired,
-            vehicleServiceRequiredDetail
+            vehicleServiceRequiredDetail,
+            userId
         });
 
         const savedData = await fieldInspectionData.save();
@@ -218,20 +219,29 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
 module.exports.fieldInspectionGetById = async (req, res) => {
     try {
         const { _id } = req.params;
+        const { openedLatitude, openedLongitude } = req.query;
+
+        if (!openedLatitude || !openedLongitude) {
+            return res.status(400).json({
+                success: false,
+                message: "Opened latitude and longitude must be provided in the query.",
+                data: null
+            });
+        }
 
         const getData = await FieldInspection.findById(_id)
-        .populate({
-            path: "userId",
-            select: "firstName lastName"
-        })
-        .populate({
-            path: "clientSiteId",
-            select: "siteName clientId geofenceCenter",
-            populate: {
-                path: "clientId",
-                select: "companyName"
-            }
-        });
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId geofenceCenter",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            });
 
         if (!getData) {
             return res.status(404).json({
@@ -250,23 +260,18 @@ module.exports.fieldInspectionGetById = async (req, res) => {
             });
         }
 
-        const { openedLatitude, openedLongitude } = getData;
-
-        if (!openedLatitude || !openedLongitude) {
-            return res.status(400).json({
-                success: false,
-                message: "Opened latitude and longitude are missing.",
-                data: null
-            });
-        }
+        const openedLat = parseFloat(openedLatitude);
+        const openedLon = parseFloat(openedLongitude);
 
         const openedDistanceFromSiteFeet = haversineDistance(
             geofenceCenter.latitude,
             geofenceCenter.longitude,
-            openedLatitude,
-            openedLongitude
+            openedLat,
+            openedLon
         );
 
+        getData.openedLatitude = openedLat;
+        getData.openedLongitude = openedLon;
         getData.openedDistanceFromSiteFeet = openedDistanceFromSiteFeet;
 
         await getData.save();
