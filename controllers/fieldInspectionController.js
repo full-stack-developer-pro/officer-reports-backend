@@ -100,7 +100,8 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             vehicleAttachments: vehicleAttachmentsPaths,
             vehicleServiceRequired,
             vehicleServiceRequiredDetail,
-            userId
+            userId,
+            inspectedOfficer
         });
 
         const savedData = await fieldInspectionData.save();
@@ -235,6 +236,10 @@ module.exports.fieldInspectionGetById = async (req, res) => {
         const getData = await FieldInspection.findById(_id)
             .populate({
                 path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "inspectedOfficer",
                 select: "firstName lastName"
             })
             .populate({
