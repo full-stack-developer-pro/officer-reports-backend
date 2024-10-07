@@ -1,10 +1,29 @@
 const FieldInspection = require("../models/fieldInspectionModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
+const Site = require("../models/sitesModel");
+
+const haversineDistance = (lat1, lon1, lat2, lon2) => {
+    const toRadians = (degrees) => degrees * (Math.PI / 180);
+    const R = 6371; 
+
+    const dLat = toRadians(lat2 - lat1);
+    const dLon = toRadians(lon2 - lon1);
+
+    const a = 
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRadians(lat1)) * Math.cos(toRadians(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    const distanceInKm = R * c;
+    return distanceInKm * 0.621371;
+};
 
 module.exports.fieldInspectionAdd = async (req, res) => {
     try {
-        const { entityId, additionalComments, adminQuestions, adminQuestionDetail, alert, alertDetail, clientSiteId, createdAccuracyFeet, createdDistanceFromSiteFeet, createdHasLocationInfo, createdLatitude,
+        const { entityId, additionalComments, adminQuestions, adminQuestionDetail, alert, alertDetail, clientSiteId, createdHasLocationInfo, createdLatitude,
             createdLongitude, DARCompleted, DARCompletedDetail, deviceInfo, deviceType, distracted, distractedDetail, inspectedOfficer, knowPostOrders, knowPostOrdersDetail, meetClient, meetClientDetail,
             openedAccuracyFeet, openedDateUtc, openedDistanceFromSiteFeet, openedHasLocationInfo, openedLatitude, openedLongitude, properUniform, properUniformDetail, properlyGroomed, properlyGroomedDetail, validLicenses,
             validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleDocsPresentDetail, vehicleGoodCondition, vehicleServiceRequired, vehicleServiceRequiredDetail } = req.body;
@@ -24,6 +43,18 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             url: `/uploads/${image.filename}`,
         }));
 
+        const site = await Site.findById(clientSiteId).select('geofenceCenter');
+        if (!site) {
+            return res.status(404).json({ success: false, message: 'Client site not found' });
+        }
+
+        const { latitude: siteLatitude, longitude: siteLongitude } = site.geofenceCenter;
+
+        const createdDistanceFromSiteFeet = haversineDistance(
+            siteLatitude, siteLongitude, createdLatitude, createdLongitude
+        );
+
+
         const fieldInspectionData = new FieldInspection({
             entityId,
             additionalComments,
@@ -32,7 +63,6 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             alert,
             alertDetail,
             clientSiteId,
-            createdAccuracyFeet,
             createdDistanceFromSiteFeet,
             createdHasLocationInfo,
             createdLatitude,
@@ -185,36 +215,131 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
     }
 };
 
-
 module.exports.fieldInspectionGetById = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const getData = await FieldInspection.findById(_id);
+        const getData = await FieldInspection.findById(_id)
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId geofenceCenter",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
 
-        if (!getData || getData.length === 0) {
-            response.success = false;
-            response.message = "Data Not Found.";
-            response.data = null;
-            res.status(404).json(response);
-        } else {
-            response.success = true;
-            response.message = "Field Inspection Data Get Successfully.";
-            response.data = getData;
-            res.status(200).json(response);
+        if (!getData) {
+            return res.status(404).json({
+                success: false,
+                message: "Data Not Found.",
+                data: null
+            });
         }
+
+        const { geofenceCenter } = getData.clientSiteId;
+        if (!geofenceCenter || !geofenceCenter.latitude || !geofenceCenter.longitude) {
+            return res.status(400).json({
+                success: false,
+                message: "Geofence center information is missing for this client site.",
+                data: null
+            });
+        }
+
+        const { openedLatitude, openedLongitude } = getData;
+
+        if (!openedLatitude || !openedLongitude) {
+            return res.status(400).json({
+                success: false,
+                message: "Opened latitude and longitude are missing.",
+                data: null
+            });
+        }
+
+        const openedDistanceFromSiteFeet = haversineDistance(
+            geofenceCenter.latitude,
+            geofenceCenter.longitude,
+            openedLatitude,
+            openedLongitude
+        );
+
+        getData.openedDistanceFromSiteFeet = openedDistanceFromSiteFeet;
+
+        await getData.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Field Inspection Data Retrieved Successfully.",
+            data: getData
+        });
     } catch (error) {
-        response.success = false;
-        response.message = "Internal Server Error";
-        response.data = null;
-        res.status(500).json(response);
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            data: null
+        });
     }
-}
+};
+
+
+// module.exports.fieldInspectionGetById = async (req, res) => {
+//     try {
+//         const { _id } = req.params;
+
+//         const getData = await FieldInspection.findById(_id)
+//         .populate({
+//             path: "userId",
+//             select: "firstName lastName"
+//         })
+//         .populate({
+//             path: "clientSiteId",
+//             select: "siteName clientId",
+//             populate: {
+//                 path: "clientId",
+//                 select: "companyName"
+//             }
+//         });
+
+//         if (!getData || getData.length === 0) {
+//             response.success = false;
+//             response.message = "Data Not Found.";
+//             response.data = null;
+//             res.status(404).json(response);
+//         } else {
+//             response.success = true;
+//             response.message = "Field Inspection Data Get Successfully.";
+//             response.data = getData;
+//             res.status(200).json(response);
+//         }
+//     } catch (error) {
+//         response.success = false;
+//         response.message = "Internal Server Error";
+//         response.data = null;
+//         res.status(500).json(response);
+//     }
+// }
 
 module.exports.getAllfieldInspections = async (req, res) => {
     try {
         const count = await FieldInspection.countDocuments();
-        const getData = await FieldInspection.find();
+        const getData = await FieldInspection.find()
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
 
         if (!getData || getData.length === 0) {
             return res.status(200).json({

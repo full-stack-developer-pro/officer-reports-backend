@@ -94,7 +94,7 @@ openedLatitude: {
     type: Number
 },
 openedLongitude: {
-    type: Boolean
+    type: Number
 },
 properUniform: {
     type: Boolean
