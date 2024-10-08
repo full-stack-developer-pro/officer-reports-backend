@@ -1,5 +1,4 @@
 module.exports.set_routes = (app) => {
-
     const admin = require('../routes/adminRoute');
     const client = require('../routes/clientRoute');
     const officer = require('../routes/officersRoute');

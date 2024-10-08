@@ -40,7 +40,7 @@ const haversineDistance = (lat1, lon1, lat2, lon2) => {
 
 module.exports.fieldInspectionAdd = async (req, res) => {
     try {
-        const { entityId, additionalComments, adminQuestions, adminQuestionDetail, alert, alertDetail, clientSiteId, createdHasLocationInfo, createdLatitude, userId,
+        const { entityId, inspectedOfficerOther, additionalComments, adminQuestions, adminQuestionDetail, alert, alertDetail, clientSiteId, createdHasLocationInfo, createdLatitude, userId,
             createdLongitude, DARCompleted, DARCompletedDetail, deviceInfo, deviceType, distracted, distractedDetail, inspectedOfficer, knowPostOrders, knowPostOrdersDetail, meetClient, meetClientDetail,
             openedAccuracyFeet, openedDateUtc, openedDistanceFromSiteFeet, openedHasLocationInfo, openedLatitude, openedLongitude, properUniform, properUniformDetail, properlyGroomed, properlyGroomedDetail, validLicenses,
             validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleDocsPresentDetail, vehicleGoodCondition, vehicleServiceRequired, vehicleServiceRequiredDetail } = req.body;
@@ -90,7 +90,6 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             deviceType,
             distracted,
             distractedDetail,
-            inspectedOfficer,
             knowPostOrders,
             knowPostOrdersDetail,
             meetClient,
@@ -117,7 +116,8 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             vehicleServiceRequired,
             vehicleServiceRequiredDetail,
             userId,
-            inspectedOfficer
+            inspectedOfficer,
+            inspectedOfficerOther
         });
 
         const savedData = await fieldInspectionData.save();
@@ -134,11 +134,12 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
     try {
         const { id } = req.params;
         const {
-            entityId, additionalComments, adminQuestions, adminQuestionDetail, alert, alertDetail, clientSiteId, createdAccuracyFeet, createdDistanceFromSiteFeet,
-            createdHasLocationInfo, createdLatitude, createdLongitude, DARCompleted, DARCompletedDetail, deviceInfo, deviceType, distracted, distractedDetail,
-            inspectedOfficer, knowPostOrders, knowPostOrdersDetail, meetClient, meetClientDetail, openedAccuracyFeet, openedDateUtc, openedDistanceFromSiteFeet,
-            openedHasLocationInfo, openedLatitude, openedLongitude, properUniform, properUniformDetail, properlyGroomed, properlyGroomedDetail, validLicenses, isApproved,
-            validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleGoodCondition, vehicleServiceRequired, vehicleServiceRequiredDetail, approvedBy, approvedDate
+            entityId, inspectedOfficerOther, additionalComments, adminQuestions, adminQuestionDetail, alert, alertDetail,
+            createdHasLocationInfo, DARCompleted, DARCompletedDetail, deviceInfo, deviceType, distracted, distractedDetail,
+            inspectedOfficer, knowPostOrders, knowPostOrdersDetail, meetClient, meetClientDetail,
+            openedHasLocationInfo, properUniform, properUniformDetail, properlyGroomed, properlyGroomedDetail, validLicenses, isApproved,
+            validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleGoodCondition, vehicleServiceRequired, 
+            vehicleServiceRequiredDetail, approvedBy, approvedDate
         } = req.body;
 
         const officerAttachments = req.files.officerAttachments || [];
@@ -164,17 +165,13 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
 
         const updateData = {
             entityId,
+            inspectedOfficerOther,
             additionalComments,
             adminQuestions,
             adminQuestionDetail,
             alert,
             alertDetail,
-            clientSiteId,
-            createdAccuracyFeet,
-            createdDistanceFromSiteFeet,
             createdHasLocationInfo,
-            createdLatitude,
-            createdLongitude,
             DARCompleted,
             DARCompletedDetail,
             deviceInfo,
@@ -186,12 +183,7 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
             knowPostOrdersDetail,
             meetClient,
             meetClientDetail,
-            openedAccuracyFeet,
-            openedDateUtc,
-            openedDistanceFromSiteFeet,
             openedHasLocationInfo,
-            openedLatitude,
-            openedLongitude,
             properUniform,
             properUniformDetail,
             properlyGroomed,

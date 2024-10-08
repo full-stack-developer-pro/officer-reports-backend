@@ -19,6 +19,9 @@ const fieldInspectionSchema = new mongoose.Schema({
     alertDetail: {
         type: String,
     },
+    inspectedOfficerOther: {
+        type: String,
+    },
     inspectedOfficer: {
         type: mongoose.Schema.ObjectId,
         ref: "Officer"
