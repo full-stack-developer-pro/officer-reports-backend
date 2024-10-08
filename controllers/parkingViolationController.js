@@ -4,11 +4,11 @@ const mongoose = require('mongoose');
 
 module.exports.parkingViolationReportAdd = async (req, res) => {
     try {
-        const { afterTypeChange, clientSiteId, detail, fine, licensePlateNumber, location, parkingViolationTypeId, typeIfOther, userId, vehicleColor, vehicleMake, vehicleModel, vehicleTowed, vin, 
+        const { afterTypeChange, clientSiteId, detail, fine, licensePlateNumber, location, parkingViolationTypeId, typeIfOther, userId, vehicleColor, vehicleMake, vehicleModel, vehicleTowed, vin,
             violationNumber, violatorFirstName, violatorLastName
-              } = req.body;
+        } = req.body;
 
-        const attachments  = req.files;
+        const attachments = req.files;
 
         const attachmentsPaths = attachments.map((image) => ({
             _id: new mongoose.Types.ObjectId(),
@@ -17,22 +17,22 @@ module.exports.parkingViolationReportAdd = async (req, res) => {
         }));
 
         const reportData = new ParkingViolation({
-            afterTypeChange, 
-            clientSiteId, 
-            detail, 
-            fine, 
-            licensePlateNumber, 
-            location, 
-            parkingViolationTypeId, 
-            typeIfOther, 
-            userId, 
-            vehicleColor, 
-            vehicleMake, 
-            vehicleModel, 
-            vehicleTowed, 
-            vin, 
-            violationNumber, 
-            violatorFirstName, 
+            afterTypeChange,
+            clientSiteId,
+            detail,
+            fine,
+            licensePlateNumber,
+            location,
+            parkingViolationTypeId,
+            typeIfOther,
+            userId,
+            vehicleColor,
+            vehicleMake,
+            vehicleModel,
+            vehicleTowed,
+            vin,
+            violationNumber,
+            violatorFirstName,
             violatorLastName,
             attachments: attachmentsPaths
         });
@@ -50,9 +50,9 @@ module.exports.parkingViolationReportAdd = async (req, res) => {
 module.exports.parkingViolationReportUpdate = async (req, res) => {
     try {
         const { id } = req.params;
-        const { afterTypeChange, clientSiteId, detail, fine, licensePlateNumber, location, parkingViolationTypeId, typeIfOther, vehicleColor, vehicleMake, vehicleModel, vehicleTowed, vin, 
+        const { afterTypeChange, clientSiteId, detail, fine, licensePlateNumber, location, parkingViolationTypeId, typeIfOther, vehicleColor, vehicleMake, vehicleModel, vehicleTowed, vin,
             violationNumber, violatorFirstName, violatorLastName
-              } = req.body;
+        } = req.body;
 
         const attachments = req.files;
         const attachmentsPaths = attachments.map((image) => ({
@@ -73,21 +73,21 @@ module.exports.parkingViolationReportUpdate = async (req, res) => {
         }
 
         const updateData = {
-            afterTypeChange, 
-            clientSiteId, 
-            detail, 
-            fine, 
-            licensePlateNumber, 
-            location, 
-            parkingViolationTypeId, 
-            typeIfOther,  
-            vehicleColor, 
-            vehicleMake, 
-            vehicleModel, 
-            vehicleTowed, 
-            vin, 
-            violationNumber, 
-            violatorFirstName, 
+            afterTypeChange,
+            clientSiteId,
+            detail,
+            fine,
+            licensePlateNumber,
+            location,
+            parkingViolationTypeId,
+            typeIfOther,
+            vehicleColor,
+            vehicleMake,
+            vehicleModel,
+            vehicleTowed,
+            vin,
+            violationNumber,
+            violatorFirstName,
             violatorLastName,
             attachments: updatedAttachments
         };
@@ -101,13 +101,27 @@ module.exports.parkingViolationReportUpdate = async (req, res) => {
     }
 };
 
-
-
 module.exports.parkingViolationReportGetById = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const getData = await ParkingViolation.findById(_id);
+        const getData = await ParkingViolation.findById(_id)
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "parkingViolationTypeId",
+                select: "typeName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            })
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -132,18 +146,22 @@ module.exports.getAllParkingViolationReport = async (req, res) => {
     try {
         const count = await ParkingViolation.countDocuments();
         const getData = await ParkingViolation.find()
-                     .populate({
-                        path: "userId",
-                        select: "firstName lastName"
-                     })
-                     .populate({
-                        path: "clientSiteId",
-                        select: "siteName clientId",
-                        populate: {
-                            path: "clientId",
-                            select: "companyName"
-                        }
-                     })
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "parkingViolationTypeId",
+                select: "typeName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            })
 
         if (!getData || getData.length === 0) {
             return res.status(404).json({

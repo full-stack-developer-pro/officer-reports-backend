@@ -24,7 +24,8 @@ const parkingSchema = new mongoose.Schema({
         type: String
     },
     parkingViolationTypeId: {
-        type: String
+        type: mongoose.Schema.ObjectId,
+        ref: "Type"
     },
     typeIfOther: {
         type: String
