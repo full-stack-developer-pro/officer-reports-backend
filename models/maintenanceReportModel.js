@@ -19,7 +19,8 @@ emailClient: {
     type: Boolean
 },
 maintenanceTypeId: {
-    type: String
+    type: mongoose.Schema.ObjectId,
+    ref: "Type"
 },
 notification: {
     type: String

@@ -89,6 +89,10 @@ module.exports.maintenanceReportGetById = async (req, res) => {
             select: "firstName lastName"
         })
         .populate({
+            path: "maintenanceTypeId",
+            select: "typeName"
+        })
+        .populate({
             path: "clientSiteId",
             select: "siteName clientId",
             populate: {
@@ -123,6 +127,10 @@ module.exports.getAllMaintenanceReport = async (req, res) => {
         .populate({
             path: "userId",
             select: "firstName lastName"
+        })
+        .populate({
+            path: "maintenanceTypeId",
+            select: "typeName"
         })
         .populate({
             path: "clientSiteId",
