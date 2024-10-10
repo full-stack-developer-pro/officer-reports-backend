@@ -54,7 +54,7 @@ module.exports.temperatureSchema = Joi.object({
     humidity: Joi.number().optional(),
     CO2Level: Joi.string().optional(),
     afterTypeChange: Joi.string().optional(),
-    isRead: Joi.boolean().optional()
+    isRead: Joi.boolean().optional(),
 });
 
 
