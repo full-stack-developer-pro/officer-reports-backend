@@ -1,16 +1,21 @@
 const Visitor = require("../models/visitorModel");
 const response = require("../services/response");
+const mongoose = require('mongoose')
 
 module.exports.visitorLogCreate = async (req, res) => {
     try {
         const { LPNumber, badgeNumber, company, visitorName, userId, clientSiteId, visitorIdTypeId, destination, faceCovering,
-            inNotes, visitorIdOther } = req.body;
+            inNotes, visitorIdOther, description } = req.body;
 
         const attachments = req.files;
 
         const attachmentsPaths = attachments.map((image) => ({
-            path: image.path,
-            url: `/uploads/${image.filename}`,
+            _id: new mongoose.Types.ObjectId(), 
+            path: file.path,  
+            url: `/uploads/${file.filename}`,  
+            description: description,
+            userId: userId,
+            uploadedDate:  new Date().toLocaleString(),
         }));
 
         const reportData = new Visitor({
@@ -82,7 +87,27 @@ module.exports.visitorLogGetById = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const getData = await Visitor.findById(_id);
+        const getData = await Visitor.findById(_id)
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "attachments.userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "visitorIdTypeId",
+            select: "typeName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -105,11 +130,27 @@ module.exports.visitorLogGetById = async (req, res) => {
 
 module.exports.getAllVisitorLogs = async (req, res) => {
     try {
-        const getData = await Visitor.find();
+        const getData = await Visitor.find()
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "visitorIdTypeId",
+            select: "typeName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
 
         if (!getData || getData.length === 0) {
-            return res.status(404).json({
-                success: false,
+            return res.status(200).json({
+                success: true,
                 message: "Data Not Found.",
                 data: null,
             });
@@ -140,7 +181,23 @@ module.exports.getAllVisitorLogsByUserId = async (req, res) => {
             filter.isCheckOut = isCheckOut;
         }
 
-        const getData = await Visitor.find(filter);
+        const getData = await Visitor.find(filter)
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "visitorIdTypeId",
+            select: "typeName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
 
         if (!getData || getData.length === 0) {
             return res.status(200).json({
@@ -164,31 +221,83 @@ module.exports.getAllVisitorLogsByUserId = async (req, res) => {
     }
 };
 
+module.exports.updateAttachments = async (req, res) => {
+    try {
+        const { id } = req.params;  
+        const attachments = req.files;
+        const { description, userId } = req.body;
 
+        if (!attachments || attachments.length === 0) {
+            return res.status(400).json({ success: false, message: "No attachments provided", data: null });
+        }
+        const attachmentsPaths = attachments.map((file) => ({
+            _id: new mongoose.Types.ObjectId(), 
+            path: file.path,  
+            url: `/uploads/${file.filename}`,  
+            description: description,
+            userId: userId,
+            uploadedDate:  new Date().toLocaleString(),
+        }));
 
-// module.exports.getAllVisitorLogsByUserId = async (req, res) => {
-//     try {
-//         const { userId } = req.params;
-//         const getData = await Visitor.find({ userId: userId });
+        const existingLog = await Visitor.findById(id);
 
-//         if (!getData || getData.length === 0) {
-//             return res.status(404).json({
-//                 success: false,
-//                 message: "Data Not Found.",
-//                 data: null,
-//             });
-//         } else {
-//             return res.status(200).json({
-//                 success: true,
-//                 message: "Data retrieved successfully.",
-//                 data: getData,
-//             });
-//         }
-//     } catch (error) {
-//         return res.status(500).json({
-//             success: false,
-//             message: "Internal Server Error.",
-//             data: null,
-//         });
-//     }
-// };
+        if (!existingLog) {
+            return res.status(404).json({ success: false, message: "Visitor log not found", data: null });
+        }
+
+        let updatedAttachments = existingLog.attachments || [];
+        updatedAttachments = [...updatedAttachments, ...attachmentsPaths]; 
+
+        const updatedLog = await Visitor.findByIdAndUpdate(
+            id,
+            { attachments: updatedAttachments },
+            { new: true }
+        );
+
+        return res.status(200).json({ success: true, message: "Attachments added successfully", data: updatedLog });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    }
+};
+
+module.exports.removeAttachment = async (req, res) => {
+    try {
+        const { reportId, attachmentId } = req.params;
+
+        const report = await Visitor.findById(reportId);
+        if (!report) {
+            return res.status(404).json({
+                success: false,
+                message: 'Report not found',
+            });
+        }
+
+        const attachmentIndex = report.attachments.findIndex(
+            (attachment) => attachment._id.toString() === attachmentId
+        );
+
+        if (attachmentIndex === -1) {
+            return res.status(404).json({
+                success: false,
+                message: 'Attachment not found',
+            });
+        }
+
+        report.attachments.splice(attachmentIndex, 1);
+
+        await report.save();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Attachment removed successfully',
+            data: report,
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: 'Internal Server Error',
+        });
+    }
+};

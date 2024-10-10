@@ -57,11 +57,11 @@ const visitorSchema = new mongoose.Schema({
     },
     attachments: [
         {
-            _id: { type: mongoose.Schema.Types.ObjectId, required: true }, 
-            path: { type: String, required: true },
-            url: { type: String, required: true }, 
+            _id: { type: mongoose.Schema.Types.ObjectId }, 
+            path: { type: String },
+            url: { type: String }, 
             description: { type: String },  
-            adminId: { type: mongoose.Schema.Types.ObjectId, ref: 'Officer', required: true },
+            userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Officer' },
             uploadedDate: { type: String },
         }
     ],
