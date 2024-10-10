@@ -12,9 +12,10 @@ const commentsSchema = new mongoose.Schema({
         type: String,
     },
     // 0 --> daily-report, 1 --> incident-report, 2 --> Maintenance, 3 --> Parking-Violation, 4 --> Temperature-Log
+    // 5 --> visitor-Log, 6 --> truck-Log, 
     type: {
         type: Number,
-        enum: [0,1,2,3,4]
+        enum: [0,1,2,3,4,5,6]
     },
 },
 {timestamps:true},

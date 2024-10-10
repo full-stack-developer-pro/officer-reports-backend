@@ -92,7 +92,10 @@ const temperatureLogSchema = new mongoose.Schema({
     isRead: {
         type : Boolean,
         default: false
-    }
+    },
+    attachments: {
+        type: Array,
+    },
 }, { timestamps: true });
 
 const TemperatureLog = mongoose.model('TemperatureLog', temperatureLogSchema);

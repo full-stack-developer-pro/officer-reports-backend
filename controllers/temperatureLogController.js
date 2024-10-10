@@ -1,5 +1,6 @@
 const TemperatureLog = require("../models/temperatureLogModel");
 const response = require("../services/response");
+const mongoose = require('mongoose');
 
 module.exports.temperatureLogCreate = async (req, res) => {
     try {
@@ -38,7 +39,23 @@ module.exports.temperatureLogGetById = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const getData = await TemperatureLog.findById(_id);
+        const getData = await TemperatureLog.findById(_id)
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "equipmentTypeId",
+            select: "typeName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -61,19 +78,38 @@ module.exports.temperatureLogGetById = async (req, res) => {
 
 module.exports.getAllTemperatureLog = async (req, res) => {
     try {
-        const getData = await TemperatureLog.find();
+        const count = await TemperatureLog.countDocuments();
+        const getData = await TemperatureLog.find()
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "equipmentTypeId",
+            select: "typeName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
 
         if (!getData || getData.length === 0) {
-            return res.status(404).json({
-                success: false,
+            return res.status(200).json({
+                success: true,
                 message: "Data Not Found.",
                 data: null,
+                count: 0
             });
         } else {
             return res.status(200).json({
                 success: true,
                 message: "Data retrieved successfully.",
                 data: getData,
+                count: count
             });
         }
     } catch (error) {
@@ -110,3 +146,83 @@ module.exports.temperatureLogDelete = async (req, res) => {
     }
 }
 
+module.exports.updateAttachments = async (req, res) => {
+    try {
+        const { id } = req.params;  
+        const attachments = req.files;
+        const { description, userId } = req.body;
+
+        if (!attachments || attachments.length === 0) {
+            return res.status(400).json({ success: false, message: "No attachments provided", data: null });
+        }
+        const attachmentsPaths = attachments.map((file) => ({
+            _id: new mongoose.Types.ObjectId(), 
+            path: file.path,  
+            url: `/uploads/${file.filename}`,  
+            description: description,
+            userId: userId,
+            uploadedDate:  new Date().toLocaleString(),
+        }));
+
+        const existingLog = await TemperatureLog.findById(id);
+
+        if (!existingLog) {
+            return res.status(404).json({ success: false, message: "Temperature log not found", data: null });
+        }
+
+        let updatedAttachments = existingLog.attachments || [];
+        updatedAttachments = [...updatedAttachments, ...attachmentsPaths]; 
+
+        const updatedLog = await TemperatureLog.findByIdAndUpdate(
+            id,
+            { attachments: updatedAttachments },
+            { new: true }
+        );
+
+        return res.status(200).json({ success: true, message: "Attachments added successfully", data: updatedLog });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    }
+};
+
+module.exports.removeAttachment = async (req, res) => {
+    try {
+        const { reportId, attachmentId } = req.params;
+
+        const report = await TemperatureLog.findById(reportId);
+        if (!report) {
+            return res.status(404).json({
+                success: false,
+                message: 'Report not found',
+            });
+        }
+
+        const attachmentIndex = report.attachments.findIndex(
+            (attachment) => attachment._id.toString() === attachmentId
+        );
+
+        if (attachmentIndex === -1) {
+            return res.status(404).json({
+                success: false,
+                message: 'Attachment not found',
+            });
+        }
+
+        report.attachments.splice(attachmentIndex, 1);
+
+        await report.save();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Attachment removed successfully',
+            data: report,
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: 'Internal Server Error',
+        });
+    }
+};

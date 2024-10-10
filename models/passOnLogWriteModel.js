@@ -41,7 +41,7 @@ const passOnLogSchema = new mongoose.Schema({
     timeZoneName: {
         type: String
     },
-    timeZoneDisplayName: {
+    timeZoneDisplayName: {  
         type: String
     },
     logoSmall: {
