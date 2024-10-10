@@ -301,3 +301,28 @@ module.exports.removeAttachment = async (req, res) => {
         });
     }
 };
+
+module.exports.visitorLogDelete = async (req, res) => {
+    try {
+        const { _id } = req.params;
+
+        const Data = await Visitor.findByIdAndDelete(_id);
+
+        if (!Data || Data.length === 0) {
+            response.success = false;
+            response.message = "Data Not Found.";
+            response.data = null;
+            res.status(404).json(response);
+        } else {
+            response.success = true;
+            response.message = "Deleted Successfully.";
+            response.data = Data;
+            res.status(200).json(response);
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error";
+        response.data = null;
+        res.status(500).json(response);
+    }
+}

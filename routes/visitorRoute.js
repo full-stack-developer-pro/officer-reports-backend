@@ -26,5 +26,6 @@ app.get("/getByUserId/:userId", checkUserAuth, auth.officer, Controller.getAllVi
 app.put("/check-out/:id", checkUserAuth, auth.officer, Controller.visitorCheckOut);
 app.put("/update/:id", checkUserAuth, auth.admin, upload.array("attachments", 20), Controller.updateAttachments);
 app.delete("/remove-file/:reportId/:attachmentId", checkUserAuth, auth.adminOrOfficer, Controller.removeAttachment);
+app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.visitorLogDelete);
 
 module.exports = (app);
