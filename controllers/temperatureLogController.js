@@ -45,6 +45,10 @@ module.exports.temperatureLogGetById = async (req, res) => {
             select: "firstName lastName"
         })
         .populate({
+            path: "attachments.adminId",
+            select: "firstName lastName"
+        })
+        .populate({
             path: "equipmentTypeId",
             select: "typeName"
         })
@@ -150,7 +154,7 @@ module.exports.updateAttachments = async (req, res) => {
     try {
         const { id } = req.params;  
         const attachments = req.files;
-        const { description, userId } = req.body;
+        const { description, adminId } = req.body;
 
         if (!attachments || attachments.length === 0) {
             return res.status(400).json({ success: false, message: "No attachments provided", data: null });
@@ -160,7 +164,7 @@ module.exports.updateAttachments = async (req, res) => {
             path: file.path,  
             url: `/uploads/${file.filename}`,  
             description: description,
-            userId: userId,
+            adminId: adminId,
             uploadedDate:  new Date().toLocaleString(),
         }));
 

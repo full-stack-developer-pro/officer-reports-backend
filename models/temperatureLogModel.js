@@ -93,9 +93,16 @@ const temperatureLogSchema = new mongoose.Schema({
         type : Boolean,
         default: false
     },
-    attachments: {
-        type: Array,
-    },
+    attachments: [
+        {
+            _id: { type: mongoose.Schema.Types.ObjectId, required: true }, 
+            path: { type: String, required: true },
+            url: { type: String, required: true }, 
+            description: { type: String },  
+            adminId: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin', required: true },
+            uploadedDate: { type: String },
+        }
+    ],
 }, { timestamps: true });
 
 const TemperatureLog = mongoose.model('TemperatureLog', temperatureLogSchema);
