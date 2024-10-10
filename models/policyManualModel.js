@@ -23,7 +23,7 @@ const policyManualSchema = new mongoose.Schema({
     },
     adminId: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Admin"
+        ref: "Officer"
     },
 
 }, { timestamps: true });

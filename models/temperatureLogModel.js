@@ -23,7 +23,7 @@ const temperatureLogSchema = new mongoose.Schema({
     },
     adminId: {
         type: mongoose.Schema.ObjectId,
-        ref: "Admin"
+        ref: "Officer"
     },
     userId: {
         type: mongoose.Schema.ObjectId,
@@ -99,7 +99,7 @@ const temperatureLogSchema = new mongoose.Schema({
             path: { type: String, required: true },
             url: { type: String, required: true }, 
             description: { type: String },  
-            adminId: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin', required: true },
+            adminId: { type: mongoose.Schema.Types.ObjectId, ref: 'Officer', required: true },
             uploadedDate: { type: String },
         }
     ],

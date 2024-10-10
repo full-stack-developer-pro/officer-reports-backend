@@ -8,9 +8,6 @@ const visitorSchema = new mongoose.Schema({
         type: Boolean,
         default: true
     },
-    attachments: {
-        type: Array,
-    },
     badgeNumber: {
         type: String,
     },
@@ -57,7 +54,17 @@ const visitorSchema = new mongoose.Schema({
     },
     inDate: {
         type: String,
-    }
+    },
+    attachments: [
+        {
+            _id: { type: mongoose.Schema.Types.ObjectId, required: true }, 
+            path: { type: String, required: true },
+            url: { type: String, required: true }, 
+            description: { type: String },  
+            adminId: { type: mongoose.Schema.Types.ObjectId, ref: 'Officer', required: true },
+            uploadedDate: { type: String },
+        }
+    ],
 }, { timestamps: true });
 
 const Visitor = mongoose.model('Visitor', visitorSchema);

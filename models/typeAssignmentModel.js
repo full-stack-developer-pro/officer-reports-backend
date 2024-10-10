@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const typeAssignmentSchema = new mongoose.Schema({
     adminId: {
         type: mongoose.Schema.ObjectId,
-        ref: "Admin"
+        ref: "Officer"
     },
     typeListId: {
         type: mongoose.Schema.ObjectId,

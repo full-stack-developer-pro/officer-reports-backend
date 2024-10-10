@@ -33,7 +33,9 @@ const officersSchema = new mongoose.Schema({
   payRateOvertime: { type: Number, default: null },
   payRateOvertime2: { type: Number, default: null },
   timeZoneId: { type: String },
-  role: { type: String, enum: ['officer', 'clientUser', 'siteUser'], default: 'officer' },
+  resetPasswordToken: String,
+  resetPasswordExpires: Date,
+  role: { type: String, enum: ['officer', 'clientUser', 'siteUser', 'admin'], default: 'officer' },
   
 }, { timestamps: true });
 

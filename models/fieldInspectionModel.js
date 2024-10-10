@@ -148,7 +148,7 @@ const fieldInspectionSchema = new mongoose.Schema({
     },
     approvedBy: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Admin"
+        ref: "Officer"
     },
     approvedDate: {
         type: String,

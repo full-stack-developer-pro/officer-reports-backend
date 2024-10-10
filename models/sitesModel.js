@@ -8,7 +8,7 @@ const sitesSchema = new Schema({
     },
     adminId: {
         type: mongoose.Schema.ObjectId,
-        ref: "Admin"
+        ref: "Officer"
     },
     companyName: {
         type: String,

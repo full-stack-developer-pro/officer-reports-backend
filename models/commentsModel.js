@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const commentsSchema = new mongoose.Schema({
     adminId: {
         type: mongoose.Schema.ObjectId,
-        ref: "Admin"
+        ref: "Officer"
     },
     relatedSection: {
         type: String,

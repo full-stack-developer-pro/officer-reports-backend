@@ -13,7 +13,7 @@ const listSchema = new mongoose.Schema({
     },
     adminId: {
         type: mongoose.Schema.ObjectId,
-        ref : "Admin",
+        ref : "Officer",
         required: true
     },
 },
