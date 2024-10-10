@@ -38,7 +38,7 @@ const visitorSchema = new mongoose.Schema({
     inNotes: {
         type: String,
     },
-    visitorIdOther: {
+    typeIfOther: {
         type: String,
     },
     isCheckOut: {

@@ -5,11 +5,11 @@ const mongoose = require('mongoose')
 module.exports.visitorLogCreate = async (req, res) => {
     try {
         const { LPNumber, badgeNumber, company, visitorName, userId, clientSiteId, visitorIdTypeId, destination, faceCovering,
-            inNotes, visitorIdOther, description } = req.body;
+            inNotes, typeIfOther, description } = req.body;
 
         const attachments = req.files;
 
-        const attachmentsPaths = attachments.map((image) => ({
+        const attachmentsPaths = attachments.map((file) => ({
             _id: new mongoose.Types.ObjectId(), 
             path: file.path,  
             url: `/uploads/${file.filename}`,  
@@ -28,7 +28,7 @@ module.exports.visitorLogCreate = async (req, res) => {
             destination, 
             faceCovering,
             inNotes, 
-            visitorIdOther,
+            typeIfOther,
             company,
             attachments: attachmentsPaths,
             inDate: new Date
@@ -64,7 +64,7 @@ module.exports.visitorCheckOut = async (req, res) => {
             visitorIdTypeId: originalCheckIn.visitorIdTypeId,
             destination: originalCheckIn.destination,
             inNotes: originalCheckIn.inNotes,
-            visitorIdOther: originalCheckIn.visitorIdOther,
+            typeIfOther: originalCheckIn.typeIfOther,
             company: originalCheckIn.company,
             
             outNotes,
