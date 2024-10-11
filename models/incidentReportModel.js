@@ -9,9 +9,6 @@ const incidentReportSchema = new Schema({
     afterTypeChange: {
         type: String
     },
-    attachments: {
-        type: Array,
-    },
     fireTruckNumber: {
         type: String,
     },
@@ -77,6 +74,16 @@ const incidentReportSchema = new Schema({
         type: String,
         default: "N/A"
     },
+    attachments: [
+        {
+            _id: { type: mongoose.Schema.Types.ObjectId },
+            path: { type: String },
+            url: { type: String },
+            description: { type: String },
+            userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Officer' },
+            uploadedDate: { type: String },
+        }
+    ],
 }, {
     timestamps: true
 });

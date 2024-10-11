@@ -79,9 +79,16 @@ const fieldInspectionSchema = new mongoose.Schema({
     meetClientDetail: {
         type: String
     },
-    officerAttachments: {
-        type: Array
-    },
+    officerAttachments: [
+        {
+            _id: { type: mongoose.Schema.Types.ObjectId },
+            path: { type: String },
+            url: { type: String },
+            description: { type: String },
+            userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Officer' },
+            uploadedDate: { type: String },
+        }
+    ],
     openedAccuracyFeet: {
         type: Number
     },
@@ -133,9 +140,16 @@ const fieldInspectionSchema = new mongoose.Schema({
     vehicleGoodCondition: {
         type: String
     },
-    vehicleAttachments: {
-        type: Array
-    },
+    vehicleAttachments: [
+        {
+            _id: { type: mongoose.Schema.Types.ObjectId },
+            path: { type: String },
+            url: { type: String },
+            description: { type: String },
+            userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Officer' },
+            uploadedDate: { type: String },
+        }
+    ],
     vehicleServiceRequired: {
         type: String
     },

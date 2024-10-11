@@ -13,6 +13,8 @@ module.exports.addDailyActivityReport = async (req, res) => {
             _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
+            userId: userId,
+            uploadedDate:  new Date().toLocaleString(),
         }));
 
         const addData = new DailyActivityReport({
@@ -47,7 +49,7 @@ module.exports.addDailyActivityReport = async (req, res) => {
 module.exports.updateDailyActivityReport = async (req, res) => {
     try {
         const { _id } = req.params;
-        const { additionalNotes, postItemsReceived, postShift, relievingOfficerFirstName, relievingOfficerLastName, specialInstructions, observations, clientSiteId } = req.body;
+        const { additionalNotes, userId, postItemsReceived, postShift, relievingOfficerFirstName, relievingOfficerLastName, specialInstructions, observations, clientSiteId, description } = req.body;
         const attachments = req.files;
 
         const existingData = await DailyActivityReport.findById(_id);
@@ -73,6 +75,9 @@ module.exports.updateDailyActivityReport = async (req, res) => {
                 _id: new mongoose.Types.ObjectId(),
                 path: file.path,
                 url: `/uploads/${file.filename}`,
+                description: description,
+                userId: userId,
+                uploadedDate:  new Date().toLocaleString(),
             }));
             existingData.attachments = [...existingData.attachments, ...attachmentsPaths];
         }
@@ -102,6 +107,10 @@ module.exports.dailyActivityReportGetById = async (req, res) => {
         const getData = await DailyActivityReport.findById(_id)
             .populate({
                 path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "attachments.userId",
                 select: "firstName lastName"
             })
             .populate({

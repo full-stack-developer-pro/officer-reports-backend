@@ -14,6 +14,8 @@ module.exports.incidentReportAdd = async (req, res) => {
             _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
+            userId: userId,
+            uploadedDate:  new Date().toLocaleString(),
         }));
 
         const incedentReportData = new IncidentReport({
@@ -51,72 +53,53 @@ module.exports.incidentReportAdd = async (req, res) => {
     }
 };
 
-
 module.exports.incedentReportUpdate = async (req, res) => {
     try {
-        const { id } = req.params;
-        const { clientSiteId, afterTypeChange, fireTruckNumber, fromMain, incidentDate, incidentDetails, incidentLocation, incidentOtherType, incidentReportNumber,
-            incidentSummary, incidentTypeId, officerActions, policeCalled, policeInfo, suspectContactInfo, suspectNames, victimContactInfo, victimName, whyPoliceNotCalled, witnessContactInfo,
-            witnessNames} = req.body;
+        const { id } = req.params; 
+        const { userId, description } = req.body; 
+        const attachments = req.files; 
 
-        const attachments = req.files;
-    
         const attachmentsPaths = attachments.map((image) => ({
-            _id: new mongoose.Types.ObjectId(),
+            _id: new mongoose.Types.ObjectId(), 
             path: image.path,
             url: `/uploads/${image.filename}`,
+            description: description, 
+            userId: userId, 
+            uploadedDate: new Date().toLocaleString()
         }));
-
-        const updateData = {
-            clientSiteId, 
-            afterTypeChange,  
-            fireTruckNumber, 
-            fromMain, 
-            incidentDate, 
-            incidentDetails, 
-            incidentLocation, 
-            incidentOtherType, 
-            incidentReportNumber,
-            incidentSummary, 
-            incidentTypeId, 
-            officerActions, 
-            policeCalled, 
-            policeInfo, 
-            suspectContactInfo, 
-            suspectNames, 
-            victimContactInfo, 
-            victimName, 
-            whyPoliceNotCalled, 
-            witnessContactInfo,
-            witnessNames
-        };
 
         const existingReport = await IncidentReport.findById(id);
 
         if (!existingReport) {
-            return res.status(404).json({ success: false, message: "Incident Report not found" });
+            return res.status(404).json({ 
+                success: false, 
+                message: "Incident Report not found" 
+            });
         }
 
         if (attachments.length > 0) {
-            updateData.attachments = [
+            existingReport.attachments = [
                 ...existingReport.attachments, 
                 ...attachmentsPaths 
             ];
         }
+        const updatedData = await existingReport.save();
 
-        const updatedData = await IncidentReport.findByIdAndUpdate(id, updateData, { new: true });
+        return res.status(200).json({
+            success: true,
+            message: "Incident Report updated successfully",
+            data: updatedData
+        });
 
-        if (!updatedData) {
-            return res.status(404).json({ success: false, message: "data not found" });
-        }
-
-        return res.status(200).json({ success: true, message: "Incedent Report updated successfully", data: updatedData });
     } catch (error) {
         console.error(error);
-        return res.status(500).json({ success: false, message: "Internal Server Error", data: null });
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            data: null
+        });
     }
 };
-
 
 module.exports.incedentReportGetById = async (req, res) => {
     try {
@@ -125,6 +108,10 @@ module.exports.incedentReportGetById = async (req, res) => {
         const getData = await IncidentReport.findById(_id)
         .populate({
             path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "attachments.userId",
             select: "firstName lastName"
         })
         .populate({

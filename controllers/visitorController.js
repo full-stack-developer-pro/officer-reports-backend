@@ -4,7 +4,7 @@ const mongoose = require('mongoose')
 
 module.exports.visitorLogCreate = async (req, res) => {
     try {
-        const { LPNumber, badgeNumber, company, visitorName, userId, clientSiteId, visitorIdTypeId, destination, faceCovering,
+        const { LPNumber, badgeNumber, temperature, company, visitorName, userId, clientSiteId, visitorIdTypeId, destination, faceCovering,
             inNotes, typeIfOther, description } = req.body;
 
         const attachments = req.files;
@@ -25,6 +25,7 @@ module.exports.visitorLogCreate = async (req, res) => {
             userId, 
             clientSiteId, 
             visitorIdTypeId, 
+            temperature,
             destination, 
             faceCovering,
             inNotes, 
@@ -62,6 +63,7 @@ module.exports.visitorCheckOut = async (req, res) => {
             clientSiteId: originalCheckIn.clientSiteId,
             userId: originalCheckIn.userId,
             visitorIdTypeId: originalCheckIn.visitorIdTypeId,
+            temperature: originalCheckIn.temperature,
             destination: originalCheckIn.destination,
             inNotes: originalCheckIn.inNotes,
             typeIfOther: originalCheckIn.typeIfOther,

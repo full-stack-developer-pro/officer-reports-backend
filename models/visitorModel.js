@@ -29,6 +29,9 @@ const visitorSchema = new mongoose.Schema({
     company: {
         type: String,
     },
+    temperature: {
+        type: Number,
+    },
     destination: {
         type: String,
     },
@@ -57,10 +60,10 @@ const visitorSchema = new mongoose.Schema({
     },
     attachments: [
         {
-            _id: { type: mongoose.Schema.Types.ObjectId }, 
+            _id: { type: mongoose.Schema.Types.ObjectId },
             path: { type: String },
-            url: { type: String }, 
-            description: { type: String },  
+            url: { type: String },
+            description: { type: String },
             userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Officer' },
             uploadedDate: { type: String },
         }

@@ -52,12 +52,16 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
+            userId: userId,
+            uploadedDate:  new Date().toLocaleString(),
         }));
 
         const vehicleAttachmentsPaths = vehicleAttachments.map((image) => ({
             _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
+            userId: userId,
+            uploadedDate:  new Date().toLocaleString(),
         }));
 
         const site = await Site.findById(clientSiteId).select('geofenceCenter');
@@ -134,12 +138,12 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
     try {
         const { id } = req.params;
         const {
-            entityId, inspectedOfficerOther, additionalComments, adminQuestions, adminQuestionDetail, alert, alertDetail,
+            entityId, userId, inspectedOfficerOther, additionalComments, adminQuestions, adminQuestionDetail, alert, alertDetail,
             createdHasLocationInfo, DARCompleted, DARCompletedDetail, deviceInfo, deviceType, distracted, distractedDetail,
             inspectedOfficer, knowPostOrders, knowPostOrdersDetail, meetClient, meetClientDetail,
             openedHasLocationInfo, properUniform, properUniformDetail, properlyGroomed, properlyGroomedDetail, validLicenses, isApproved,
             validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleGoodCondition, vehicleServiceRequired, 
-            vehicleServiceRequiredDetail, approvedBy, approvedDate
+            vehicleServiceRequiredDetail, approvedBy, approvedDate, description
         } = req.body;
 
         const officerAttachments = req.files.officerAttachments || [];
@@ -149,12 +153,18 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
             _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
+            description: description,
+            userId: userId,
+            uploadedDate:  new Date().toLocaleString(),
         }));
 
         const vehicleAttachmentsPaths = vehicleAttachments.map((image) => ({
             _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
+            description: description,
+            userId: userId,
+            uploadedDate:  new Date().toLocaleString(),
         }));
 
         const existingInspection = await FieldInspection.findById(id);
@@ -244,6 +254,10 @@ module.exports.fieldInspectionGetById = async (req, res) => {
         const getData = await FieldInspection.findById(_id)
             .populate({
                 path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "officerAttachments.userId",
                 select: "firstName lastName"
             })
             .populate({
