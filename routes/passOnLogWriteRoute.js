@@ -23,6 +23,7 @@ app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.passLogGetBy
 app.get('/getAll', checkUserAuth, auth.adminOrOfficer, Controller.getAllPassLog);
 app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.passLogDelete);
 app.get('/getByUserId/:userId', checkUserAuth, auth.officer, Controller.getAllPassLogByUserId);
-app.put('/update/:_id', checkUserAuth, auth.officer, Controller.passOnLogUpdate);
+app.put('/update/:_id', checkUserAuth, auth.adminOrOfficer, upload.array("attachments", 20), Controller.passOnLogUpdate);
+app.delete('/remove-file/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment);
 
 module.exports = (app);

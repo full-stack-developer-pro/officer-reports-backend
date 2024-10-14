@@ -14,6 +14,8 @@ module.exports.parkingViolationReportAdd = async (req, res) => {
             _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
+            userId: userId,
+            uploadedDate:  new Date().toLocaleString(),
         }));
 
         const reportData = new ParkingViolation({
@@ -50,15 +52,16 @@ module.exports.parkingViolationReportAdd = async (req, res) => {
 module.exports.parkingViolationReportUpdate = async (req, res) => {
     try {
         const { id } = req.params;
-        const { afterTypeChange, clientSiteId, detail, fine, licensePlateNumber, location, parkingViolationTypeId, typeIfOther, vehicleColor, vehicleMake, vehicleModel, vehicleTowed, vin,
-            violationNumber, violatorFirstName, violatorLastName
-        } = req.body;
+        const { userId, description } = req.body;
 
         const attachments = req.files;
         const attachmentsPaths = attachments.map((image) => ({
             _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
+            userId: userId,
+            description: description,
+            uploadedDate:  new Date().toLocaleString(),
         }));
 
         const existingReport = await ParkingViolation.findById(id);
@@ -73,22 +76,6 @@ module.exports.parkingViolationReportUpdate = async (req, res) => {
         }
 
         const updateData = {
-            afterTypeChange,
-            clientSiteId,
-            detail,
-            fine,
-            licensePlateNumber,
-            location,
-            parkingViolationTypeId,
-            typeIfOther,
-            vehicleColor,
-            vehicleMake,
-            vehicleModel,
-            vehicleTowed,
-            vin,
-            violationNumber,
-            violatorFirstName,
-            violatorLastName,
             attachments: updatedAttachments
         };
 
@@ -111,6 +98,10 @@ module.exports.parkingViolationReportGetById = async (req, res) => {
                 select: "firstName lastName"
             })
             .populate({
+                path: "attachments.userId",
+                select: "firstName lastName"
+            })
+            .populate({
                 path: "parkingViolationTypeId",
                 select: "typeName"
             })
@@ -121,7 +112,7 @@ module.exports.parkingViolationReportGetById = async (req, res) => {
                     path: "clientId",
                     select: "companyName"
                 }
-            })
+            });
 
         if (!getData || getData.length === 0) {
             response.success = false;

@@ -1,5 +1,6 @@
 const TruckCheckIn = require("../models/truckCheckInModel");
 const response = require("../services/response");
+const mongoose = require('mongoose');
 
 module.exports.truckCheckInCreate = async (req, res) => {
     try {
@@ -9,8 +10,11 @@ module.exports.truckCheckInCreate = async (req, res) => {
         const attachments = req.files;
 
         const attachmentsPaths = attachments.map((image) => ({
+            _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
+            userId: userId,
+            uploadedDate: new Date().toLocaleString(),
         }));
 
         const reportData = new TruckCheckIn({
@@ -38,12 +42,66 @@ module.exports.truckCheckInCreate = async (req, res) => {
     }
 };
 
+module.exports.updateTruckCheckInAttachments = async (req, res) => {
+    try {
+        const { userId, description } = req.body;
+        const { _id } = req.params;
+        const attachments = req.files;
+
+        let newAttachments = [];
+        if (attachments && attachments.length > 0) {
+            newAttachments = attachments.map((image) => ({
+                _id: new mongoose.Types.ObjectId(),
+                path: image.path,
+                url: `/uploads/${image.filename}`,
+                userId: userId,
+                description: description,
+                uploadedDate: new Date().toLocaleString(),
+            }));
+        } else {
+            return res.status(400).json({ success: false, message: 'No attachments uploaded' });
+        }
+
+        const updatedTruckCheckIn = await TruckCheckIn.findByIdAndUpdate(
+            _id,
+            {
+                $push: { attachments: { $each: newAttachments } }, 
+            },
+            { new: true } 
+        );
+
+        if (!updatedTruckCheckIn) {
+            return res.status(404).json({ success: false, message: 'Truck Check-In not found', data: null });
+        }
+
+        return res.status(200).json({ success: true, message: 'Truck Check-In attachments updated successfully', data: updatedTruckCheckIn });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    }
+};
 
 module.exports.truckCheckInGetById = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const getData = await TruckCheckIn.findById(_id);
+        const getData = await TruckCheckIn.findById(_id)
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "attachments.userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -66,7 +124,23 @@ module.exports.truckCheckInGetById = async (req, res) => {
 
 module.exports.getAllTruckCheckIn = async (req, res) => {
     try {
-        const getData = await TruckCheckIn.find();
+        const getData = await TruckCheckIn.find()
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "attachments.userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
 
         if (!getData || getData.length === 0) {
             return res.status(404).json({
@@ -165,14 +239,30 @@ module.exports.truckCheckInAndOutDelete = async (req, res) => {
 module.exports.getAllTruckLogsByUserId = async (req, res) => {
     try {
         const { userId } = req.params;
-        const getData = await TruckCheckIn.find({ userId: userId });
+        const getData = await TruckCheckIn.find({ userId: userId })
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "attachments.userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
 
         if (!getData || getData.length === 0) {
             return res.status(404).json({
                 success: false,
                 message: "Data Not Found.",
                 data: null,
-            });
+            });   
         } else {
             return res.status(200).json({
                 success: true,
@@ -185,6 +275,47 @@ module.exports.getAllTruckLogsByUserId = async (req, res) => {
             success: false,
             message: "Internal Server Error.",
             data: null,
+        });
+    }
+};
+
+module.exports.removeAttachment = async (req, res) => {
+    try {
+        const { reportId, attachmentId } = req.params;
+
+        const report = await TruckCheckIn.findById(reportId);
+        if (!report) {
+            return res.status(404).json({
+                success: false,
+                message: 'Report not found',
+            });
+        }
+
+        const attachmentIndex = report.attachments.findIndex(
+            (attachment) => attachment._id.toString() === attachmentId
+        );
+
+        if (attachmentIndex === -1) {
+            return res.status(404).json({
+                success: false,
+                message: 'Attachment not found',
+            });
+        }
+
+        report.attachments.splice(attachmentIndex, 1);
+
+        await report.save();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Attachment removed successfully',
+            data: report,
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: 'Internal Server Error',
         });
     }
 };

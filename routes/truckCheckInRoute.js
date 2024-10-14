@@ -22,9 +22,11 @@ app.post('/add', checkUserAuth, auth.officer, upload.array("attachments", 20),va
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.truckCheckInGetById);
 app.get('/getAll', checkUserAuth, auth.adminOrOfficer, Controller.getAllTruckCheckIn);
 app.get('/getByUserId/:userId', checkUserAuth, auth.officer, Controller.getAllTruckLogsByUserId);
+app.put('/update/:_id', checkUserAuth, auth.admin,  upload.array("attachments", 20), Controller.updateTruckCheckInAttachments);
 
 // checked out
 app.put('/checkOut/:id', checkUserAuth, auth.officer, Controller.truckCheckOut);
 app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.truckCheckInAndOutDelete);
+app.delete('/remove-file/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment);
 
 module.exports = (app);

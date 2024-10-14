@@ -12,6 +12,8 @@ module.exports.maintenanceReportAdd = async (req, res) => {
             _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
+            userId: userId,
+            uploadedDate:  new Date().toLocaleString(),
         }));
 
         const reportData = new MaintenanceReport({
@@ -39,13 +41,16 @@ module.exports.maintenanceReportAdd = async (req, res) => {
 module.exports.maintenanceReportUpdate = async (req, res) => {
     try {
         const { id } = req.params;
-        const { afterTypeChange, clientSiteId, details, emailClient, maintenanceTypeId, notification, typeIfOther } = req.body;
+        const { afterTypeChange, clientSiteId, userId, details, emailClient, maintenanceTypeId, notification, typeIfOther, description } = req.body;
 
         const attachments = req.files;
         const attachmentsPaths = attachments.map((image) => ({
             _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
+            userId: userId,
+            description: description,
+            uploadedDate:  new Date().toLocaleString(),
         }));
 
         const existingReport = await MaintenanceReport.findById(id);
@@ -86,6 +91,10 @@ module.exports.maintenanceReportGetById = async (req, res) => {
         const getData = await MaintenanceReport.findById(_id)
         .populate({
             path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "attachments.userId",
             select: "firstName lastName"
         })
         .populate({

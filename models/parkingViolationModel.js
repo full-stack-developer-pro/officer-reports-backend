@@ -4,9 +4,16 @@ const parkingSchema = new mongoose.Schema({
     afterTypeChange: {
         type: Boolean
     },
-    attachments: {
-        type: Array
-    },
+    attachments: [
+        {
+            _id: { type: mongoose.Schema.Types.ObjectId },
+            path: { type: String },
+            url: { type: String },
+            description: { type: String },
+            userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Officer' },
+            uploadedDate: { type: String },
+        }
+    ],
     clientSiteId: {
         type: mongoose.Schema.ObjectId,
         ref: "Site"

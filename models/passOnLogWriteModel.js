@@ -64,9 +64,16 @@ const passOnLogSchema = new mongoose.Schema({
     siteHIPAACompliance: {
         type: Number
     },
-    attachments: {
-        type: Array
-    },
+    attachments: [
+        {
+            _id: { type: mongoose.Schema.Types.ObjectId },
+            path: { type: String },
+            url: { type: String },
+            description: { type: String },
+            userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Officer' },
+            uploadedDate: { type: String },
+        }
+    ],
     isRead: {
         type : Boolean,
         default: false
