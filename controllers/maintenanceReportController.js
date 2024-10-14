@@ -137,7 +137,7 @@ module.exports.getAllMaintenanceReport = async (req, res) => {
             path: "userId",
             select: "firstName lastName"
         })
-        .populate({
+        .populate({ 
             path: "maintenanceTypeId",
             select: "typeName"
         })
