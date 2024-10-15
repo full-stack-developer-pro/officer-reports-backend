@@ -194,34 +194,29 @@ module.exports.forgotPassword = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Admin not found', data: null });
         }
 
-        const token = crypto.randomBytes(20).toString('hex');
-        const tokenExpiration = Date.now() + 3600000;
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otpExpiration = Date.now() + 15 * 60 * 1000; 
 
-        user.resetPasswordToken = token;
-        user.resetPasswordExpires = tokenExpiration;
+        user.resetPasswordToken = otp;
+        user.resetPasswordExpires = otpExpiration;
 
         await user.save();
 
-        const resetUrl = `http://127.0.0.1:5500/validatorModels/password.html/${token}`;
         const emailText = `You are receiving this because you (or someone else) have requested the reset of the password for your account.\n\n` +
-            `Please click on the following link, or paste this into your browser to complete the process:\n\n` +
-            `${resetUrl}\n\n` +
-            `If you did not request this, please ignore this email and your password will remain unchanged.\n`;
+            `Your OTP code is: ${otp}. Please verify.\n\n` +
+            `This OTP is valid for 15 minutes. If you did not request this, please ignore this email and your password will remain unchanged.\n`;
 
-        await emailService.sendEmail(user.emailAddress, 'Password Reset', emailText);
+        await emailService.sendEmail(user.emailAddress, 'Password Reset OTP', emailText);
 
-        res.status(200).json({ success: true, message: 'Password reset email sent successfully', data: null });
+        res.status(200).json({ success: true, message: 'Password reset OTP sent successfully', data: null });
     } catch (error) {
-        console.error('Error in forgotPassword API:', error);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
     }
 };
 
-
 module.exports.resetPassword = async (req, res) => {
     try {
-        const { token } = req.params;
-        const { password, confirmPassword } = req.body;
+        const { token, password, confirmPassword } = req.body;
 
         if (password !== confirmPassword) {
             return res.status(400).json({ success: false, message: 'Passwords do not match', data: null });
@@ -233,11 +228,12 @@ module.exports.resetPassword = async (req, res) => {
         });
 
         if (!user) {
-            return res.status(400).json({ success: false, message: 'Password reset token is invalid or has expired', data: null });
+            return res.status(400).json({ success: false, message: 'OTP is invalid or has expired', data: null });
         }
 
-        const hashedPassword = await bcryptService.hash(password, 10);
+        const hashedPassword = await bcryptService.hashPassword(password, 10);
         user.password = hashedPassword;
+
         user.resetPasswordToken = undefined;
         user.resetPasswordExpires = undefined;
 
@@ -245,7 +241,6 @@ module.exports.resetPassword = async (req, res) => {
 
         return res.status(200).json({ success: true, message: 'Password has been reset successfully', data: null });
     } catch (error) {
-        console.error(error);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
     }
 };

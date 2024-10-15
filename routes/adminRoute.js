@@ -22,8 +22,8 @@ app.post('/signup', validator.body(userValidator.signUpSchema), Controller.signU
 app.post('/login', validator.body(userValidator.loginSchema), Controller.login); 
 app.get('/get/:_id', checkUserAuth, auth.admin, Controller.adminGetById); 
 app.put('/update/:id', checkUserAuth, auth.admin, Controller.updateAdmin); 
-app.post('/forgot-password', checkUserAuth, auth.admin, Controller.forgotPassword); 
-app.put('/reset-password', checkUserAuth, auth.admin, Controller.resetPassword); 
+app.post('/forgot-password', Controller.forgotPassword); 
+app.put('/reset-password', Controller.resetPassword); 
 app.post('/forgot-username', Controller.forgotUserName); 
 
 module.exports = (app);
