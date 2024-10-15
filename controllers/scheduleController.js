@@ -111,7 +111,7 @@ module.exports.getAllSchedule = async (req, res) => {
             })
             .populate({
                 path: 'officerId',
-                select: 'firstName'
+                select: 'firstName emailAddress phoneNumber'
             });
 
         if (!getData || getData.length === 0) {
@@ -143,7 +143,7 @@ module.exports.getAllScheduleByUserId = async (req, res) => {
             })
             .populate({
                 path: 'officerId',
-                select: 'firstName'
+                select: 'firstName emailAddress phoneNumber'
             });
 
         if (!getData || getData.length === 0) {
