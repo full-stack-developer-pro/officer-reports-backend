@@ -303,3 +303,30 @@ module.exports.sendReportEmail = async (req, res) => {
         });
     }
 };
+
+//for filter
+
+// ClientId
+// : 
+// 27598
+// ClientSiteId
+// : 
+// 36830
+// FromDate
+// : 
+// "2024-07-31T18:30:00.000Z"
+// MaxRows
+// : 
+// 2000
+// ObservationTypeId
+// : 
+// 116320
+// Officerid
+// : 
+// 169962
+// SearchString
+// : 
+// null
+// ToDate
+// : 
+//"2024-10-15T18:30:00.000Z"

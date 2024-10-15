@@ -187,15 +187,15 @@ module.exports.forgotUserName = async (req, res) => {
 
 module.exports.forgotPassword = async (req, res) => {
     try {
-        const { emailAddress } = req.body;
-        const user = await Admin.findOne({ emailAddress });
+        const { userName } = req.body; 
+        const user = await Admin.findOne({ userName }); 
 
         if (!user) {
-            return res.status(404).json({ success: false, message: 'Admin not found', data: null });
+            return res.status(404).json({ success: false, message: 'User not found', data: null });
         }
 
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
-        const otpExpiration = Date.now() + 15 * 60 * 1000; 
+        const otp = Math.floor(100000 + Math.random() * 900000).toString(); 
+        const otpExpiration = Date.now() + 15 * 60 * 1000;
 
         user.resetPasswordToken = otp;
         user.resetPasswordExpires = otpExpiration;
