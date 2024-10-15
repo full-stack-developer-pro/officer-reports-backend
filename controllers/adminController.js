@@ -164,7 +164,26 @@ module.exports.updateAdmin = async (req, res) => {
     }
 };
 
+module.exports.forgotUserName = async (req, res) => {
+    try {
+        const { email } = req.body;
 
+        const officer = await Admin.findOne({ emailAddress: email });
+
+        if (!officer) {
+            return res.status(404).json({ message: 'User not found with the provided email address. Please enter the email address associated with your account.' });
+        }
+
+        const subject = 'Your Username';
+        const text = `Hello ${officer.firstName},\n\nYour username is: ${officer.userName}\n\nRegards,\nSupport Team`;
+
+        await emailService.sendEmail(officer.emailAddress, subject, text);
+
+        res.status(200).json({ message: 'Username has been sent to your email address.' });
+    } catch (error) {
+        res.status(500).json({ message: 'An error occurred while processing your request.' });
+    }
+};
 
 module.exports.forgotPassword = async (req, res) => {
     try {
