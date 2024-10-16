@@ -476,7 +476,6 @@ module.exports.filterFieldInspections = async (req, res) => {
         } else if (toDate) {
             matchStage.createdAt = { $lte: new Date(toDate) };
         }
-
         pipeline.push({ $match: matchStage });
 
         pipeline.push({
