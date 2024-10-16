@@ -339,44 +339,6 @@ module.exports.fieldInspectionGetById = async (req, res) => {
     }
 };
 
-
-// module.exports.fieldInspectionGetById = async (req, res) => {
-//     try {
-//         const { _id } = req.params;
-
-//         const getData = await FieldInspection.findById(_id)
-//         .populate({
-//             path: "userId",
-//             select: "firstName lastName"
-//         })
-//         .populate({
-//             path: "clientSiteId",
-//             select: "siteName clientId",
-//             populate: {
-//                 path: "clientId",
-//                 select: "companyName"
-//             }
-//         });
-
-//         if (!getData || getData.length === 0) {
-//             response.success = false;
-//             response.message = "Data Not Found.";
-//             response.data = null;
-//             res.status(404).json(response);
-//         } else {
-//             response.success = true;
-//             response.message = "Field Inspection Data Get Successfully.";
-//             response.data = getData;
-//             res.status(200).json(response);
-//         }
-//     } catch (error) {
-//         response.success = false;
-//         response.message = "Internal Server Error";
-//         response.data = null;
-//         res.status(500).json(response);
-//     }
-// }
-
 module.exports.getAllfieldInspections = async (req, res) => {
     try {
         const count = await FieldInspection.countDocuments();
@@ -485,5 +447,162 @@ module.exports.removeAttachment = async (req, res) => {
             message: "Internal Server Error",
             data: null
         });
+    }
+};
+
+module.exports.filterFieldInspections = async (req, res) => {
+    try {
+        const { userId, clientSiteId, clientId, fromDate, toDate } = req.body;
+
+        let pipeline = [];
+
+        let matchStage = {};
+
+        if (userId) {
+            matchStage.userId = new mongoose.Types.ObjectId(userId);
+        }
+
+        if (clientSiteId) {
+            matchStage.clientSiteId = new mongoose.Types.ObjectId(clientSiteId);
+        }
+
+        if (fromDate && toDate) {
+            matchStage.createdAt = {
+                $gte: new Date(fromDate),
+                $lte: new Date(toDate)
+            };
+        } else if (fromDate) {
+            matchStage.createdAt = { $gte: new Date(fromDate) };
+        } else if (toDate) {
+            matchStage.createdAt = { $lte: new Date(toDate) };
+        }
+
+        pipeline.push({ $match: matchStage });
+
+        pipeline.push({
+            $lookup: {
+                from: 'sites',
+                localField: 'clientSiteId',
+                foreignField: '_id',
+                as: 'siteDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$siteDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        if (clientId) {
+            pipeline.push({
+                $match: {
+                    'siteDetails.clientId': new mongoose.Types.ObjectId(clientId)
+                }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'clients',
+                localField: 'siteDetails.clientId',
+                foreignField: '_id',
+                as: 'clientDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$clientDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'officers',
+                localField: 'userId',
+                foreignField: '_id',
+                as: 'userDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$userDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $project: {
+                _id: 1,
+                entityId: 1,
+                adminQuestions: 1,
+                adminQuestionDetail: 1,
+                alert: 1,
+                alertDetail: 1,
+                inspectedOfficerOther: 1,
+                inspectedOfficer: 1,
+                createdAccuracyFeet: 1,
+                createdDistanceFromSiteFeet: 1,
+                createdHasLocationInfo: 1,
+                createdLatitude: 1,
+                createdLongitude: 1,
+                DARCompleted: 1,
+                DARCompletedDetail: 1,
+                deviceInfo: 1,
+                deviceType: 1,
+                distracted: 1,
+                distractedDetail: 1,
+                knowPostOrders: 1,
+                knowPostOrdersDetail: 1,
+                meetClient: 1,
+                meetClientDetail: 1,
+                officerAttachments: 1,
+                openedAccuracyFeet: 1,
+                openedDateUtc: 1,
+                openedDistanceFromSiteFeet: 1,
+                openedHasLocationInfo: 1,
+                openedLatitude: 1,
+                openedLongitude: 1,
+                properUniform: 1,
+                properUniformDetail: 1,
+                properlyGroomed: 1,
+                properlyGroomedDetail: 1,
+                validLicenses: 1,
+                validLicensesDetail: 1,
+                vehicleDocsDetail: 1,
+                vehicleConditionDetail: 1,
+                vehicleDocsPresent: 1,
+                vehicleDocsPresentDetail: 1,
+                vehicleGoodCondition: 1,
+                vehicleAttachments: 1,
+                vehicleServiceRequired: 1,
+                vehicleServiceRequiredDetail: 1,
+                isApproved: 1,
+                approvedBy: 1,
+                approvedDate: 1,
+                visibleToClientSite: 1,
+                userId: 1,
+                'userDetails.firstName': 1,
+                'userDetails.lastName': 1,
+                clientSiteId: 1,
+                'siteDetails.siteName': 1,
+                'siteDetails.clientId': 1,
+                'clientDetails.companyName': 1,
+                additionalComments: 1,
+                createdAt: 1,
+                updatedAt: 1
+            }
+        });
+
+        const fieldInspections = await FieldInspection.aggregate(pipeline);
+
+        res.status(200).json(fieldInspections);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: 'Internal Server error' });
     }
 };

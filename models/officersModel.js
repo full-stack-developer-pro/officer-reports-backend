@@ -17,7 +17,7 @@ const officersSchema = new mongoose.Schema({
   pushoverKey: { type: String },
   emailAddress: { type: String },
   websiteURL: { type: String, default: null },
-  clientId: { type: mongoose.Schema.ObjectId, ref: "Client", required: true },
+  clientId: { type: mongoose.Schema.ObjectId, ref: "Client" },
   assignSiteIds: [{ type: mongoose.Schema.ObjectId, ref: "Site" }],
   isSupervisor: { type: Boolean,  default: false },
   customerSourceId: { type: Number },

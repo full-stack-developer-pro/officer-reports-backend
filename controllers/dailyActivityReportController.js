@@ -14,7 +14,7 @@ module.exports.addDailyActivityReport = async (req, res) => {
             path: image.path,
             url: `/uploads/${image.filename}`,
             userId: userId,
-            uploadedDate:  new Date().toLocaleString(),
+            uploadedDate: new Date().toLocaleString(),
         }));
 
         const addData = new DailyActivityReport({
@@ -77,7 +77,7 @@ module.exports.updateDailyActivityReport = async (req, res) => {
                 url: `/uploads/${file.filename}`,
                 description: description,
                 userId: userId,
-                uploadedDate:  new Date().toLocaleString(),
+                uploadedDate: new Date().toLocaleString(),
             }));
             existingData.attachments = [...existingData.attachments, ...attachmentsPaths];
         }
@@ -304,29 +304,143 @@ module.exports.sendReportEmail = async (req, res) => {
     }
 };
 
-//for filter
+module.exports.filterDailyActivityReports = async (req, res) => {
+    try {
+        const { clientId, clientSiteId, userId, fromDate, toDate, observationTypeId, comments  } = req.body;
 
-// ClientId
-// : 
-// 27598
-// ClientSiteId
-// : 
-// 36830
-// FromDate
-// : 
-// "2024-07-31T18:30:00.000Z"
-// MaxRows
-// : 
-// 2000
-// ObservationTypeId
-// : 
-// 116320
-// Officerid
-// : 
-// 169962
-// SearchString
-// : 
-// null
-// ToDate
-// : 
-//"2024-10-15T18:30:00.000Z"
+        let pipeline = [];
+
+        let matchStage = {};
+
+        if (clientSiteId) {
+            matchStage.clientSiteId = new mongoose.Types.ObjectId(clientSiteId);
+        }
+
+        if (userId) {
+            matchStage.userId = new mongoose.Types.ObjectId(userId);
+        }
+
+        if (fromDate && toDate) {
+            matchStage.createdAt = {
+                $gte: new Date(fromDate),
+                $lte: new Date(toDate)
+            };
+        } else if (fromDate) {
+            matchStage.createdAt = { $gte: new Date(fromDate) };
+        } else if (toDate) {
+            matchStage.createdAt = { $lte: new Date(toDate) };
+        }
+
+        pipeline.push({ $match: matchStage });
+
+        pipeline.push({
+            $lookup: {
+                from: 'sites',
+                localField: 'clientSiteId',
+                foreignField: '_id',
+                as: 'siteDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$siteDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'clients',
+                localField: 'siteDetails.clientId',
+                foreignField: '_id',
+                as: 'clientDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$clientDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        if (clientId) {
+            pipeline.push({
+                $match: { 'siteDetails.clientId': new mongoose.Types.ObjectId(clientId) }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'observations',
+                localField: 'observations',
+                foreignField: '_id',
+                as: 'observationDetails'
+            }
+        });
+
+        if (observationTypeId) {
+            pipeline.push({
+                $match: {
+                    'observationDetails.observationTypeId': new mongoose.Types.ObjectId(observationTypeId)
+                }
+            });
+        }
+        if (comments) {
+            pipeline.push({
+                $match: {
+                    'observationDetails.comments': { $regex: comments, $options: 'i' }  // Case-insensitive regex match for comments
+                }
+            });
+        }
+        pipeline.push({
+            $lookup: {
+                from: 'officers',
+                localField: 'userId',
+                foreignField: '_id',
+                as: 'officerDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$officerDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $project: {
+                _id: 1,
+                additionalNotes: 1,
+                postItemsReceived: 1,
+                postShift: 1,
+                relievingOfficerFirstName: 1,
+                relievingOfficerLastName: 1,
+                specialInstructions: 1,
+                observations: 1,
+                clientSiteId: 1,
+                userId: 1,
+                isApproved: 1,
+                visibleToClientSite: 1,
+                attachments: 1,
+                'officerDetails.firstName': 1,
+                'officerDetails.lastName': 1,
+                'siteDetails.siteName': 1,
+                'siteDetails.clientId': 1,
+                'clientDetails.companyName': 1,
+                'observationDetails.comments': 1,
+                createdAt: 1,
+                updatedAt: 1
+            }
+        });
+
+        const reports = await DailyActivityReport.aggregate(pipeline);
+
+        res.status(200).json(reports);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: 'Internal Server error' });
+    }
+}
