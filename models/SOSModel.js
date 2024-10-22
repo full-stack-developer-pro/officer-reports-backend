@@ -1,0 +1,59 @@
+const mongoose = require('mongoose');
+
+const sosSchema = new mongoose.Schema({
+    userId: {
+       type: mongoose.Schema.Types.ObjectId,
+        ref: "Officer"
+    },
+    adminId: {
+        type: mongoose.Schema.Types.ObjectId,
+         ref: "Officer"
+     },
+    clientSiteId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Site",
+    },
+    latitude: {
+        type: Number,
+    },
+    longitude: {
+        type: Number,
+    },
+    description: {
+        type: String,
+        default: null
+    },
+    isDeleted: {
+        type: Boolean,
+        default: false
+    },
+    deletedDate: {
+        type: String,
+        default: null
+    },
+    isClosed: {
+        type: Boolean,
+        default: false
+    },
+    closedDate: {
+        type: String,
+        default: null
+    },
+    closedById: {
+        type: Number,
+        default: 0
+    },
+    timeZone: {
+        type: String,
+    },
+    phone: {
+        type: String,
+        default: null
+    },
+}, {
+    timestamps: true 
+});
+
+const SOSModel = mongoose.model('SOS', sosSchema);
+
+module.exports = SOSModel;
