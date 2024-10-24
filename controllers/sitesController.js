@@ -315,8 +315,8 @@ module.exports.siteAndUserLocationCheck = async (req, res) => {
         const distance = haversine(start, end, { unit: 'meter' });
 
         if (distance > geofenceRadius) {
-            return res.status(403).json({
-                success: false,
+            return res.status(200).json({
+                success: true,
                 message: "You are not at the site location.",
                 distance,
                 data: null

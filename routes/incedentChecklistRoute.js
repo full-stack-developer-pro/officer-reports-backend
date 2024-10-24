@@ -11,6 +11,7 @@ app.put('/update/:id', checkUserAuth, auth.admin, Controller.incedentChecklistUp
 app.get('/get/:_id', checkUserAuth, auth.admin, Controller.incedentChecklistGetById);
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllIncedentChecklist);
 app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.incedentDelete );
+app.get('/getBySiteId/:clientSiteId', checkUserAuth, auth.officer, Controller.incedentChecklistGetBySiteId);
 
 
 module.exports = (app);

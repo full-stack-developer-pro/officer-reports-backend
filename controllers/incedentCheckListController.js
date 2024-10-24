@@ -132,3 +132,28 @@ module.exports.incedentDelete = async (req, res) => {
         res.status(500).json(response);
     }
 }
+
+module.exports.incedentChecklistGetBySiteId = async (req, res) => {
+    try {
+        const { clientSiteId } = req.params;
+
+        const getData = await IncedentChecklist.find({clientSiteId: clientSiteId});
+
+        if (!getData || getData.length === 0) {
+            response.success = false;
+            response.message = "Data Not Found.";
+            response.data = null;
+            res.status(404).json(response);
+        } else {
+            response.success = true;
+            response.message = "Data Get Successfully.";
+            response.data = getData;
+            res.status(200).json(response);
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error";
+        response.data = null;
+        res.status(500).json(response);
+    }
+}
