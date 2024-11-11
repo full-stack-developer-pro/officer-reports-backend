@@ -7,7 +7,7 @@ const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 
 
-app.post('/create', validator.body(officerValidator.officerAddSchema), Controller.officerCreate); 
+app.post('/create', Controller.officerCreate); // validator.body(officerValidator.officerAddSchema)
 app.post('/login', validator.body(officerValidator.loginSchema), Controller.login);
 app.get("/get/:_id", checkUserAuth, auth.adminOrOfficer, Controller.officerGetById);
 app.get("/getAll", checkUserAuth, auth.adminOrOfficer, Controller.getAllOfficers);
