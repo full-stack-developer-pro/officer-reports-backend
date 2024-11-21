@@ -1,6 +1,10 @@
 const TruckCheckIn = require("../models/truckCheckInModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
+const Site = require("../models/sitesModel");
+const Client = require("../models/clientModel");
+const Officer = require("../models/officersModel");
+const { transporter } = require("../services/emailService");
 
 module.exports.truckCheckInCreate = async (req, res) => {
     try {
@@ -16,6 +20,9 @@ module.exports.truckCheckInCreate = async (req, res) => {
             userId: userId,
             uploadedDate: new Date().toLocaleString(),
         }));
+
+        const site = await Site.findById(clientSiteId).select('siteName');
+        const user = await Officer.findById(userId).select("firstName lastName");
 
         const reportData = new TruckCheckIn({
             clientId,
@@ -34,6 +41,38 @@ module.exports.truckCheckInCreate = async (req, res) => {
         });
 
         const savedData = await reportData.save();
+
+        const clientSite = await Site.findById(clientSiteId);
+        if (!clientSite) {
+            return res.status(404).json({
+                success: false,
+                message: "Client site not found.",
+                data: null,
+            });
+        }
+
+        const client = await Client.findById(clientSite.clientId);
+
+        const clientEmail = client.emailAddress;
+
+        const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: clientEmail,
+            subject: "New Truck Check In Report.",
+            html: `
+                <h3>New Truck Check In Report Added By ${user.firstName}</h3>
+                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
+                <p>Site Name: ${site.siteName}</p>
+                <p>LP Number: ${LPNumber}</p>
+                <p>Company: ${company}</p>
+                <p>Driver: ${inDriver}</p>
+                <p>Tractor Number: ${tractorNumber}</p>
+            `
+        };
+        try {
+            await transporter.sendMail(mailOptions);
+        } catch (emailError) {
+        }
 
         return res.status(201).json({ success: true, message: "truck check in detail added successfully", data: savedData });
     } catch (error) {

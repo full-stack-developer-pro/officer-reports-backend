@@ -2,10 +2,12 @@ const FieldInspection = require("../models/fieldInspectionModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
+const Client = require("../models/clientModel");
 //const userAgentParser = require('user-agent-parser');
 //const uaParser = require('device-detector-js');
 const uaParser = require('ua-parser-js');
 const userAgent = require('express-useragent');
+const { transporter } = require("../services/emailService");
 
 function userAgentParser(userAgent) {
     const parser = new uaParser(userAgent);
@@ -64,7 +66,7 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             uploadedDate:  new Date().toLocaleString(),
         }));
 
-        const site = await Site.findById(clientSiteId).select('geofenceCenter');
+        const site = await Site.findById(clientSiteId).select('geofenceCenter siteName');
         if (!site) {
             return res.status(404).json({ success: false, message: 'Client site not found' });
         }
@@ -74,6 +76,8 @@ module.exports.fieldInspectionAdd = async (req, res) => {
         const createdDistanceFromSiteFeet = haversineDistance(
             siteLatitude, siteLongitude, createdLatitude, createdLongitude
         );
+
+        console.log(createdDistanceFromSiteFeet)
 
 
         const fieldInspectionData = new FieldInspection({
@@ -125,6 +129,39 @@ module.exports.fieldInspectionAdd = async (req, res) => {
         });
 
         const savedData = await fieldInspectionData.save();
+
+        const userData = await FieldInspection.findById(savedData._id).populate({
+            path: "userId",
+            select: "firstName lastName",
+        });
+        
+        const clientSite = await Site.findById(clientSiteId);
+        if (!clientSite) {
+            return res.status(404).json({
+                success: false,
+                message: "Client site not found.",
+                data: null,
+            });
+        }
+
+        const client = await Client.findById(clientSite.clientId);
+
+        const clientEmail = client.emailAddress;
+
+        const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: clientEmail,
+            subject: "New Field Inspection Report",
+            html: `
+                <h3>New Field Inspection Report Added By  ${userData.userId.firstName}</h3>
+                <p>Officer Name: ${userData.userId.firstName} ${userData.userId.lastName}</p>
+                <p>Site Name: ${site.siteName}</p>
+            `
+        };
+        try { 
+            await transporter.sendMail(mailOptions);
+        } catch (emailError) {
+        }
 
         return res.status(201).json({ success: true, message: "Field Inspection Add successfully", data: savedData });
     } catch (error) {

@@ -6,6 +6,10 @@ clientSiteId: {
     type: mongoose.Schema.ObjectId,
     ref: "Site"
 },
+userId: {
+    type: mongoose.Schema.ObjectId,
+    ref: "Officer"
+},
 incidentType: {
     type: String
 },

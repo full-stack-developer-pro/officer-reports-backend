@@ -1,6 +1,10 @@
 const ParkingViolation = require("../models/parkingViolationModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
+const Site = require("../models/sitesModel");
+const Client = require("../models/clientModel");
+const Officer = require("../models/officersModel");
+const { transporter } = require("../services/emailService");
 
 module.exports.parkingViolationReportAdd = async (req, res) => {
     try {
@@ -17,6 +21,10 @@ module.exports.parkingViolationReportAdd = async (req, res) => {
             userId: userId,
             uploadedDate:  new Date().toLocaleString(),
         }));
+
+        const site = await Site.findById(clientSiteId).select('siteName');
+
+        const user = await Officer.findById(userId).select("firstName lastName");
 
         const reportData = new ParkingViolation({
             afterTypeChange,
@@ -41,6 +49,37 @@ module.exports.parkingViolationReportAdd = async (req, res) => {
 
         const savedData = await reportData.save();
 
+        const clientSite = await Site.findById(clientSiteId);
+        if (!clientSite) {
+            return res.status(404).json({
+                success: false,
+                message: "Client site not found.",
+                data: null,
+            });
+        }
+
+        const client = await Client.findById(clientSite.clientId);
+
+        const clientEmail = client.emailAddress;
+
+        const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: clientEmail,
+            subject: "New Parking Violation Report",
+            html: `
+                <h3>New Parking Violation Report Added By ${user.firstName}</h3>
+                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
+                <p>Site Name: ${site.siteName}</p>
+                <p>Violator Name: ${violatorFirstName} ${violatorLastName}</p>
+                <p>Detail: ${detail}</p>
+                <p>Location: ${location}</p>
+                <p>LP Number: ${licensePlateNumber}</p>
+            `
+        };
+        try {
+            await transporter.sendMail(mailOptions);
+        } catch (emailError) {
+        }
         return res.status(201).json({ success: true, message: "Parking Violation Report Add successfully", data: savedData });
     } catch (error) {
         console.error(error);

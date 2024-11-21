@@ -1,34 +1,73 @@
 const MaintenanceReport = require("../models/maintenanceReportModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
+const Site = require("../models/sitesModel");
+const Client = require("../models/clientModel");
+const Officer = require("../models/officersModel");
+const { transporter } = require("../services/emailService");
 
 module.exports.maintenanceReportAdd = async (req, res) => {
     try {
         const { afterTypeChange, clientSiteId, details, emailClient, maintenanceTypeId, notification, typeIfOther, userId } = req.body;
 
-        const attachments  = req.files;
+        const attachments = req.files;
 
         const attachmentsPaths = attachments.map((image) => ({
             _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
             userId: userId,
-            uploadedDate:  new Date().toLocaleString(),
+            uploadedDate: new Date().toLocaleString(),
         }));
 
+        const site = await Site.findById(clientSiteId).select('siteName');
+
+        const user = await Officer.findById(userId).select("firstName lastName");
+
         const reportData = new MaintenanceReport({
-            afterTypeChange, 
-            attachments: attachmentsPaths, 
-            clientSiteId, 
-            details, 
+            afterTypeChange,
+            attachments: attachmentsPaths,
+            clientSiteId,
+            details,
             emailClient,
-            maintenanceTypeId, 
-            notification, 
-            typeIfOther, 
+            maintenanceTypeId,
+            notification,
+            typeIfOther,
             userId
         });
 
         const savedData = await reportData.save();
+
+        const clientSite = await Site.findById(clientSiteId);
+        if (!clientSite) {
+            return res.status(404).json({
+                success: false,
+                message: "Client site not found.",
+                data: null,
+            });
+        }
+
+        const client = await Client.findById(clientSite.clientId);
+
+        const clientEmail = client.emailAddress;
+
+        const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: clientEmail,
+            subject: "New Maintenance Report",
+            html: `
+                <h3>New Maintenance Report Added By ${user.firstName}</h3>
+                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
+                <p>Site Name: ${site.siteName}</p>
+                <p>Details: ${details}</p>
+                <p>Notification: ${notification}</p>
+            `
+        };
+
+        try {
+            await transporter.sendMail(mailOptions);
+        } catch (emailError) {
+        }
 
         return res.status(201).json({ success: true, message: "Maintenance Report Add successfully", data: savedData });
     } catch (error) {
@@ -50,7 +89,7 @@ module.exports.maintenanceReportUpdate = async (req, res) => {
             url: `/uploads/${image.filename}`,
             userId: userId,
             description: description,
-            uploadedDate:  new Date().toLocaleString(),
+            uploadedDate: new Date().toLocaleString(),
         }));
 
         const existingReport = await MaintenanceReport.findById(id);
@@ -89,26 +128,26 @@ module.exports.maintenanceReportGetById = async (req, res) => {
         const { _id } = req.params;
 
         const getData = await MaintenanceReport.findById(_id)
-        .populate({
-            path: "userId",
-            select: "firstName lastName"
-        })
-        .populate({
-            path: "attachments.userId",
-            select: "firstName lastName"
-        })
-        .populate({
-            path: "maintenanceTypeId",
-            select: "typeName"
-        })
-        .populate({
-            path: "clientSiteId",
-            select: "siteName clientId",
-            populate: {
-                path: "clientId",
-                select: "companyName"
-            }
-        });
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "attachments.userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "maintenanceTypeId",
+                select: "typeName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            });
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -133,22 +172,22 @@ module.exports.getAllMaintenanceReport = async (req, res) => {
     try {
         const count = await MaintenanceReport.countDocuments();
         const getData = await MaintenanceReport.find()
-        .populate({
-            path: "userId",
-            select: "firstName lastName"
-        })
-        .populate({ 
-            path: "maintenanceTypeId",
-            select: "typeName"
-        })
-        .populate({
-            path: "clientSiteId",
-            select: "siteName clientId",
-            populate: {
-                path: "clientId",
-                select: "companyName"
-            }
-        });
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "maintenanceTypeId",
+                select: "typeName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            });
 
         if (!getData || getData.length === 0) {
             return res.status(200).json({

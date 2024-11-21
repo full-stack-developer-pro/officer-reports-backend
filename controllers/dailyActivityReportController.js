@@ -1,5 +1,8 @@
 const DailyActivityReport = require("../models/dailyActivityReportModel");
-const { sendEmail } = require("../services/emailService");
+const Site = require("../models/sitesModel");
+const Client = require("../models/clientModel");
+const Officer = require("../models/officersModel");
+const { sendEmail, transporter } = require("../services/emailService");
 const response = require("../services/response");
 const mongoose = require('mongoose');
 
@@ -17,6 +20,8 @@ module.exports.addDailyActivityReport = async (req, res) => {
             uploadedDate: new Date().toLocaleString(),
         }));
 
+        const user = await Officer.findById(userId).select("firstName lastName");
+
         const addData = new DailyActivityReport({
             additionalNotes,
             postItemsReceived,
@@ -32,12 +37,56 @@ module.exports.addDailyActivityReport = async (req, res) => {
 
         const savedData = await addData.save();
 
+        const populatedData = await DailyActivityReport.findById(savedData._id).populate({
+            path: "observations",
+            select: "comments",
+        });
+
+        const observationComments = populatedData.observations
+            .map((obs) => obs.comments)
+            .join(", ") || "No observations provided.";
+
+
+        const clientSite = await Site.findById(clientSiteId);
+        if (!clientSite) {
+            return res.status(404).json({
+                success: false,
+                message: "Client site not found.",
+                data: null,
+            });
+        }
+
+        const client = await Client.findById(clientSite.clientId);
+
+        const clientEmail = client.emailAddress;
+
+        const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: clientEmail,
+            subject: "New Daily Activity Report",
+            html: `
+                <h3>New Daily Activity Report Added By ${user.firstName}</h3>
+                 <p>Officer Name: ${user.firstName} ${user.lastName}</p>
+                <p>Additional Notes: ${additionalNotes}</p>
+                <p>Post Items Received: ${postItemsReceived}</p>
+                <p>Post Shift: ${postShift}</p>
+                <p>Special Instructions: ${specialInstructions}</p>
+                <p>Observations: ${observationComments}</p>
+                <p>Relieving Officer: ${relievingOfficerFirstName} ${relievingOfficerLastName}</p>
+            `
+        };
+
+        try { 
+            await transporter.sendMail(mailOptions);
+        } catch (emailError) {
+        }
         return res.status(201).json({
             success: true,
             message: "Daily Activity Report added successfully.",
             data: savedData,
         });
     } catch (error) {
+        console.log(error)
         return res.status(500).json({
             success: false,
             message: "Internal Server Error.",

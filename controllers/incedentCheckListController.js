@@ -1,9 +1,17 @@
 const IncedentChecklist = require("../models/incidentChecklistModel");
 const response = require("../services/response");
+const Site = require("../models/sitesModel");
+const Client = require("../models/clientModel");
+const Officer = require("../models/officersModel");
+const { transporter } = require("../services/emailService");
 
 module.exports.incedentChecklistAdd = async (req, res) => {
     try {
         const { clientSiteId, incidentType, step1, step2, step3, step4, step5 } = req.body;
+
+        const userData = req.info;
+
+        const site = await Site.findById(clientSiteId).select('siteName');
 
         const reportData = new IncedentChecklist({
             clientSiteId, 
@@ -12,12 +20,44 @@ module.exports.incedentChecklistAdd = async (req, res) => {
             step2, 
             step3, 
             step4, 
-            step5
+            step5,
+            userId: userData._id
         });
 
         const savedData = await reportData.save();
 
-        return res.status(201).json({ success: true, message: "Incedent Checklist Add successfully", data: savedData });
+        const user = await Officer.findById(userData._id).select("firstName lastName");
+
+        const clientSite = await Site.findById(clientSiteId);
+        if (!clientSite) {
+            return res.status(404).json({
+                success: false,
+                message: "Client site not found.",
+                data: null,
+            });
+        }
+
+        const client = await Client.findById(clientSite.clientId);
+
+        const clientEmail = client.emailAddress;
+
+        const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: clientEmail,
+            subject: "New Incedent Check List Report",
+            html: `
+                <h3>New Incedent Check List Report Added By ${user.firstName}</h3>
+                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
+                <p>Site Name: ${site.siteName}</p>
+                <p>Incident Type: ${incidentType}</p>
+            `
+        };
+        try {
+            await transporter.sendMail(mailOptions);
+        } catch (emailError) {
+        }
+
+        return res.status(201).json({ success: true, message: "Incedent Checklist Add Successfully", data: savedData });
     } catch (error) {
         console.error(error);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });

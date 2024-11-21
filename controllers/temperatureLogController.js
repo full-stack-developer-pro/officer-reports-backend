@@ -1,31 +1,67 @@
 const TemperatureLog = require("../models/temperatureLogModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
+const Site = require("../models/sitesModel");
+const Client = require("../models/clientModel");
+const Officer = require("../models/officersModel");
+const { transporter } = require("../services/emailService");
 
 module.exports.temperatureLogCreate = async (req, res) => {
     try {
-        const { equipmentTypeId, equipmentId, equipmentTypeName, adminId, clientId, userId, clientSiteId, temperature,  
+        const { equipmentTypeId, equipmentId, equipmentTypeName, adminId, clientId, userId, clientSiteId, temperature,
             userName, officerFullName, siteName, clientName, fuelLevel, humidity, CO2Level } = req.body;
 
+        const site = await Site.findById(clientSiteId).select('siteName');
+        const user = await Officer.findById(userId).select("firstName lastName");
+
         const reportData = new TemperatureLog({
-            equipmentTypeId, 
-            equipmentId, 
-            equipmentTypeName, 
-            adminId, 
-            clientId, 
-            userId, 
-            clientSiteId, 
-            temperature,  
-            userName, 
-            officerFullName, 
-            siteName, 
-            clientName, 
-            fuelLevel, 
-            humidity, 
+            equipmentTypeId,
+            equipmentId,
+            equipmentTypeName,
+            adminId,
+            clientId,
+            userId,
+            clientSiteId,
+            temperature,
+            userName,
+            officerFullName,
+            siteName,
+            clientName,
+            fuelLevel,
+            humidity,
             CO2Level
         });
 
         const savedData = await reportData.save();
+
+        const clientSite = await Site.findById(clientSiteId);
+        if (!clientSite) {
+            return res.status(404).json({
+                success: false,
+                message: "Client site not found.",
+                data: null,
+            });
+        }
+
+        const client = await Client.findById(clientSite.clientId);
+
+        const clientEmail = client.emailAddress;
+
+        const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: clientEmail,
+            subject: "New Temperature Log Entry Report.",
+            html: `
+                <h3>New Temperature Entry Report Added By ${user.firstName}</h3>
+                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
+                <p>Site Name: ${site.siteName}</p>
+                <p>Temperature: ${temperature}</p>
+            `
+        };
+        try {
+            await transporter.sendMail(mailOptions);
+        } catch (emailError) {
+        }
 
         return res.status(201).json({ success: true, message: "temperature log added successfully", data: savedData });
     } catch (error) {
@@ -40,26 +76,26 @@ module.exports.temperatureLogGetById = async (req, res) => {
         const { _id } = req.params;
 
         const getData = await TemperatureLog.findById(_id)
-        .populate({
-            path: "userId",
-            select: "firstName lastName"
-        })
-        .populate({
-            path: "attachments.adminId",
-            select: "firstName lastName"
-        })
-        .populate({
-            path: "equipmentTypeId",
-            select: "typeName"
-        })
-        .populate({
-            path: "clientSiteId",
-            select: "siteName clientId",
-            populate: {
-                path: "clientId",
-                select: "companyName"
-            }
-        });
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "attachments.adminId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "equipmentTypeId",
+                select: "typeName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            });
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -84,22 +120,22 @@ module.exports.getAllTemperatureLog = async (req, res) => {
     try {
         const count = await TemperatureLog.countDocuments();
         const getData = await TemperatureLog.find()
-        .populate({
-            path: "userId",
-            select: "firstName lastName"
-        })
-        .populate({
-            path: "equipmentTypeId",
-            select: "typeName"
-        })
-        .populate({
-            path: "clientSiteId",
-            select: "siteName clientId",
-            populate: {
-                path: "clientId",
-                select: "companyName"
-            }
-        });
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "equipmentTypeId",
+                select: "typeName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            });
 
         if (!getData || getData.length === 0) {
             return res.status(200).json({
@@ -152,7 +188,7 @@ module.exports.temperatureLogDelete = async (req, res) => {
 
 module.exports.updateAttachments = async (req, res) => {
     try {
-        const { id } = req.params;  
+        const { id } = req.params;
         const attachments = req.files;
         const { description, adminId } = req.body;
 
@@ -160,12 +196,12 @@ module.exports.updateAttachments = async (req, res) => {
             return res.status(400).json({ success: false, message: "No attachments provided", data: null });
         }
         const attachmentsPaths = attachments.map((file) => ({
-            _id: new mongoose.Types.ObjectId(), 
-            path: file.path,  
-            url: `/uploads/${file.filename}`,  
+            _id: new mongoose.Types.ObjectId(),
+            path: file.path,
+            url: `/uploads/${file.filename}`,
             description: description,
             adminId: adminId,
-            uploadedDate:  new Date().toLocaleString(),
+            uploadedDate: new Date().toLocaleString(),
         }));
 
         const existingLog = await TemperatureLog.findById(id);
@@ -175,7 +211,7 @@ module.exports.updateAttachments = async (req, res) => {
         }
 
         let updatedAttachments = existingLog.attachments || [];
-        updatedAttachments = [...updatedAttachments, ...attachmentsPaths]; 
+        updatedAttachments = [...updatedAttachments, ...attachmentsPaths];
 
         const updatedLog = await TemperatureLog.findByIdAndUpdate(
             id,

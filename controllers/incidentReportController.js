@@ -1,6 +1,10 @@
 const IncidentReport = require("../models/incidentReportModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
+const Site = require("../models/sitesModel");
+const Client = require("../models/clientModel");
+const Officer = require("../models/officersModel");
+const { transporter } = require("../services/emailService");
 
 module.exports.incidentReportAdd = async (req, res) => {
     try {
@@ -17,6 +21,10 @@ module.exports.incidentReportAdd = async (req, res) => {
             userId: userId,
             uploadedDate:  new Date().toLocaleString(),
         }));
+
+        const site = await Site.findById(clientSiteId).select('siteName');
+
+        const user = await Officer.findById(userId).select("firstName lastName");
 
         const incedentReportData = new IncidentReport({
             clientSiteId, 
@@ -45,6 +53,35 @@ module.exports.incidentReportAdd = async (req, res) => {
         });
 
         const savedData = await incedentReportData.save();
+        
+        const clientSite = await Site.findById(clientSiteId);
+        if (!clientSite) {
+            return res.status(404).json({
+                success: false,
+                message: "Client site not found.",
+                data: null,
+            });
+        }
+
+        const client = await Client.findById(clientSite.clientId);
+
+        const clientEmail = client.emailAddress;
+
+        const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: clientEmail,
+            subject: "New Incident Report",
+            html: `
+                <h3>New Incident Report Added By ${user.firstName}</h3>
+                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
+                <p>Site Name: ${site.siteName}</p>
+            `
+        };
+
+        try { 
+            await transporter.sendMail(mailOptions);
+        } catch (emailError) {
+        }
 
         return res.status(201).json({ success: true, message: "Incedent Report Add successfully", data: savedData });
     } catch (error) {
