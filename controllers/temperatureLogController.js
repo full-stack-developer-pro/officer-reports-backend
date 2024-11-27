@@ -43,13 +43,14 @@ module.exports.temperatureLogCreate = async (req, res) => {
             });
         }
 
-        const client = await Client.findById(clientSite.clientId);
+        const client = await Client.findById(clientSite.clientId).populate("adminId");
 
         const clientEmail = client.emailAddress;
+        const adminEmail = client.adminId.emailAddress;
 
         const mailOptions = {
             from: process.env.EMAIL_USER,
-            to: clientEmail,
+            to: [clientEmail, adminEmail],
             subject: "New Temperature Log Entry Report.",
             html: `
                 <h3>New Temperature Entry Report Added By ${user.firstName}</h3>

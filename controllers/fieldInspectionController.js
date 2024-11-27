@@ -144,13 +144,14 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             });
         }
 
-        const client = await Client.findById(clientSite.clientId);
+        const client = await Client.findById(clientSite.clientId).populate("adminId");
 
         const clientEmail = client.emailAddress;
+        const adminEmail = client.adminId.emailAddress;
 
         const mailOptions = {
             from: process.env.EMAIL_USER,
-            to: clientEmail,
+            to: [clientEmail, adminEmail],  //clientEmail,
             subject: "New Field Inspection Report",
             html: `
                 <h3>New Field Inspection Report Added By  ${userData.userId.firstName}</h3>

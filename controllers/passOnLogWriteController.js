@@ -50,13 +50,14 @@ module.exports.passOnLogCreate = async (req, res) => {
             });
         }
 
-        const client = await Client.findById(clientSite.clientId);
+        const client = await Client.findById(clientSite.clientId).populate("adminId");
 
         const clientEmail = client.emailAddress;
+        const adminEmail = client.adminId.emailAddress;
 
         const mailOptions = {
             from: process.env.EMAIL_USER,
-            to: clientEmail,
+            to: [clientEmail, adminEmail],
             subject: "New Pass On Log Entry Report.",
             html: `
                 <h3>New Pass On Log Entry Report Added By ${user.firstName}</h3>
