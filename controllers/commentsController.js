@@ -3,10 +3,11 @@ const response = require("../services/response");
 
 module.exports.addComment = async (req, res) => {
     try {
-        const { adminId, comment, relatedSection, type } = req.body;
+        const { adminId, reportId, comment, relatedSection, type } = req.body;
 
         const addData = new Comment({
             adminId, 
+            reportId,
             comment, 
             relatedSection, 
             type
@@ -31,7 +32,8 @@ module.exports.addComment = async (req, res) => {
 module.exports.getComments = async (req, res) => {
     try {
         const { type } = req.query;
-        const getData = await Comment.find({type: type})
+        const { reportId } = req.params;
+        const getData = await Comment.find({reportId: reportId, type: type})
                          .populate({
                             path: "adminId",
                             select: "firstName lastName"

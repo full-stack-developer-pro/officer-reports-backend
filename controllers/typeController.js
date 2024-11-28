@@ -42,28 +42,33 @@ module.exports.updateType = async (req, res) => {
         const { id } = req.params;
         const { color, typeName } = req.body;
 
-        const existingTypeName = await ListType.findOne({ typeName, _id: { $ne: id } });
-        if (existingTypeName) {
-            return res.status(400).json({
-                success: false,
-                message: "Type Name already exists. Please try with a different name.",
-                data: null,
-            });
-        }
-
-        const updatedListType = await ListType.findByIdAndUpdate(
-            id,
-            { color, typeName },
-            { new: true, runValidators: true }
-        );
-
-        if (!updatedListType) {
+        const existingType = await ListType.findById(id);
+        if (!existingType) {
             return res.status(404).json({
                 success: false,
                 message: "Type not found.",
                 data: null,
             });
         }
+
+        if (existingType.typeName !== typeName) {
+            const duplicateType = await ListType.findOne({
+                typeName,
+                _id: { $ne: id },
+            });
+            if (duplicateType) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Type Name already exists. Please try with a different name.",
+                    data: null,
+                });
+            }
+        }
+        const updatedListType = await ListType.findByIdAndUpdate(
+            id,
+            { color, typeName },
+            { new: true, runValidators: true }
+        );
 
         return res.status(200).json({
             success: true,

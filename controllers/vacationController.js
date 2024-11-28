@@ -1,10 +1,13 @@
 const Vacation = require("../models/vacationRequestModel");
+const Officer = require("../models/officersModel");
 const response = require("../services/response");
 
 module.exports.vacationRequestCreate = async (req, res) => {
     try {
         const { reason, emailAddress, phone, startDate, endDate, userId, vacationRequestStatusId } = req.body;
 
+       // const user = await Officer.findById(userId).select("firstName lastName");
+        
         const reportData = new Vacation({
             reason, 
             emailAddress, 

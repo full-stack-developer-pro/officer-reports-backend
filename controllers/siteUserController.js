@@ -2,6 +2,7 @@ const User = require("../models/officersModel");
 const response = require("../services/response");
 const bcryptService = require('../services/bcryptService');
 const jwtService = require('../services/jwtService');
+const mongoose = require ("mongoose");
 
 module.exports.siteUserCreate = async (req, res) => {
     try {
@@ -97,12 +98,16 @@ module.exports.getAllUsers = async (req, res) => {
     }
 }
 
-module.exports.getAllUsersByClientId = async (req, res) => {
+module.exports.getAllUsersBySiteId = async (req, res) => {
     try {
         const { role } = req.query;
-        const { clientId } = req.params;
+        const { siteId } = req.params;
 
-        let query = { clientId };
+        const query = {
+            assignSiteIds: { $elemMatch: { $eq: new mongoose.Types.ObjectId(siteId) } },
+        };
+
+        console.log(query)
 
         if (role) {
             query.role = role;

@@ -8,6 +8,12 @@ module.exports.commentSchema = Joi.object({
         }
         return value;
     }).required(),
+    reportId: Joi.string().custom((value, helpers) => {
+        if (!ObjectId.isValid(value)) {
+            return helpers.error('any.invalid');
+        }
+        return value;
+    }).required(),
     relatedSection: Joi.string().required(),
     comment: Joi.string().required(),
     type: Joi.number()

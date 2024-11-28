@@ -5,6 +5,9 @@ const commentsSchema = new mongoose.Schema({
         type: mongoose.Schema.ObjectId,
         ref: "Officer"
     },
+    reportId: {
+        type: mongoose.Schema.ObjectId,
+    },
     relatedSection: {
         type: String,
     },
