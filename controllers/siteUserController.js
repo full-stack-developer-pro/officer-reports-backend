@@ -2,11 +2,10 @@ const User = require("../models/officersModel");
 const response = require("../services/response");
 const bcryptService = require('../services/bcryptService');
 const jwtService = require('../services/jwtService');
-const mongoose = require ("mongoose");
 
 module.exports.siteUserCreate = async (req, res) => {
     try {
-        const { clientId, firstName, lastName, emailAddress, phoneNumber,
+        const { clientId, assignSiteIds, firstName, lastName, emailAddress, phoneNumber,
              userName, password, confirmPassword, role } = req.body;
 
         if (password !== confirmPassword) {
@@ -21,10 +20,19 @@ module.exports.siteUserCreate = async (req, res) => {
             return res.status(409).send(response);
         }
 
+        const existingUserEmail = await User.findOne({ emailAddress });
+        if (existingUserEmail) {
+            response.success = false;
+            response.message = "Email address already exists";
+            response.data = null;
+            return res.status(409).send(response);
+        }
+
         const hashedPassword = await bcryptService.hashPassword(password);
 
         const newUser = new User({
             clientId: clientId,
+            assignSiteIds: assignSiteIds,
             firstName: firstName,
             lastName: lastName,
             emailAddress: emailAddress,
@@ -101,41 +109,44 @@ module.exports.getAllUsers = async (req, res) => {
 module.exports.getAllUsersBySiteId = async (req, res) => {
     try {
         const { role } = req.query;
-        const { siteId } = req.params;
+        const { assignSiteIds } = req.params;
 
-        const query = {
-            assignSiteIds: { $elemMatch: { $eq: new mongoose.Types.ObjectId(siteId) } },
-        };
+        const siteIdsArray = assignSiteIds.split(','); 
 
-        console.log(query)
+        let query = { assignSiteIds: { $in: siteIdsArray } };
 
         if (role) {
             query.role = role;
         }
+
         const getData = await User.find(query);
+
+        const response = {};
 
         if (!getData || getData.length === 0) {
             response.success = true;
             response.message = "Users Not Found.";
             response.data = null;
-            response.count = 0; 
-            return res.status(200).json(response);
+            response.count = 0;
         } else {
             response.success = true;
             response.message = "Users Get Successfully.";
             response.data = getData;
             response.count = getData.length;
-            return res.status(200).json(response);
         }
+
+        return res.status(200).json(response);
     } catch (error) {
         const response = {
             success: false,
             message: "Internal Server Error",
             data: null,
+            error: error.message
         };
         return res.status(500).json(response);
     }
 };
+
 
 
 module.exports.userDelete = async (req, res) => {

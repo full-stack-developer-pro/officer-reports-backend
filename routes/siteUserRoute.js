@@ -12,6 +12,6 @@ app.get('/get/:_id', checkUserAuth, auth.admin, Controller.userGetById);
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllUsers); 
 app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.userDelete); 
 app.put('/changePassword/:_id', checkUserAuth, auth.admin, validator.body(userValidator.changePasswordSchema), Controller.changePassword);
-app.get('/getBySiteId/:siteId', checkUserAuth, auth.admin, Controller.getAllUsersBySiteId); 
+app.get('/getBySiteId/:assignSiteIds', checkUserAuth, auth.admin, Controller.getAllUsersBySiteId); 
 
 module.exports = (app);

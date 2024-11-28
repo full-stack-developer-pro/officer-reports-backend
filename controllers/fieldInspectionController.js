@@ -386,6 +386,10 @@ module.exports.getAllfieldInspections = async (req, res) => {
                 select: "firstName lastName"
             })
             .populate({
+                path: "inspectedOfficer",
+                select: "firstName lastName"
+            })
+            .populate({
                 path: "clientSiteId",
                 select: "siteName clientId",
                 populate: {

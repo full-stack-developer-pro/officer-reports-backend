@@ -7,12 +7,13 @@ module.exports.officerCreate = async (req, res) => {
     try {
         const { clientId, employeeNumber, assignSiteIds, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
             state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword,
-            timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
+            timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily, role,
             apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2 } = req.body;
 
         if (password !== confirmPassword) {
             return res.status(400).json({ success: false, message: "Passwords do not match", data: null });
         }
+        const userData = req.info;
 
         const existingUser = await Officer.findOne({ userName });
         if (existingUser) {
@@ -22,10 +23,19 @@ module.exports.officerCreate = async (req, res) => {
             return res.status(409).send(response);
         }
 
+        const existingUserEmail = await Officer.findOne({ emailAddress });
+        if (existingUserEmail) {
+            response.success = false;
+            response.message = "Email address already exists";
+            response.data = null;
+            return res.status(409).send(response);
+        }
+
         const hashedPassword = await bcryptService.hashPassword(password);
 
         const newUser = new Officer({
             clientId: clientId,
+            adminId: userData._id,
             employeeNumber: employeeNumber,
             assignSiteIds: assignSiteIds,
             isSupervisor: isSupervisor,
@@ -55,7 +65,8 @@ module.exports.officerCreate = async (req, res) => {
             overtime2DailyAfterHrs: overtime2DailyAfterHrs, 
             payRate: payRate, 
             payRateOvertime: payRateOvertime, 
-            payRateOvertime2: payRateOvertime2
+            payRateOvertime2: payRateOvertime2,
+            role: role
         });
         const savedUser = await newUser.save();
 
@@ -327,6 +338,39 @@ module.exports.changePassword = async (req, res) => {
     } catch (error) {
         response.success = false;
         response.message = "Internal Server Error.";
+        response.data = null;
+        res.status(500).json(response);
+    }
+}
+
+module.exports.getCCRUsers = async (req, res) => {
+    try {
+        const { adminId } = req.params;
+        const { role } = req.query;
+
+        let query = { adminId };
+
+        if (role) {
+            query.role = role;
+        }
+        const getData = await Officer.find(query);
+
+        if (!getData || getData.length === 0) {
+            res.status(200).json({
+                success: true,
+                message: "Data Not Found.",
+                data: null,
+            });
+        } else {
+            res.status(200).json({
+                success: true,
+                message: "Users Get Successfully.",
+                data: getData,
+            });
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error";
         response.data = null;
         res.status(500).json(response);
     }

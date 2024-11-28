@@ -20,6 +20,14 @@ module.exports.userCreate = async (req, res) => {
             return res.status(409).send(response);
         }
 
+        const existingUserEmail = await User.findOne({ emailAddress });
+        if (existingUserEmail) {
+            response.success = false;
+            response.message = "Email address already exists";
+            response.data = null;
+            return res.status(409).send(response);
+        }
+
         const hashedPassword = await bcryptService.hashPassword(password);
 
         const newUser = new User({

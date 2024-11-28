@@ -18,6 +18,7 @@ const officersSchema = new mongoose.Schema({
   emailAddress: { type: String },
   websiteURL: { type: String, default: null },
   clientId: { type: mongoose.Schema.ObjectId, ref: "Client" },
+  adminId: { type: mongoose.Schema.ObjectId, ref: "Officer" },
   assignSiteIds: [{ type: mongoose.Schema.ObjectId, ref: "Site" }],
   isSupervisor: { type: Boolean,  default: false },
   customerSourceId: { type: Number },
@@ -35,7 +36,7 @@ const officersSchema = new mongoose.Schema({
   timeZoneId: { type: String },
   resetPasswordToken: String,
   resetPasswordExpires: Date,
-  role: { type: String, enum: ['officer', 'clientUser', 'siteUser', 'admin'], default: 'officer' },
+  role: { type: String, enum: ['officer', 'clientUser', 'siteUser', 'CCR', 'admin'], default: 'officer' },
   
 }, { timestamps: true });
 
