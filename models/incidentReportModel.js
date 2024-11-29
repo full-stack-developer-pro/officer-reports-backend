@@ -34,7 +34,8 @@ const incidentReportSchema = new Schema({
         type: String,
     },
     incidentTypeId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Type"
     },
     officerActions: {
         type: String,

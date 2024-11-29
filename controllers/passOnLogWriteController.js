@@ -311,3 +311,115 @@ module.exports.removeAttachment = async (req, res) => {
         });
     }
 };
+
+module.exports.filterPassOnLogReports = async (req, res) => {
+    try {
+        const { clientId, clientSiteId, fromDate, toDate } = req.body;
+
+        let pipeline = [];
+        let matchStage = {};
+
+        if (clientSiteId) {
+            matchStage.clientSiteId = new mongoose.Types.ObjectId(clientSiteId);
+        }
+
+        if (fromDate && toDate) {
+            matchStage.createdAt = {
+                $gte: new Date(fromDate),
+                $lte: new Date(toDate)
+            };
+        } else if (fromDate) {
+            matchStage.createdAt = { $gte: new Date(fromDate) };
+        } else if (toDate) {
+            matchStage.createdAt = { $lte: new Date(toDate) };
+        }
+
+        pipeline.push({ $match: matchStage });
+
+        pipeline.push({
+            $lookup: {
+                from: 'sites',
+                localField: 'clientSiteId',
+                foreignField: '_id',
+                as: 'siteDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$siteDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'clients',
+                localField: 'siteDetails.clientId',
+                foreignField: '_id',
+                as: 'clientDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$clientDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        if (clientId) {
+            pipeline.push({
+                $match: { 'siteDetails.clientId': new mongoose.Types.ObjectId(clientId) }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'officers',
+                localField: 'userId',
+                foreignField: '_id',
+                as: 'officerDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$officerDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $project: {
+                _id: 1,
+                afterTypeChange: 1,
+                attachments: 1,
+                postShift: 1,
+                note: 1,
+                userName: 1,
+                isDeleted: 1,
+                deletedDate: 1,
+                officerFullName: 1,
+                isRead: 1,
+                siteHIPAACompliance: 1,
+                browserLanguage: 1,
+                timeZoneId: 1,
+                timeZoneName: 1,
+                'siteDetails.siteName': 1,
+                'clientDetails.companyName': 1,
+                'officerDetails.firstName': 1,
+                'officerDetails.lastName': 1,
+                createdAt: 1,
+                updatedAt: 1
+            } 
+        });
+
+        const incidentReports = await PassOnLog.aggregate(pipeline);
+
+        res.status(200).json(incidentReports);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+};

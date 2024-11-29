@@ -25,5 +25,6 @@ app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.passLogDelete);
 app.get('/getByUserId/:userId', checkUserAuth, auth.officer, Controller.getAllPassLogByUserId);
 app.put('/update/:_id', checkUserAuth, auth.adminOrOfficer, upload.array("attachments", 20), Controller.passOnLogUpdate);
 app.delete('/remove-file/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment);
+app.post('/filter', checkUserAuth, auth.admin, Controller.filterPassOnLogReports);
 
 module.exports = (app);

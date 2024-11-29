@@ -55,7 +55,7 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             path: image.path,
             url: `/uploads/${image.filename}`,
             userId: userId,
-            uploadedDate:  new Date().toLocaleString(),
+            uploadedDate: new Date().toLocaleString(),
         }));
 
         const vehicleAttachmentsPaths = vehicleAttachments.map((image) => ({
@@ -63,7 +63,7 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             path: image.path,
             url: `/uploads/${image.filename}`,
             userId: userId,
-            uploadedDate:  new Date().toLocaleString(),
+            uploadedDate: new Date().toLocaleString(),
         }));
 
         const site = await Site.findById(clientSiteId).select('geofenceCenter siteName');
@@ -134,7 +134,7 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             path: "userId",
             select: "firstName lastName",
         });
-        
+
         const clientSite = await Site.findById(clientSiteId);
         if (!clientSite) {
             return res.status(404).json({
@@ -159,7 +159,7 @@ module.exports.fieldInspectionAdd = async (req, res) => {
                 <p>Site Name: ${site.siteName}</p>
             `
         };
-        try { 
+        try {
             await transporter.sendMail(mailOptions);
         } catch (emailError) {
         }
@@ -180,7 +180,7 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
             createdHasLocationInfo, DARCompleted, DARCompletedDetail, deviceInfo, deviceType, distracted, distractedDetail,
             inspectedOfficer, knowPostOrders, knowPostOrdersDetail, meetClient, meetClientDetail,
             openedHasLocationInfo, properUniform, properUniformDetail, properlyGroomed, properlyGroomedDetail, validLicenses, isApproved,
-            validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleGoodCondition, vehicleServiceRequired, 
+            validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleGoodCondition, vehicleServiceRequired,
             vehicleServiceRequiredDetail, approvedBy, approvedDate, description
         } = req.body;
 
@@ -193,7 +193,7 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
             url: `/uploads/${image.filename}`,
             description: description,
             userId: userId,
-            uploadedDate:  new Date().toLocaleString(),
+            uploadedDate: new Date().toLocaleString(),
         }));
 
         const vehicleAttachmentsPaths = vehicleAttachments.map((image) => ({
@@ -202,7 +202,7 @@ module.exports.fieldInspectionUpdate = async (req, res) => {
             url: `/uploads/${image.filename}`,
             description: description,
             userId: userId,
-            uploadedDate:  new Date().toLocaleString(),
+            uploadedDate: new Date().toLocaleString(),
         }));
 
         const existingInspection = await FieldInspection.findById(id);
@@ -577,6 +577,23 @@ module.exports.filterFieldInspections = async (req, res) => {
         });
 
         pipeline.push({
+            $lookup: {
+                from: 'officers',
+                localField: 'inspectedOfficer',
+                foreignField: '_id',
+                as: 'inspectedOfficerDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$inspectedOfficerDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+
+        pipeline.push({
             $project: {
                 _id: 1,
                 entityId: 1,
@@ -585,7 +602,6 @@ module.exports.filterFieldInspections = async (req, res) => {
                 alert: 1,
                 alertDetail: 1,
                 inspectedOfficerOther: 1,
-                inspectedOfficer: 1,
                 createdAccuracyFeet: 1,
                 createdDistanceFromSiteFeet: 1,
                 createdHasLocationInfo: 1,
@@ -626,13 +642,13 @@ module.exports.filterFieldInspections = async (req, res) => {
                 approvedBy: 1,
                 approvedDate: 1,
                 visibleToClientSite: 1,
-                userId: 1,
                 'userDetails.firstName': 1,
                 'userDetails.lastName': 1,
-                clientSiteId: 1,
                 'siteDetails.siteName': 1,
                 'siteDetails.clientId': 1,
                 'clientDetails.companyName': 1,
+                'inspectedOfficerDetails.firstName': 1,
+                'inspectedOfficerDetails.lastName': 1,
                 additionalComments: 1,
                 createdAt: 1,
                 updatedAt: 1

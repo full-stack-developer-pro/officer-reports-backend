@@ -440,7 +440,7 @@ module.exports.filterDailyActivityReports = async (req, res) => {
         if (comments) {
             pipeline.push({
                 $match: {
-                    'observationDetails.comments': { $regex: comments, $options: 'i' }  // Case-insensitive regex match for comments
+                    'observationDetails.comments': { $regex: comments, $options: 'i' }
                 }
             });
         }
@@ -470,8 +470,6 @@ module.exports.filterDailyActivityReports = async (req, res) => {
                 relievingOfficerLastName: 1,
                 specialInstructions: 1,
                 observations: 1,
-                clientSiteId: 1,
-                userId: 1,
                 isApproved: 1,
                 visibleToClientSite: 1,
                 attachments: 1,

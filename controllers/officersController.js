@@ -301,7 +301,7 @@ module.exports.changePassword = async (req, res) => {
             response.success = false;
             response.message = "Provide Credentials are not correct.";
             response.data = null;
-            res.status(400).json(response);
+            return res.status(400).json(response);
         }
 
         const matchPassword = await bcryptService.comparePasswords(oldPassword, userData.password);
@@ -315,31 +315,31 @@ module.exports.changePassword = async (req, res) => {
                     response.success = true;
                     response.message = "Password Updated Successfully.";
                     response.data = updatedPassword;
-                    res.status(200).json(response);
+                    return res.status(200).json(response);
                 } else {
                     response.success = true;
                     response.message = "Password Not Updated.";
                     response.data = updatedPassword;
-                    res.status(400).json(response);
+                    return res.status(400).json(response);
                 }
             } else {
                 response.success = false;
                 response.message = "New Password and Confirm Password do not match.";
                 response.data = null;
-                res.status(400).json(response);
+                return res.status(400).json(response);
             }
         } else {
             response.success = false;
             response.message = "Please provide correct Old password.";
             response.data = null;
-            res.status(500).json(response);
+            return res.status(400).json(response);
         }
 
     } catch (error) {
         response.success = false;
         response.message = "Internal Server Error.";
         response.data = null;
-        res.status(500).json(response);
+        return res.status(500).json(response);
     }
 }
 

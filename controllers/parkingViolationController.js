@@ -284,7 +284,6 @@ module.exports.removeAttachment = async (req, res) => {
     }
 };
 
-
 module.exports.parkingViolationSearch = async (req, res) => {
     try {
         const { parkingViolationTypeId, clientSiteId, licensePlateNumber, licensePlateComparison } = req.body;
@@ -320,5 +319,154 @@ module.exports.parkingViolationSearch = async (req, res) => {
         res.status(200).json(parkingViolations);
     } catch (error) {
         res.status(500).json({ message: 'Internal Server error', error });
+    }
+};
+
+module.exports.filterParkingViolationReports = async (req, res) => {
+    try {
+        const { clientId, clientSiteId, parkingViolationTypeId, licensePlateNumber, condition, fromDate, toDate } = req.body;
+
+        let pipeline = [];
+        let matchStage = {};
+
+        if (clientSiteId) {
+            matchStage.clientSiteId = new mongoose.Types.ObjectId(clientSiteId);
+        }
+
+        if (parkingViolationTypeId) {
+            matchStage.parkingViolationTypeId = new mongoose.Types.ObjectId(parkingViolationTypeId);
+        }
+
+        if (licensePlateNumber && condition) {
+            switch (condition) {
+                case 'is_equal_to':
+                    matchStage.licensePlateNumber = licensePlateNumber;
+                    break;
+                case 'starts_with':
+                    matchStage.licensePlateNumber = { $regex: `^${licensePlateNumber}`, $options: 'i' };
+                    break;
+                case 'contains':
+                    matchStage.licensePlateNumber = { $regex: licensePlateNumber, $options: 'i' };
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        if (fromDate && toDate) {
+            matchStage.createdAt = {
+                $gte: new Date(fromDate),
+                $lte: new Date(toDate)
+            };
+        } else if (fromDate) {
+            matchStage.createdAt = { $gte: new Date(fromDate) };
+        } else if (toDate) {
+            matchStage.createdAt = { $lte: new Date(toDate) };
+        }
+
+        pipeline.push({ $match: matchStage });
+
+        pipeline.push({
+            $lookup: {
+                from: 'sites',
+                localField: 'clientSiteId',
+                foreignField: '_id',
+                as: 'siteDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$siteDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'clients',
+                localField: 'siteDetails.clientId',
+                foreignField: '_id',
+                as: 'clientDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$clientDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        if (clientId) {
+            pipeline.push({
+                $match: { 'siteDetails.clientId': new mongoose.Types.ObjectId(clientId) }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'officers',
+                localField: 'userId',
+                foreignField: '_id',
+                as: 'officerDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$officerDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'types',
+                localField: 'parkingViolationTypeId',
+                foreignField: '_id',
+                as: 'typeDetails'
+            }
+        });
+        pipeline.push({
+            $unwind: {
+                path: '$typeDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+        pipeline.push({
+            $project: {
+                _id: 1,
+                afterTypeChange: 1,
+                attachments: 1,
+                detail: 1,
+                fine: 1,
+                licensePlateNumber: 1,
+                location: 1,
+                typeIfOther: 1,
+                vehicleColor: 1,
+                vehicleMake: 1,
+                vehicleModel: 1,
+                vehicleTowed: 1,
+                vin: 1,
+                violationNumber: 1,
+                violatorFirstName: 1,
+                violatorLastName: 1,
+                'siteDetails.siteName': 1,
+                'clientDetails.companyName': 1,
+                'officerDetails.firstName': 1,
+                'officerDetails.lastName': 1,
+                'typeDetails.typeName': 1,
+                createdAt: 1,
+                updatedAt: 1
+            }
+        });
+
+        const incidentReports = await ParkingViolation.aggregate(pipeline);
+
+        res.status(200).json(incidentReports);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Internal Server Error' });
     }
 };

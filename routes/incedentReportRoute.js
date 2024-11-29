@@ -24,6 +24,6 @@ app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.incedentRepo
 app.get('/getAll', checkUserAuth, auth.adminOrOfficer, Controller.getAllIncedentReport );
 app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.incedentReportDelete );
 app.delete('/file/remove/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment );
-
+app.post('/filter', checkUserAuth, auth.admin, Controller.filterIncidentReports );
 
 module.exports = (app);
