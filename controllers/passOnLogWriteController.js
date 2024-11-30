@@ -415,9 +415,9 @@ module.exports.filterPassOnLogReports = async (req, res) => {
             } 
         });
 
-        const incidentReports = await PassOnLog.aggregate(pipeline);
+        const passOnLogReports = await PassOnLog.aggregate(pipeline);
 
-        res.status(200).json(incidentReports);
+        res.status(200).json(passOnLogReports);
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });

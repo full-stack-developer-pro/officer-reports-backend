@@ -368,3 +368,164 @@ module.exports.visitorLogDelete = async (req, res) => {
         res.status(500).json(response);
     }
 }
+
+module.exports.filterVisitorReports = async (req, res) => {
+    try {
+        const { clientId, clientSiteId, company, visitorName, companyCondition, visitorCondition, fromDate, toDate } = req.body;
+
+        let pipeline = [];
+        let matchStage = {};
+
+        if (clientSiteId) {
+            matchStage.clientSiteId = new mongoose.Types.ObjectId(clientSiteId);
+        } 
+
+        if (company && companyCondition) {
+            switch (companyCondition) {
+                case 'is_equal_to':
+                    matchStage.company = company;
+                    break;
+                case 'starts_with':
+                    matchStage.company = { $regex: `^${company}`, $options: 'i' };
+                    break;
+                case 'contains':
+                    matchStage.company = { $regex: company, $options: 'i' };
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        if (visitorName && visitorCondition) {
+            switch (visitorCondition) {
+                case 'is_equal_to':
+                    matchStage.visitorName = visitorName;
+                    break;
+                case 'starts_with':
+                    matchStage.visitorName = { $regex: `^${visitorName}`, $options: 'i' };
+                    break;
+                case 'contains':
+                    matchStage.visitorName = { $regex: visitorName, $options: 'i' };
+                    break;
+                default:
+                    break;
+            }
+        }
+        
+        if (fromDate && toDate) {
+            matchStage.createdAt = {
+                $gte: new Date(fromDate),
+                $lte: new Date(toDate)
+            };
+        } else if (fromDate) {
+            matchStage.createdAt = { $gte: new Date(fromDate) };
+        } else if (toDate) {
+            matchStage.createdAt = { $lte: new Date(toDate) };
+        }
+
+        pipeline.push({ $match: matchStage });
+
+        pipeline.push({
+            $lookup: {
+                from: 'sites',
+                localField: 'clientSiteId',
+                foreignField: '_id',
+                as: 'siteDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$siteDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'clients',
+                localField: 'siteDetails.clientId',
+                foreignField: '_id',
+                as: 'clientDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$clientDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        if (clientId) {
+            pipeline.push({
+                $match: { 'siteDetails.clientId': new mongoose.Types.ObjectId(clientId) }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'officers',
+                localField: 'userId',
+                foreignField: '_id',
+                as: 'officerDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$officerDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'types',
+                localField: 'visitorIdTypeId',
+                foreignField: '_id',
+                as: 'typeDetails'
+            }
+        });
+        pipeline.push({
+            $unwind: {
+                path: '$typeDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+        pipeline.push({
+            $project: {
+                _id: 1,
+                LPNumber: 1,
+                attachments: 1,
+                afterTypeChange: 1,
+                badgeNumber: 1,
+                visitorName: 1,
+                company: 1,
+                temperature: 1,
+                destination: 1,
+                faceCovering: 1,
+                inNotes: 1,
+                typeIfOther: 1,
+                isCheckOut: 1,
+                outNotes: 1,
+                outDate: 1,
+                inDate: 1,
+                'siteDetails.siteName': 1,
+                'clientDetails.companyName': 1,
+                'officerDetails.firstName': 1,
+                'officerDetails.lastName': 1,
+                'typeDetails.typeName': 1,
+                createdAt: 1,
+                updatedAt: 1
+            }
+        });
+
+        const visitorReports = await Visitor.aggregate(pipeline);
+
+        res.status(200).json(visitorReports);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+};

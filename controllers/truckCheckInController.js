@@ -359,3 +359,170 @@ module.exports.removeAttachment = async (req, res) => {
         });
     }
 };
+
+module.exports.filterTruckLogReports = async (req, res) => {
+    try {
+        const { clientId, clientSiteId, company, companyCondition, inDriver, driverCondition, outTrailerNumber, trailerCondition, fromDate, toDate } = req.body;
+
+        let pipeline = [];
+        let matchStage = {};
+
+        if (clientSiteId) {
+            matchStage.clientSiteId = new mongoose.Types.ObjectId(clientSiteId);
+        } 
+
+        if (company && companyCondition) {
+            switch (companyCondition) {
+                case 'is_equal_to':
+                    matchStage.company = company;
+                    break;
+                case 'starts_with':
+                    matchStage.company = { $regex: `^${company}`, $options: 'i' };
+                    break;
+                case 'contains':
+                    matchStage.company = { $regex: company, $options: 'i' };
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        if (inDriver && driverCondition) {
+            switch (driverCondition) {
+                case 'is_equal_to':
+                    matchStage.inDriver = inDriver;
+                    break;
+                case 'starts_with':
+                    matchStage.inDriver = { $regex: `^${inDriver}`, $options: 'i' };
+                    break;
+                case 'contains':
+                    matchStage.inDriver = { $regex: inDriver, $options: 'i' };
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        if (outTrailerNumber && trailerCondition) {
+            switch (trailerCondition) {
+                case 'is_equal_to':
+                    matchStage.outTrailerNumber = outTrailerNumber;
+                    break;
+                case 'starts_with':
+                    matchStage.outTrailerNumber = { $regex: `^${outTrailerNumber}`, $options: 'i' };
+                    break;
+                case 'contains':
+                    matchStage.outTrailerNumber = { $regex: outTrailerNumber, $options: 'i' };
+                    break;
+                default:
+                    break;
+            }
+        }
+        
+        if (fromDate && toDate) {
+            matchStage.createdAt = {
+                $gte: new Date(fromDate),
+                $lte: new Date(toDate)
+            };
+        } else if (fromDate) {
+            matchStage.createdAt = { $gte: new Date(fromDate) };
+        } else if (toDate) {
+            matchStage.createdAt = { $lte: new Date(toDate) };
+        }
+
+        pipeline.push({ $match: matchStage });
+
+        pipeline.push({
+            $lookup: {
+                from: 'sites',
+                localField: 'clientSiteId',
+                foreignField: '_id',
+                as: 'siteDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$siteDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'clients',
+                localField: 'siteDetails.clientId',
+                foreignField: '_id',
+                as: 'clientDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$clientDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        if (clientId) {
+            pipeline.push({
+                $match: { 'siteDetails.clientId': new mongoose.Types.ObjectId(clientId) }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'officers',
+                localField: 'userId',
+                foreignField: '_id',
+                as: 'officerDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$officerDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $project: {
+                _id: 1,
+                LPNumber: 1,
+                attachments: 1,
+                customerName: 1,
+                dockBayNumber: 1,
+                inDriver: 1,
+                company: 1,
+                inNotes: 1,
+                inSealNumber: 1,
+                inTrailerNumber: 1,
+                isOut: 1,
+                LPNumber: 1,
+                outDriver: 1,
+                outNotes: 1,
+                outOfficerFullName: 1,
+                outSealNumber: 1,
+                outTrailerNumber: 1,
+                inDate: 1,
+                outDate: 1,
+                tractorNumber: 1,
+                VIN: 1,
+                'siteDetails.siteName': 1,
+                'clientDetails.companyName': 1,
+                'officerDetails.firstName': 1,
+                'officerDetails.lastName': 1,
+                createdAt: 1,
+                updatedAt: 1
+            }
+        });
+
+        const truckCheckInReports = await TruckCheckIn.aggregate(pipeline);
+
+        res.status(200).json(truckCheckInReports);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+};

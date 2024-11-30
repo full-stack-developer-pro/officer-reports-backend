@@ -153,7 +153,7 @@ module.exports.incedentReportGetById = async (req, res) => {
             select: "firstName lastName"
         })
         .populate({
-            path: incedentTypeId,
+            path: "incedentTypeId",
             select: "typeName"
         })
         .populate({
@@ -193,7 +193,7 @@ module.exports.getAllIncedentReport = async (req, res) => {
             select: "firstName lastName"
         })
         .populate({
-            path: incedentTypeId,
+            path: "incidentTypeId",
             select: "typeName"
         })
         .populate({
@@ -221,6 +221,7 @@ module.exports.getAllIncedentReport = async (req, res) => {
             });
         }
     } catch (error) {
+        console.log(error)
         return res.status(500).json({
             success: false,
             message: "Internal Server Error.",

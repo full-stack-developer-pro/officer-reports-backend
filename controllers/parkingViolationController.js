@@ -462,9 +462,9 @@ module.exports.filterParkingViolationReports = async (req, res) => {
             }
         });
 
-        const incidentReports = await ParkingViolation.aggregate(pipeline);
+        const parkingViolationReports = await ParkingViolation.aggregate(pipeline);
 
-        res.status(200).json(incidentReports);
+        res.status(200).json(parkingViolationReports);
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });

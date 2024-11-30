@@ -23,6 +23,7 @@ app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.truckCheckIn
 app.get('/getAll', checkUserAuth, auth.adminOrOfficer, Controller.getAllTruckCheckIn);
 app.get('/getByUserId/:userId', checkUserAuth, auth.officer, Controller.getAllTruckLogsByUserId);
 app.put('/update/:_id', checkUserAuth, auth.admin,  upload.array("attachments", 20), Controller.updateTruckCheckInAttachments);
+app.post('/filter', checkUserAuth, auth.admin, Controller.filterTruckLogReports);
 
 // checked out
 app.put('/checkOut/:id', checkUserAuth, auth.officer, Controller.truckCheckOut);

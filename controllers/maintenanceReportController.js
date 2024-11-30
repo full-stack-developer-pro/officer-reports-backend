@@ -394,9 +394,9 @@ module.exports.filterMaintenanceReports = async (req, res) => {
             }
         });
 
-        const incidentReports = await MaintenanceReport.aggregate(pipeline);
+        const maintenanceReports = await MaintenanceReport.aggregate(pipeline);
 
-        res.status(200).json(incidentReports);
+        res.status(200).json(maintenanceReports);
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });
