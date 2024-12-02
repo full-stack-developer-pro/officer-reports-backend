@@ -13,7 +13,7 @@ const sendEmail = (to, subject, text) => {
         from: process.env.EMAIL_USER,
         to: to,
         subject: subject,
-        text: text
+        html: text
     };
 
     return new Promise((resolve, reject) => {

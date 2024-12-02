@@ -1,6 +1,9 @@
 const moment = require('moment-timezone');
 const Schedule = require('../models/scheduleModel');
+const Officer = require('../models/officersModel');
+const Site = require('../models/sitesModel');
 const response = require("../services/response");
+const { sendEmail } = require('../services/emailService');
 
 module.exports.createSchedule = async (req, res) => {
     const { siteId, officerId, from, to, timezone, body } = req.body;
@@ -60,6 +63,33 @@ module.exports.createSchedule = async (req, res) => {
         });
 
         await schedule.save();
+
+        const officer = await Officer.findById(officerId).populate("clientId");
+        const site = await Site.findById(siteId); 
+
+        const officerEmail = officer.emailAddress;
+        const clientEmail = officer.clientId.emailAddress;
+
+        const officerMessage = `
+        <h3>Hello ${officer.firstName}</h3>
+        <p>You have been assigned a new schedule:</p>
+        <ul>
+            <li><strong>Site Name:</strong> ${site.siteName}</li>
+            <li><strong>Start Time:</strong> ${fromDate.format('DD/MM/YYYY HH:mm A')}</li>
+            <li><strong>End Time:</strong> ${toDate.format('DD/MM/YYYY HH:mm A')}</li>
+            <li><strong>Timezone:</strong> ${timezone}</li>
+        </ul>
+    `;
+
+    const clientMessage = `
+        <h3>New Officer Schedule</h3>
+        <p>${body}</p>
+    `;
+
+    await Promise.all([
+        sendEmail(officerEmail, 'New Schedule Assigned', officerMessage),
+        sendEmail(clientEmail, 'New Officer Schedule', clientMessage)
+    ]);
 
         return res.status(201).json({
             success: true,
