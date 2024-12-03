@@ -677,9 +677,11 @@ module.exports.downloadFile = async (req, res) => {
             });
 
         const inspectionData = inspections.map((inspection) => ({
-            ID: inspection._id || '',
+            ID: inspection._id,
             Date_Entered: inspection.createdAt ? moment(inspection.createdAt).format("DD/MM/YYYY HH:mm:ss") : '',
-            Client: inspection.userId?.clientId?.companyName || 'N/A',
+            Client: inspection.userId && inspection.userId.clientId && inspection.userId.clientId.companyName
+                ? inspection.userId.clientId.companyName
+                : 'N/A',
             Site: inspection.clientSiteId?.siteName || 'N/A',
             Officer_Name: inspection.userId
                 ? `${inspection.userId.firstName || ''} ${inspection.userId.lastName || ''}`.trim()
@@ -702,7 +704,7 @@ module.exports.downloadFile = async (req, res) => {
             DAR_Completed_Detail: inspection.DARCompletedDetail || 'N/A',
             Know_Post_Orders: inspection.knowPostOrders ? 'Yes' : 'No',
             Know_Post_Orders_Detail: inspection.knowPostOrdersDetail || 'N/A',
-            Admin_Question: inspection.adminQuestions || 'N/A',
+            Admin_Question: inspection.adminQuestions ? 'Yes' : 'No',
             Admin_Question_Detail: inspection.adminQuestionDetail || 'N/A',
             Vehicle_Good_Condition: inspection.vehicleGoodCondition ? 'Yes' : 'No',
             Vehicle_Condition_Detail: inspection.vehicleConditionDetail || 'N/A',
@@ -714,9 +716,25 @@ module.exports.downloadFile = async (req, res) => {
             Client_Meeting_Info: inspection.meetClientDetail || 'N/A',
             Comments: inspection.additionalComments || 'N/A',
         }));
+        console.log(inspectionData)
 
         const workbook = XLSX.utils.book_new();
         const worksheet = XLSX.utils.json_to_sheet(inspectionData);
+
+        const headerCellStyle = {
+            font: { bold: true },
+            fill: {
+                fgColor: { rgb: "#C0C0C0" }
+            }
+        };
+
+        Object.keys(inspectionData[0]).forEach((key, index) => {
+            const cellAddress = XLSX.utils.encode_cell({ c: index, r: 0 });
+            if (!worksheet[cellAddress]) return;
+            worksheet[cellAddress].s = headerCellStyle;
+        });
+
+
         XLSX.utils.book_append_sheet(workbook, worksheet, "Field Inspections");
 
         const filePath = path.join(__dirname, "../uploads", `Field_Inspection_Report_${Date.now()}.xlsx`);
@@ -744,10 +762,10 @@ module.exports.downloadFile = async (req, res) => {
 // module.exports.downloadFile = async (req, res) => {
 //     try {
 //         const inspections = await FieldInspection.find()
-//         .populate('inspectedOfficer clientSiteId userId') 
+//         .populate('inspectedOfficer clientSiteId userId')
 //         .populate({
 //             path: 'userId',
-//             select: 'firstName lastName clientId', 
+//             select: 'firstName lastName clientId',
 //             populate: { path: 'clientId', select: 'companyName' }
 //         });
 

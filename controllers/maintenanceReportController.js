@@ -420,7 +420,9 @@ module.exports.downloadFile = async (req, res) => {
         const maintenanceData = maintenanceReports.map((maintenance) => ({
             ID: maintenance._id,
             Date_Entered: moment(maintenance.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
-            Client: maintenance.userId && maintenance.userId.clientId ? maintenance.userId.clientId.companyName : 'N/A',
+            Client: maintenance.userId && maintenance.userId.clientId && maintenance.userId.clientId.companyName
+            ? maintenance.userId.clientId.companyName
+            : 'N/A',
             Site: maintenance.clientSiteId ? maintenance.clientSiteId.siteName : 'N/A',
             Officer_Name: maintenance.userId
             ? `${maintenance.userId.firstName} ${maintenance.userId.lastName || ''}`.trim()
@@ -429,17 +431,32 @@ module.exports.downloadFile = async (req, res) => {
             Other_Type: maintenance.typeIfOther || 'N/A',
             Details: maintenance.details || 'N/A',
             Notification: maintenance.notification || "N/A",
-            Email_Client: maintenance.emailClient || "N/A",
+            Email_Client: maintenance.emailClient ? 'Yes' : 'No',
         }));
         console.log(maintenanceData)
 
         const workbook = XLSX.utils.book_new();
         const worksheet = XLSX.utils.json_to_sheet(maintenanceData);
+
+        const headerCellStyle = {
+            font: { bold: true },
+            fill: {
+                fgColor: { rgb: "#C0C0C0" }
+            }
+        };
+
+        Object.keys(maintenanceData[0]).forEach((key, index) => {
+            const cellAddress = XLSX.utils.encode_cell({ c: index, r: 0 });
+            if (!worksheet[cellAddress]) return;
+            worksheet[cellAddress].s = headerCellStyle;
+        });
+
+
         XLSX.utils.book_append_sheet(workbook, worksheet, "Maintenance Report");
 
         const filePath = path.join(__dirname, "../uploads", `Maintenance_Report_${Date.now()}.xlsx`);
 
-        XLSX.writeFile(workbook, filePath);
+        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
 
         res.download(filePath, "Maintenance_Report.xlsx", (err) => {
             fs.unlinkSync(filePath);

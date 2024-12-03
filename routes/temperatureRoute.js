@@ -26,5 +26,6 @@ app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.temperatureLogD
 app.put("/update/:id", checkUserAuth, auth.adminOrOfficer, upload.array("attachments", 20), Controller.updateAttachments);
 app.delete("/remove-file/:reportId/:attachmentId", checkUserAuth, auth.admin, Controller.removeAttachment);
 app.post("/filter", checkUserAuth, auth.admin, Controller.filterTemperatureReports);
+app.post("/download", checkUserAuth, auth.admin, Controller.downloadFile);
 
 module.exports = (app);

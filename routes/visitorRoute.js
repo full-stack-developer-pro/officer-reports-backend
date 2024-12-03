@@ -28,5 +28,6 @@ app.put("/update/:id", checkUserAuth, auth.admin, upload.array("attachments", 20
 app.delete("/remove-file/:reportId/:attachmentId", checkUserAuth, auth.adminOrOfficer, Controller.removeAttachment);
 app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.visitorLogDelete);
 app.post("/filter", checkUserAuth, auth.admin, Controller.filterVisitorReports);
+app.post("/download", checkUserAuth, auth.admin, Controller.downloadFile);
 
 module.exports = (app);

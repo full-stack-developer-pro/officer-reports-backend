@@ -158,7 +158,7 @@ module.exports.incedentReportGetById = async (req, res) => {
             select: "firstName lastName"
         })
         .populate({
-            path: "incedentTypeId",
+            path: "incidentTypeId",
             select: "typeName"
         })
         .populate({
@@ -480,12 +480,13 @@ module.exports.downloadFile = async (req, res) => {
         const incedentData = incedentReports.map((incident) => ({
             ID: incident._id,
             Date_Entered: moment(incident.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
-            Client: incident.userId && incident.userId.clientId ? incident.userId.companyName : 'N/A',
+            Client: incident.userId && incident.userId.clientId && incident.userId.clientId.companyName
+            ? incident.userId.clientId.companyName
+            : 'N/A',
             Site: incident.clientSiteId ? incident.clientSiteId.siteName : 'N/A',
             Officer_Name: incident.userId
             ? `${incident.userId.firstName} ${incident.userId.lastName || ''}`.trim()
             : 'N/A',
-           // Officer_Name: incident.userId ? incident.userId.firstName : 'N/A',
             Entered_By: incident.userId ? incident.userId.firstName : 'N/A',
             Incident_Date: incident.incidentDate || 'N/A',
             Incident_Type: incident.incidentTypeId ? incident.incidentTypeId.typeName : 'N/A',
@@ -498,7 +499,7 @@ module.exports.downloadFile = async (req, res) => {
             Witness_Contact_Info: incident.witnessContactInfo || "N/A",
             Incident_Location: incident.incidentLocation || "N/A",
             Incident_Summary: incident.incidentSummary || "N/A",
-            Police_Called: incident.policeCalled || "N/A",
+            Police_Called: incident.policeCalled ? 'Yes' : 'No',
             If_Not_Why: incident.whyPoliceNotCalled || "N/A",
             Police_Info: incident.policeInfo || "N/A",
             Fire_Truck_Number: incident.fireTruckNumber || "N/A",
@@ -506,15 +507,28 @@ module.exports.downloadFile = async (req, res) => {
             Officer_Actions: incident.officerActions || "N/A",
             Who_What_When_etc: incident.incidentDetails || "N/A",
         }));
-        console.log("incedentData", incedentData)
 
         const workbook = XLSX.utils.book_new();
         const worksheet = XLSX.utils.json_to_sheet(incedentData);
+
+        const headerCellStyle = {
+            font: { bold: true },
+            fill: {
+                fgColor: { rgb: "#C0C0C0" }
+            }
+        };
+
+        Object.keys(incedentData[0]).forEach((key, index) => {
+            const cellAddress = XLSX.utils.encode_cell({ c: index, r: 0 });
+            if (!worksheet[cellAddress]) return;
+            worksheet[cellAddress].s = headerCellStyle;
+        });
+
         XLSX.utils.book_append_sheet(workbook, worksheet, "Incedent Report");
 
         const filePath = path.join(__dirname, "../uploads", `Incedent_Report_${Date.now()}.xlsx`);
 
-        XLSX.writeFile(workbook, filePath);
+        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
 
         res.download(filePath, "Incedent_Report.xlsx", (err) => {
             fs.unlinkSync(filePath);

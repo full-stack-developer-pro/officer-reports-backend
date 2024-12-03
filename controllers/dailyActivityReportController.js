@@ -508,8 +508,10 @@ module.exports.downloadFile = async (req, res) => {
         });
 
         const DARData = dailyActivityReports.map((activity) => ({
-            // Date_Entered: moment(activity.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
-            Client: activity.userId && activity.userId.clientId ? activity.userId.clientId.companyName : 'N/A',
+            Date_Entered: moment(activity.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
+            Client: activity.userId && activity.userId.clientId && activity.userId.clientId.companyName
+            ? activity.userId.clientId.companyName
+            : 'N/A',
             Site: activity.clientSiteId ? activity.clientSiteId.siteName : 'N/A',
             Officer_Name: activity.userId
             ? `${activity.userId.firstName} ${activity.userId.lastName || ''}`.trim()
@@ -524,11 +526,25 @@ module.exports.downloadFile = async (req, res) => {
 
         const workbook = XLSX.utils.book_new();
         const worksheet = XLSX.utils.json_to_sheet(DARData);
+
+        const headerCellStyle = {
+            font: { bold: true },
+            fill: {
+                fgColor: { rgb: "#C0C0C0" }
+            }
+        };
+
+        Object.keys(DARData[0]).forEach((key, index) => {
+            const cellAddress = XLSX.utils.encode_cell({ c: index, r: 0 });
+            if (!worksheet[cellAddress]) return;
+            worksheet[cellAddress].s = headerCellStyle;
+        });
+
         XLSX.utils.book_append_sheet(workbook, worksheet, "Daily Activity Report");
 
         const filePath = path.join(__dirname, "../uploads", `Daily_Activity_Report_${Date.now()}.xlsx`);
 
-        XLSX.writeFile(workbook, filePath);
+        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
 
         res.download(filePath, "Daily_Activity_Report.xlsx", (err) => {
             fs.unlinkSync(filePath);
