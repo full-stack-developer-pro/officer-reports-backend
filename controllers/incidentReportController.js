@@ -5,12 +5,16 @@ const Site = require("../models/sitesModel");
 const Client = require("../models/clientModel");
 const Officer = require("../models/officersModel");
 const { transporter } = require("../services/emailService");
+const XLSX = require("xlsx");
+const path = require("path");
+const fs = require("fs");
+const moment = require("moment")
 
 module.exports.incidentReportAdd = async (req, res) => {
     try {
         const { clientSiteId, afterTypeChange, fireTruckNumber, fromMain, incidentDate, incidentDetails, incidentLocation, incidentOtherType, incidentReportNumber,
             incidentSummary, incidentTypeId, officerActions, policeCalled, policeInfo, suspectContactInfo, suspectNames, userId, victimContactInfo, victimName, whyPoliceNotCalled, witnessContactInfo,
-            witnessNames} = req.body;
+            witnessNames, ambulanceNumber} = req.body;
 
         const attachments = req.files;
     
@@ -49,7 +53,8 @@ module.exports.incidentReportAdd = async (req, res) => {
             victimName, 
             whyPoliceNotCalled, 
             witnessContactInfo,
-            witnessNames
+            witnessNames,
+            ambulanceNumber
         });
 
         const savedData = await incedentReportData.save();
@@ -441,6 +446,7 @@ module.exports.filterIncidentReports = async (req, res) => {
                 witnessContactInfo: 1,
                 isApproved: 1,
                 witnessNames: 1,
+                ambulanceNumber: 1,
                 'siteDetails.siteName': 1,
                 'clientDetails.companyName': 1,
                 'officerDetails.firstName': 1,
@@ -457,5 +463,67 @@ module.exports.filterIncidentReports = async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });
+    }
+};
+
+
+module.exports.downloadFile = async (req, res) => {
+    try {
+        const incedentReports = await IncidentReport.find()
+        .populate('clientSiteId userId incidentTypeId') 
+        .populate({
+            path: 'userId',
+            select: 'firstName lastName clientId', 
+            populate: { path: 'clientId', select: 'companyName' }
+        });
+
+        const incedentData = incedentReports.map((incident) => ({
+            ID: incident._id,
+            Date_Entered: moment(incident.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
+            Client: incident.userId && incident.userId.clientId ? incident.userId.companyName : 'N/A',
+            Site: incident.clientSiteId ? incident.clientSiteId.siteName : 'N/A',
+            Officer_Name: incident.userId
+            ? `${incident.userId.firstName} ${incident.userId.lastName || ''}`.trim()
+            : 'N/A',
+           // Officer_Name: incident.userId ? incident.userId.firstName : 'N/A',
+            Entered_By: incident.userId ? incident.userId.firstName : 'N/A',
+            Incident_Date: incident.incidentDate || 'N/A',
+            Incident_Type: incident.incidentTypeId ? incident.incidentTypeId.typeName : 'N/A',
+            Other_Type: incident.incidentOtherType || 'N/A',
+            Victim_Name: incident.victimName || 'N/A',
+            Victim_Contact_Info: incident.victimContactInfo || 'N/A',
+            Suspect_Name: incident.suspectNames || "N/A",
+            Suspect_Contact_Info: incident.suspectContactInfo || "N/A",
+            Witness_Name: incident.witnessNames || "N/A",
+            Witness_Contact_Info: incident.witnessContactInfo || "N/A",
+            Incident_Location: incident.incidentLocation || "N/A",
+            Incident_Summary: incident.incidentSummary || "N/A",
+            Police_Called: incident.policeCalled || "N/A",
+            If_Not_Why: incident.whyPoliceNotCalled || "N/A",
+            Police_Info: incident.policeInfo || "N/A",
+            Fire_Truck_Number: incident.fireTruckNumber || "N/A",
+            Ambulance_Number: incident.ambulanceNumber || "N/A",
+            Officer_Actions: incident.officerActions || "N/A",
+            Who_What_When_etc: incident.incidentDetails || "N/A",
+        }));
+        console.log("incedentData", incedentData)
+
+        const workbook = XLSX.utils.book_new();
+        const worksheet = XLSX.utils.json_to_sheet(incedentData);
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Incedent Report");
+
+        const filePath = path.join(__dirname, "../uploads", `Incedent_Report_${Date.now()}.xlsx`);
+
+        XLSX.writeFile(workbook, filePath);
+
+        res.download(filePath, "Incedent_Report.xlsx", (err) => {
+            fs.unlinkSync(filePath);
+        });
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+        });
     }
 };

@@ -12,6 +12,9 @@ const incidentReportSchema = new Schema({
     fireTruckNumber: {
         type: String,
     },
+    ambulanceNumber: {
+        type: String,
+    },
     fromMain: {
         type: Boolean,
     },

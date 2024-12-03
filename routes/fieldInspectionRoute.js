@@ -34,6 +34,6 @@ app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllfieldInspections 
 app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.fieldInspectionDelete );
 app.delete('/file/remove/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment );
 app.post('/filter', checkUserAuth, auth.admin, Controller.filterFieldInspections );
-app.get('/download', checkUserAuth, auth.admin, Controller.downloadFile );
+app.post('/download', checkUserAuth, auth.admin, Controller.downloadFile );
 
 module.exports = (app);
