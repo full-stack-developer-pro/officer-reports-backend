@@ -677,7 +677,7 @@ module.exports.downloadFile = async (req, res) => {
             });
 
         const inspectionData = inspections.map((inspection) => ({
-            ID: inspection._id,
+            ID: inspection._id.toString(),
             Date_Entered: inspection.createdAt ? moment(inspection.createdAt).format("DD/MM/YYYY HH:mm:ss") : '',
             Client: inspection.userId && inspection.userId.clientId && inspection.userId.clientId.companyName
                 ? inspection.userId.clientId.companyName
@@ -722,17 +722,19 @@ module.exports.downloadFile = async (req, res) => {
         const worksheet = XLSX.utils.json_to_sheet(inspectionData);
 
         const headerCellStyle = {
-            font: { bold: true },
+            font: { bold: true, color: { rgb: "FFFFFF" } },
             fill: {
-                fgColor: { rgb: "#C0C0C0" }
+                fgColor: { rgb: "4F81BD" }
             }
         };
 
-        Object.keys(inspectionData[0]).forEach((key, index) => {
+        const headers = Object.keys(inspectionData[0]);
+        headers.forEach((header, index) => {
             const cellAddress = XLSX.utils.encode_cell({ c: index, r: 0 });
-            if (!worksheet[cellAddress]) return;
-            worksheet[cellAddress].s = headerCellStyle;
+            worksheet[cellAddress] = { v: header, t: 's', s: headerCellStyle };
         });
+
+        worksheet['!cols'] = headers.map(() => ({ wch: 20 }));
 
 
         XLSX.utils.book_append_sheet(workbook, worksheet, "Field Inspections");

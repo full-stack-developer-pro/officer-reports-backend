@@ -418,7 +418,7 @@ module.exports.downloadFile = async (req, res) => {
         });
 
         const maintenanceData = maintenanceReports.map((maintenance) => ({
-            ID: maintenance._id,
+            ID: maintenance._id.toString(),
             Date_Entered: moment(maintenance.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
             Client: maintenance.userId && maintenance.userId.clientId && maintenance.userId.clientId.companyName
             ? maintenance.userId.clientId.companyName
@@ -439,18 +439,19 @@ module.exports.downloadFile = async (req, res) => {
         const worksheet = XLSX.utils.json_to_sheet(maintenanceData);
 
         const headerCellStyle = {
-            font: { bold: true },
+            font: { bold: true, color: { rgb: "FFFFFF" } },
             fill: {
-                fgColor: { rgb: "#C0C0C0" }
+                fgColor: { rgb: "4F81BD" }
             }
         };
 
-        Object.keys(maintenanceData[0]).forEach((key, index) => {
+        const headers = Object.keys(maintenanceData[0]);
+        headers.forEach((header, index) => {
             const cellAddress = XLSX.utils.encode_cell({ c: index, r: 0 });
-            if (!worksheet[cellAddress]) return;
-            worksheet[cellAddress].s = headerCellStyle;
+            worksheet[cellAddress] = { v: header, t: 's', s: headerCellStyle };
         });
 
+        worksheet['!cols'] = headers.map(() => ({ wch: 20 }));
 
         XLSX.utils.book_append_sheet(workbook, worksheet, "Maintenance Report");
 

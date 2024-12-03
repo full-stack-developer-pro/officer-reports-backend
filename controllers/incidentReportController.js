@@ -478,7 +478,7 @@ module.exports.downloadFile = async (req, res) => {
         });
 
         const incedentData = incedentReports.map((incident) => ({
-            ID: incident._id,
+            ID: incident._id.toString(),
             Date_Entered: moment(incident.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
             Client: incident.userId && incident.userId.clientId && incident.userId.clientId.companyName
             ? incident.userId.clientId.companyName

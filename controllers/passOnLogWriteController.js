@@ -439,7 +439,7 @@ module.exports.downloadFile = async (req, res) => {
         });
 
         const passOnLogData = passOnLogReports.map((passOnLog) => ({
-            ID: passOnLog._id,
+            ID: passOnLog._id.toString(),
             Date_Entered: moment(passOnLog.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
             Client: passOnLog.userId && passOnLog.userId.clientId && passOnLog.userId.clientId.companyName
             ? passOnLog.userId.clientId.companyName

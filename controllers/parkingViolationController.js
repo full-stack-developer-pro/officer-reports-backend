@@ -486,7 +486,7 @@ module.exports.downloadFile = async (req, res) => {
         });
 
         const violationData = parkingViolationReports.map((violation) => ({
-            ID: violation._id,
+            ID: violation._id.toString(),
             Date_Entered: moment(violation.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
             Client: violation.userId && violation.userId.clientId && violation.userId.clientId.companyName
             ? violation.userId.clientId.companyName
