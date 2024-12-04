@@ -727,12 +727,14 @@ module.exports.downloadFile = async (req, res) => {
                 fgColor: { rgb: "4F81BD" }
             }
         };
+        console.log(headerCellStyle)
 
         const headers = Object.keys(inspectionData[0]);
         headers.forEach((header, index) => {
             const cellAddress = XLSX.utils.encode_cell({ c: index, r: 0 });
             worksheet[cellAddress] = { v: header, t: 's', s: headerCellStyle };
         });
+        console.log(headers)
 
         worksheet['!cols'] = headers.map(() => ({ wch: 20 }));
 

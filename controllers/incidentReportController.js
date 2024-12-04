@@ -477,7 +477,7 @@ module.exports.downloadFile = async (req, res) => {
             populate: { path: 'clientId', select: 'companyName' }
         });
 
-        const incedentData = incedentReports.map((incident) => ({
+        const incidentData = incedentReports.map((incident) => ({
             ID: incident._id.toString(),
             Date_Entered: moment(incident.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
             Client: incident.userId && incident.userId.clientId && incident.userId.clientId.companyName
@@ -507,32 +507,67 @@ module.exports.downloadFile = async (req, res) => {
             Officer_Actions: incident.officerActions || "N/A",
             Who_What_When_etc: incident.incidentDetails || "N/A",
         }));
+        console.log(incidentData)
 
         const workbook = XLSX.utils.book_new();
-        const worksheet = XLSX.utils.json_to_sheet(incedentData);
+        const worksheet = XLSX.utils.json_to_sheet(incidentData);
 
         const headerCellStyle = {
             font: { bold: true },
             fill: {
-                fgColor: { rgb: "#C0C0C0" }
+              fgColor: { rgb: "#C0C0C0" } 
             }
-        };
-
-        Object.keys(incedentData[0]).forEach((key, index) => {
-            const cellAddress = XLSX.utils.encode_cell({ c: index, r: 0 });
-            if (!worksheet[cellAddress]) return;
+          };
+      
+          for (let col = 0; col < Object.keys(incidentData[0]).length; col++) {
+            const cellAddress = XLSX.utils.encode_cell({ c: col, r: 0 });
             worksheet[cellAddress].s = headerCellStyle;
-        });
+          }
+      
+          XLSX.utils.book_append_sheet(workbook, worksheet, "Incident Report Data");
+      
+          const filePath = path.join(__dirname, "../uploads", `Incident_Report_${Date.now()}.xlsx`);
+      
+          XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
+      
+          res.writeHead(200, {
+            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 
+            'Content-Disposition': `attachment; filename="Incident_Report.xlsx"`
+          });
+      
+          fs.createReadStream(filePath).pipe(res).on('error', (err) => {
+            console.error('Error downloading file:', err);
+            res.status(500).json({
+              success: false,
+              message: 'Internal Server Error during download.'
+            });
+          }).on('finish', () => {
+            console.log('File downloaded successfully!');
+            fs.unlinkSync(filePath); 
+          });
 
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Incedent Report");
+        // const headerCellStyle = {
+        //     font: { bold: true },
+        //     fill: {
+        //         fgColor: { rgb: "#C0C0C0" }
+        //     }
+        // };
 
-        const filePath = path.join(__dirname, "../uploads", `Incedent_Report_${Date.now()}.xlsx`);
+        // Object.keys(incedentData[0]).forEach((key, index) => {
+        //     const cellAddress = XLSX.utils.encode_cell({ c: index, r: 0 });
+        //     if (!worksheet[cellAddress]) return;
+        //     worksheet[cellAddress].s = headerCellStyle;
+        // });
 
-        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
+        // XLSX.utils.book_append_sheet(workbook, worksheet, "Incedent Report");
 
-        res.download(filePath, "Incedent_Report.xlsx", (err) => {
-            fs.unlinkSync(filePath);
-        });
+        // const filePath = path.join(__dirname, "../uploads", `Incedent_Report_${Date.now()}.xlsx`);
+
+        // XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
+
+        // res.download(filePath, "Incedent_Report.xlsx", (err) => {
+        //     fs.unlinkSync(filePath);
+        // });
     } catch (error) {
         console.log(error)
         res.status(500).json({
