@@ -721,23 +721,34 @@ module.exports.downloadFile = async (req, res) => {
         const workbook = XLSX.utils.book_new();
         const worksheet = XLSX.utils.json_to_sheet(inspectionData);
 
-        const headerCellStyle = {
-            font: { bold: true, color: { rgb: "FFFFFF" } },
-            fill: {
-                fgColor: { rgb: "4F81BD" }
-            }
-        };
-        console.log(headerCellStyle)
+        // const headerCellStyle = {
+        //     font: { bold: true, color: { rgb: "FFFFFF" } },
+        //     fill: {
+        //         fgColor: { rgb: "4F81BD" }
+        //     }
+        // };
+        // console.log(headerCellStyle)
 
-        const headers = Object.keys(inspectionData[0]);
-        headers.forEach((header, index) => {
-            const cellAddress = XLSX.utils.encode_cell({ c: index, r: 0 });
-            worksheet[cellAddress] = { v: header, t: 's', s: headerCellStyle };
-        });
-        console.log(headers)
+        // const headers = Object.keys(inspectionData[0]);
+        // headers.forEach((header, index) => {
+        //     const cellAddress = XLSX.utils.encode_cell({ c: index, r: 0 });
+        //     worksheet[cellAddress] = { v: header, t: 's', s: headerCellStyle };
+        // });
+        // console.log(headers)
 
-        worksheet['!cols'] = headers.map(() => ({ wch: 20 }));
+        // worksheet['!cols'] = headers.map(() => ({ wch: 20 }));
 
+        const range = XLSX.utils.decode_range(worksheet['!ref']);
+        for (let col = range.s.c; col <= range.e.c; col++) {
+            const cellAddress = XLSX.utils.encode_cell({ r: 0, c: col });
+            if (!worksheet[cellAddress]) continue;
+            
+            worksheet[cellAddress].s = {
+                font: { bold: true, color: { rgb: "FFFFFF" } },
+                fill: { patternType: "solid", fgColor: { rgb: "4F81BD" } },
+                alignment: { horizontal: "center", vertical: "center" }
+            };
+        }
 
         XLSX.utils.book_append_sheet(workbook, worksheet, "Field Inspections");
 
