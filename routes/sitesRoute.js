@@ -7,12 +7,12 @@ const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 
 
-app.post('/add', validator.body(sitesValidator.sitesAddSchema), Controller.addSite); 
-app.put('/update/:siteId', Controller.updateSite); 
+app.post('/add', checkUserAuth, auth.admin, validator.body(sitesValidator.sitesAddSchema), Controller.addSite); 
+app.put('/update/:siteId', checkUserAuth, Controller.updateSite); 
 app.get("/get/:_id", Controller.siteGetById);
-app.get("/getAll", Controller.getAllSites);
-app.delete("/delete/:_id", Controller.siteDelete);
-
+app.get("/getAll", checkUserAuth, Controller.getAllSites);
+app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.siteDelete);
+app.get("/getByClientId/:clientId", checkUserAuth, auth.admin, Controller.siteGetByClientId);
 app.get("/getMaps", Controller.getMaps);
 
 app.get("/getForAttendence/:_id", Controller.siteAndUserLocationCheck);

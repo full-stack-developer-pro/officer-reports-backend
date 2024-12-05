@@ -567,19 +567,6 @@ module.exports.downloadFile = async (req, res) => {
         const workbook = XLSX.utils.book_new();
         const worksheet = XLSX.utils.json_to_sheet(visitorData);
 
-        const headerCellStyle = {
-            font: { bold: true },
-            fill: {
-                fgColor: { rgb: "#C0C0C0" }
-            }
-        };
-
-        Object.keys(visitorData[0]).forEach((key, index) => {
-            const cellAddress = XLSX.utils.encode_cell({ c: index, r: 0 });
-            if (!worksheet[cellAddress]) return;
-            worksheet[cellAddress].s = headerCellStyle;
-        });
-
         XLSX.utils.book_append_sheet(workbook, worksheet, "Visitor Report");
 
         const filePath = path.join(__dirname, "../uploads", `Visitor_Report_${Date.now()}.xlsx`);

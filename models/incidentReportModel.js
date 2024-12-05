@@ -6,6 +6,10 @@ const incidentReportSchema = new Schema({
         type: mongoose.Schema.ObjectId,
         ref: "Site"
     },
+    clientId: {
+        type: mongoose.Schema.ObjectId,
+        ref: "Client"
+    },
     afterTypeChange: {
         type: String
     },

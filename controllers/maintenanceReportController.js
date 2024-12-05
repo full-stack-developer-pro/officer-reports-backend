@@ -438,19 +438,6 @@ module.exports.downloadFile = async (req, res) => {
         const workbook = XLSX.utils.book_new();
         const worksheet = XLSX.utils.json_to_sheet(maintenanceData);
 
-        const headerCellStyle = {
-            font: { bold: true, color: { rgb: "FFFFFF" } },
-            fill: {
-                fgColor: { rgb: "4F81BD" }
-            }
-        };
-
-        const headers = Object.keys(maintenanceData[0]);
-        headers.forEach((header, index) => {
-            const cellAddress = XLSX.utils.encode_cell({ c: index, r: 0 });
-            worksheet[cellAddress] = { v: header, t: 's', s: headerCellStyle };
-        });
-
         worksheet['!cols'] = headers.map(() => ({ wch: 20 }));
 
         XLSX.utils.book_append_sheet(workbook, worksheet, "Maintenance Report");

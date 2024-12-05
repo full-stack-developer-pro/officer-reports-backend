@@ -258,6 +258,31 @@ module.exports.getAllSites = async (req, res) => {
     }
 }
 
+module.exports.siteGetByClientId = async (req, res) => {
+    try {
+        const { clientId } = req.params;
+
+        const getData = await Sites.find({clientId});
+
+        if (!getData || getData.length === 0) {
+            response.success = true;
+            response.message = "Site Not Found.";
+            response.data = null;
+            return res.status(200).json(response);
+        } else {
+            response.success = true;
+            response.message = "Sites Get Successfully.";
+            response.data = getData;
+            return res.status(200).json(response);
+        }
+    } catch (error) {
+        response.success = false;
+        response.message = "Internal Server Error";
+        response.data = null;
+        return res.status(500).json(response);
+    }
+}
+
 module.exports.siteDelete = async (req, res) => {
     try {
         const { _id } = req.params;
