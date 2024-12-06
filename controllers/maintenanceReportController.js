@@ -438,8 +438,6 @@ module.exports.downloadFile = async (req, res) => {
         const workbook = XLSX.utils.book_new();
         const worksheet = XLSX.utils.json_to_sheet(maintenanceData);
 
-        worksheet['!cols'] = headers.map(() => ({ wch: 20 }));
-
         XLSX.utils.book_append_sheet(workbook, worksheet, "Maintenance Report");
 
         const filePath = path.join(__dirname, "../uploads", `Maintenance_Report_${Date.now()}.xlsx`);
@@ -447,7 +445,11 @@ module.exports.downloadFile = async (req, res) => {
         XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
 
         res.download(filePath, "Maintenance_Report.xlsx", (err) => {
-            fs.unlinkSync(filePath);
+            if (err) {
+                res.status(500).send("Error downloading the file.");
+            } else {
+                fs.unlinkSync(filePath);
+            }
         });
     } catch (error) {
         console.log(error)

@@ -508,7 +508,6 @@ module.exports.downloadFile = async (req, res) => {
             Officer_Actions: incident.officerActions || "N/A",
             Who_What_When_etc: incident.incidentDetails || "N/A",
         }));
-        console.log(incidentData)
 
         const workbook = XLSX.utils.book_new();
         const worksheet = XLSX.utils.json_to_sheet(incidentData);
@@ -520,7 +519,11 @@ module.exports.downloadFile = async (req, res) => {
         XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
 
         res.download(filePath, "Incedent_Report.xlsx", (err) => {
-            fs.unlinkSync(filePath);
+            if (err) {
+                res.status(500).send("Error downloading the file.");
+            } else {
+                fs.unlinkSync(filePath);
+            }
         });
     } catch (error) {
         console.log(error)

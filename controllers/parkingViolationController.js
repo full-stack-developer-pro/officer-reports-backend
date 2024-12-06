@@ -8,7 +8,7 @@ const { transporter } = require("../services/emailService");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
-const moment = require("moment")
+const moment = require("moment");
 
 module.exports.parkingViolationReportAdd = async (req, res) => {
     try {
@@ -514,7 +514,11 @@ module.exports.downloadFile = async (req, res) => {
         XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
 
         res.download(filePath, "Parking_Violation_Report.xlsx", (err) => {
-            fs.unlinkSync(filePath);
+            if (err) {
+                res.status(500).send("Error downloading the file.");
+            } else {
+                fs.unlinkSync(filePath);
+            }
         });
     } catch (error) {
         console.log(error)

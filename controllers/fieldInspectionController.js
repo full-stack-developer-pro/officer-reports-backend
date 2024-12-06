@@ -173,7 +173,6 @@ module.exports.fieldInspectionAdd = async (req, res) => {
     }
 };
 
-
 module.exports.fieldInspectionUpdate = async (req, res) => {
     try {
         const { id } = req.params;
@@ -716,7 +715,6 @@ module.exports.downloadFile = async (req, res) => {
             Client_Meeting_Info: inspection.meetClientDetail || 'N/A',
             Comments: inspection.additionalComments || 'N/A',
         }));
-        console.log(inspectionData)
 
         const workbook = XLSX.utils.book_new();
         const worksheet = XLSX.utils.json_to_sheet(inspectionData);
@@ -729,7 +727,6 @@ module.exports.downloadFile = async (req, res) => {
 
         res.download(filePath, "Field_Inspection_Report.xlsx", (err) => {
             if (err) {
-                console.error("File download error:", err);
                 res.status(500).send("Error downloading the file.");
             } else {
                 fs.unlinkSync(filePath);
@@ -743,77 +740,3 @@ module.exports.downloadFile = async (req, res) => {
         });
     }
 };
-
-
-// module.exports.downloadFile = async (req, res) => {
-//     try {
-//         const inspections = await FieldInspection.find()
-//         .populate('inspectedOfficer clientSiteId userId')
-//         .populate({
-//             path: 'userId',
-//             select: 'firstName lastName clientId',
-//             populate: { path: 'clientId', select: 'companyName' }
-//         });
-
-//         const inspectionData = inspections.map((inspection) => ({
-//             ID: inspection._id,
-//             Date_Entered: moment(inspection.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
-//             Client: inspection.userId && inspection.userId.clientId ? inspection.userId.clientId.companyName : 'N/A',
-//             Site: inspection.clientSiteId ? inspection.clientSiteId.siteName : 'N/A',
-//             Officer_Name: inspection.userId
-//             ? `${inspection.userId.firstName} ${inspection.userId.lastName || ''}`.trim()
-//             : 'N/A',
-//             Inspected_Officer: inspection.inspectedOfficer
-//             ? `${inspection.inspectedOfficer.firstName} ${inspection.inspectedOfficer.lastName || ''}`.trim()
-//             : 'N/A',
-//             //Inspected_Officer: inspection.inspectedOfficer ? inspection.inspectedOfficer.firstName : 'N/A',
-//             Inspected_Officer_Other: inspection.inspectedOfficerOther || 'N/A',
-//             Alert: inspection.alert ? 'Yes' : 'No' || 'N/A',
-//             Alert_Detail: inspection.alertDetail || 'N/A',
-//             Distracted: inspection.distracted || 'N/A',
-//             Distracted_Detail: inspection.distractedDetail || "N/A",
-//             Proper_Uniform: inspection.properUniform || 'N/A',
-//             Proper_Uniform_Detail: inspection.properUniformDetail || 'N/A',
-//             Properly_Groomed: inspection.properlyGroomed || 'N/A',
-//             Properly_Groomed_Detail: inspection.properlyGroomedDetail || 'N/A',
-//             Valid_Licenses: inspection.validLicenses || 'N/A',
-//             Valid_Licenses_Detail: inspection.validLicensesDetail || 'N/A',
-//             DAR_Completed: inspection.DARCompleted ? 'Yes' : 'No',
-//             DAR_Completed_Detail: inspection.DARCompletedDetail || 'N/A',
-//             Nnow_Post_Orders: inspection.knowPostOrders || 'N/A',
-//             Know_Post_Orders_Detail: inspection.knowPostOrdersDetail || 'N/A',
-//             Admin_Question: inspection.adminQuestions || 'N/A',
-//             Admin_Question_Detail: inspection.adminQuestionDetail || 'N/A',
-//             Vehicle_Good_Condition: inspection.vehicleGoodCondition || 'N/A',
-//             Vehicle_Condition_Detail: inspection.vehicleConditionDetail || 'N/A',
-//             Vehicle_Service_Required: inspection.vehicleServiceRequired || 'N/A',
-//             Vehicle_Service_Required_Detail: inspection.vehicleServiceRequiredDetail || 'N/A',
-//             Vehicle_Docs_Present: inspection.vehicleDocsPresent || 'N/A',
-//             Vehicle_Docs_Present_Detail: inspection.vehicleDocsPresentDetail || 'N/A',
-//             Met_With_Client: inspection.meetClient || 'N/A',
-//             Client_Meeting_Info: inspection.meetClientDetail || 'N/A',
-//             Comments: inspection.additionalComments || 'N/A',
-//         }));
-
-//         const workbook = XLSX.utils.book_new();
-//         const worksheet = XLSX.utils.json_to_sheet(inspectionData);
-//         XLSX.utils.book_append_sheet(workbook, worksheet, "Field Inspections");
-
-//         const filePath = path.join(__dirname, "../uploads", `Field_Inspection_Report_${Date.now()}.xlsx`);
-
-//         XLSX.writeFile(workbook, filePath);
-
-//         res.download(filePath, "Field_Inspection_Report.xlsx", (err) => {
-//             if (err) {
-//                 console.error("File download error:", err);
-//             }
-//             fs.unlinkSync(filePath);
-//         });
-//     } catch (error) {
-//         console.error("Error generating Excel report:", error);
-//         res.status(500).json({
-//             success: false,
-//             message: "Internal Server Error.",
-//         });
-//     }
-// };

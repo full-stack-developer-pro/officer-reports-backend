@@ -534,7 +534,11 @@ module.exports.downloadFile = async (req, res) => {
         XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
 
         res.download(filePath, "Daily_Activity_Report.xlsx", (err) => {
-            fs.unlinkSync(filePath);
+            if (err) {
+                res.status(500).send("Error downloading the file.");
+            } else {
+                fs.unlinkSync(filePath);
+            }
         });
     } catch (error) {
         console.log(error)
