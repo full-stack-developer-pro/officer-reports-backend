@@ -36,7 +36,7 @@ module.exports.addDailyActivityReport = async (req, res) => {
             observations,
             clientSiteId,
             attachments: attachmentsPaths,
-            userId
+            userId,
         });
 
         const savedData = await addData.save();

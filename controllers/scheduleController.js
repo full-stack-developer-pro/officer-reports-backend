@@ -86,7 +86,7 @@ module.exports.createSchedule = async (req, res) => {
         <p>${body}</p>
     `;
 
-    await Promise.all([
+     Promise.all([
         sendEmail(officerEmail, 'New Schedule Assigned', officerMessage),
         sendEmail(clientEmail, 'New Officer Schedule', clientMessage)
     ]);

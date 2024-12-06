@@ -82,7 +82,7 @@ module.exports.parkingViolationReportAdd = async (req, res) => {
             `
         };
         try {
-            await transporter.sendMail(mailOptions);
+             transporter.sendMail(mailOptions);
         } catch (emailError) {
         }
         return res.status(201).json({ success: true, message: "Parking Violation Report Add successfully", data: savedData });

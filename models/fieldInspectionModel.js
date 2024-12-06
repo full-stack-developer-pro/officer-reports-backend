@@ -171,11 +171,15 @@ const fieldInspectionSchema = new mongoose.Schema({
     visibleToClientSite: {
         type: String,
         default: "yes"
+    },
+    activityType: {
+        type: String,
+        default: "Field-Inspection"
     }
 },
     { timestamps: true },
 );
 
-const FieldInspection = mongoose.model('FieldInspection', fieldInspectionSchema);
+const FieldInspection = mongoose.model('Field Inspection', fieldInspectionSchema);
 
 module.exports = FieldInspection;

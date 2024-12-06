@@ -39,6 +39,10 @@ userId: {
     type: mongoose.Schema.ObjectId,
     ref: "Officer"
 },
+activityType: {
+    type: String,
+    default: "Maintenance Request"
+}
 }, 
 { timestamps: true }
 );

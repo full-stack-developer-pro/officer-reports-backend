@@ -103,6 +103,10 @@ const temperatureLogSchema = new mongoose.Schema({
             uploadedDate: { type: String },
         }
     ],
+    activityType: {
+        type: String,
+        default: "Temperature Log"
+    }
 }, { timestamps: true });
 
 const TemperatureLog = mongoose.model('TemperatureLog', temperatureLogSchema);

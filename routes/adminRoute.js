@@ -25,5 +25,6 @@ app.put('/update/:id', checkUserAuth, auth.admin, Controller.updateAdmin);
 app.post('/forgot-password', Controller.forgotPassword); 
 app.put('/reset-password', Controller.resetPassword); 
 app.post('/forgot-username', Controller.forgotUserName); 
+app.post('/filter/siteActivity', Controller.filterSiteActivityReports); 
 
 module.exports = (app);

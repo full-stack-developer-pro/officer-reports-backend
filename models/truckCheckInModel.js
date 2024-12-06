@@ -115,7 +115,10 @@ const truckCheckInSchema = new mongoose.Schema({
             uploadedDate: { type: String },
         }
     ],
-
+    activityType: {
+        type: String,
+        default: "Truck Log"
+    }
 }, { timestamps: true });
 
 const TruckCheckIn = mongoose.model('TruckCheckIn', truckCheckInSchema);

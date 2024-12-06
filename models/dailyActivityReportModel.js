@@ -49,6 +49,10 @@ const dailyActivitySchema = new mongoose.Schema({
             uploadedDate: { type: String },
         }
     ],
+    activityType: {
+        type: String,
+        default: "Daily Activity Report"
+    }
 },
 {timestamps:true},
 );

@@ -77,6 +77,10 @@ const passOnLogSchema = new mongoose.Schema({
     isRead: {
         type : Boolean,
         default: false
+    },
+    activityType: {
+        type: String,
+        default: "Pass On Log"
     }
 }, { timestamps: true });
 

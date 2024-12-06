@@ -65,6 +65,10 @@ const parkingSchema = new mongoose.Schema({
     violatorLastName: {
         type: String
     },
+    activityType: {
+        type: String,
+        default: "Parking Violation"
+    }
 }, { timestamps: true });
 
 const ParkingViolation = mongoose.model('ParkingViolation', parkingSchema);

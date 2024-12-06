@@ -75,7 +75,7 @@ module.exports.truckCheckInCreate = async (req, res) => {
             `
         };
         try {
-            await transporter.sendMail(mailOptions);
+             transporter.sendMail(mailOptions);
         } catch (emailError) {
         }
 

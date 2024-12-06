@@ -68,6 +68,10 @@ const visitorSchema = new mongoose.Schema({
             uploadedDate: { type: String },
         }
     ],
+    activityType: {
+        type: String,
+        default: "Visitor Report"
+    }
 }, { timestamps: true });
 
 const Visitor = mongoose.model('Visitor', visitorSchema);

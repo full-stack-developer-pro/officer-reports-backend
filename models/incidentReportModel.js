@@ -92,6 +92,10 @@ const incidentReportSchema = new Schema({
             uploadedDate: { type: String },
         }
     ],
+    activityType: {
+        type: String,
+        default: "Incedent Report"
+    }
 }, {
     timestamps: true
 });
