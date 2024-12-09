@@ -60,14 +60,3 @@ const sosSchema = new mongoose.Schema({
 const SOSModel = mongoose.model('SOS', sosSchema);
 
 module.exports = SOSModel;
-
-
-// {
-//     "sosReportId": 1661,
-//     "officerFullName": "Hussain, Musa",
-//     "createdDate": "2024-10-21T04:35:00.000Z",
-//     "clientName": "Allied Universal",
-//     "siteName": "Home Depot",
-//     "timeZoneName": "America/Los_Angeles",
-//     "additionalNotes": "closing"
-// }
