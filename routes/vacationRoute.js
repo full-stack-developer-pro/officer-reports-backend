@@ -11,5 +11,7 @@ app.post('/add', checkUserAuth, auth.officer, Controller.vacationRequestCreate);
 app.get("/get/:_id", checkUserAuth, auth.adminOrOfficer, Controller.vacationGetById);
 app.get("/getAll", checkUserAuth, auth.admin, Controller.getAllVacations);
 app.get("/getByUserId/:userId", checkUserAuth, auth.officer, Controller.getAllVacationsByUserId);
+app.put("/update/:_id", checkUserAuth, auth.admin, Controller.updateStatus);
+app.post("/file-download", checkUserAuth, auth.admin, Controller.downloadFile);
 
 module.exports = (app);

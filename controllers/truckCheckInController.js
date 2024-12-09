@@ -537,7 +537,7 @@ module.exports.downloadFile = async (req, res) => {
         .populate('clientSiteId userId') 
         .populate({
             path: 'userId',
-            select: 'firstName clientId', 
+            select: 'firstName lastName clientId', 
             populate: { path: 'clientId', select: 'companyName' }
         });
 
