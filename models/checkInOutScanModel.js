@@ -23,10 +23,10 @@ const checkInOutScanSchema = new mongoose.Schema({
         ref: "Officer"
     },
     inScanDate: {
-        type: String,
+        type: Date,
     },
     outScanDate: {
-        type: String,
+        type: Date,
         default: null
     },
     isSync: {
