@@ -1,6 +1,8 @@
 const CheckInOutScan = require("../models/checkInOutScanModel");
 const qrCodeSchema = require("../models/siteCheckInOutCodeModel");
 const response = require("../services/response");
+const mongoose = require("mongoose");
+const moment = require('moment-timezone');
 
 module.exports.checkInScan = async (req, res) => {
     try {
@@ -16,10 +18,12 @@ module.exports.checkInScan = async (req, res) => {
             });
         }
 
+        const inScanDate = moment.tz(timeZone).toISOString(); 
+
         const reportData = new CheckInOutScan({
             inUserId, 
             clientSiteId,
-            inScanDate: new Date().toLocaleString(), 
+            inScanDate, 
             isSync, 
             syncDate, 
             qrCodeId,
@@ -52,7 +56,7 @@ module.exports.checkOutScan = async (req, res) => {
             { qrCodeId: qrCodeId }, 
             {
                 outUserId, 
-                outScanDate: new Date().toLocaleString(), 
+                outScanDate: new Date(), 
             },
             { new: true }
         );
@@ -115,5 +119,143 @@ module.exports.getAllCheckInOut = async (req, res) => {
             message: "Internal Server Error.",
             data: null,
         });
+    }
+};
+
+module.exports.filterCheckInOut = async (req, res) => {
+    try {
+        const { clientId, clientSiteId, qrCodeId, inDateFrom, inDateTo } = req.body;
+
+        let pipeline = [];
+        let matchStage = {};
+        
+        if (clientSiteId) {
+            matchStage.clientSiteId = new mongoose.Types.ObjectId(clientSiteId);
+        }
+
+        if (qrCodeId) {
+            matchStage.qrCodeId = new mongoose.Types.ObjectId(qrCodeId);
+        }
+
+        if (inDateFrom && inDateTo) {
+            matchStage.inScanDate = {
+                $gte: new Date(inDateFrom),
+                $lte: new Date(inDateTo)
+            };
+        } else if (inDateFrom) {
+            matchStage.inScanDate = { $gte: new Date(inDateFrom) };
+        } else if (inDateTo) {
+            matchStage.inScanDate = { $lte: new Date(inDateTo) };
+        }
+
+        pipeline.push({ $match: matchStage });
+
+        pipeline.push({
+            $lookup: {
+                from: 'sites',
+                localField: 'clientSiteId',
+                foreignField: '_id',
+                as: 'siteDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$siteDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'clients',
+                localField: 'siteDetails.clientId',
+                foreignField: '_id',
+                as: 'clientDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$clientDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        if (clientId) {
+            pipeline.push({
+                $match: { 'siteDetails.clientId': new mongoose.Types.ObjectId(clientId) }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'officers',
+                localField: 'inUserId',
+                foreignField: '_id',
+                as: 'scannedInDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$scannedInDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'officers',
+                localField: 'outUserId',
+                foreignField: '_id',
+                as: 'scannedOutDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$scannedOutDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'qrcodes',
+                localField: 'qrCodeId',
+                foreignField: '_id',
+                as: 'codeDetails'
+            }
+        });
+        pipeline.push({
+            $unwind: {
+                path: '$codeDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+        pipeline.push({
+            $project: {
+                _id: 1,
+                'siteDetails.siteName': 1,
+                'clientDetails.companyName': 1,
+                'scannedInDetails.firstName': 1,
+                'scannedInDetails.lastName': 1,
+                'scannedOutDetails.firstName': 1,
+                'scannedOutDetails.lastName': 1,
+                'codeDetails.codeName': 1,
+                createdAt: 1,
+                updatedAt: 1
+            }
+        });
+
+        const checkInOutReports = await CheckInOutScan.aggregate(pipeline);
+
+        const reportsCount = checkInOutReports.length;
+
+        res.status(200).json({checkInOutReports, reportsCount});
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Internal Server Error' });
     }
 };

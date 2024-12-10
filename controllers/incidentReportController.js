@@ -630,6 +630,7 @@ module.exports.filterIncidentAnalysis = async (req, res) => {
                 'siteDetails.siteName': 1,
                 'clientDetails.companyName': 1,
                 'typeDetails.typeName': 1,
+                'typeDetails.color': 1,
                 createdAt: 1,
                 updatedAt: 1
             }
@@ -641,7 +642,6 @@ module.exports.filterIncidentAnalysis = async (req, res) => {
 
         res.status(200).json({incidentReports, reportCount});
     } catch (error) {
-        console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });
     }
 };
