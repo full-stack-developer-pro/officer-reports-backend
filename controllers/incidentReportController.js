@@ -548,16 +548,26 @@ module.exports.filterIncidentAnalysis = async (req, res) => {
             matchStage.incidentTypeId = { $in: incidentTypeId.map(id => new mongoose.Types.ObjectId(id)) };
         }
 
-        if (fromMonth && toMonth && fromYear && toYear) {
-            const fromStart = new Date(fromYear, fromMonth - 1, 1); 
-            const toEnd = new Date(toYear, toMonth, 0, 23, 59, 59, 999); 
-            matchStage.createdAt = { $gte: fromStart, $lte: toEnd };
-        } else if (fromMonth && fromYear) {
-            const fromStart = new Date(fromYear, fromMonth - 1, 1);
-            matchStage.createdAt = { $gte: fromStart };
-        } else if (toMonth && toYear) {
-            const toEnd = new Date(toYear, toMonth, 0, 23, 59, 59, 999);
-            matchStage.createdAt = { $lte: toEnd };
+        if (fromMonth || toMonth || fromYear || toYear) {
+            const fromDate = fromMonth 
+                ? new Date(fromMonth.split('/')[1], Number(fromMonth.split('/')[0]) - 1, 1) 
+                : fromYear 
+                    ? new Date(fromYear, 0, 1) 
+                    : null;
+
+            const toDate = toMonth 
+                ? new Date(toMonth.split('/')[1], Number(toMonth.split('/')[0]), 0, 23, 59, 59, 999) 
+                : toYear 
+                    ? new Date(toYear, 11, 31, 23, 59, 59, 999) 
+                    : null;
+
+            if (fromDate && toDate) {
+                matchStage.createdAt = { $gte: fromDate, $lte: toDate };
+            } else if (fromDate) {
+                matchStage.createdAt = { $gte: fromDate };
+            } else if (toDate) {
+                matchStage.createdAt = { $lte: toDate };
+            }
         }
 
         pipeline.push({ $match: matchStage });

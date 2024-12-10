@@ -5,9 +5,6 @@ const checkInOutScanSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "Officer"
     },
-    inScanDate: {
-        type: String,
-    },
     outUserId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Officer",
@@ -16,6 +13,17 @@ const checkInOutScanSchema = new mongoose.Schema({
     clientSiteId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Site",
+    },
+    qrCodeId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "QRCode"
+    },
+    adminId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Officer"
+    },
+    inScanDate: {
+        type: String,
     },
     outScanDate: {
         type: String,
@@ -27,14 +35,6 @@ const checkInOutScanSchema = new mongoose.Schema({
     syncDate: {
         type: String,
         default: null
-    },
-    qrCodeId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "QRCode"
-    },
-    adminId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Officer"
     },
     timeZone: {
         type: String,
