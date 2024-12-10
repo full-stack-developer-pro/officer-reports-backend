@@ -533,3 +533,105 @@ module.exports.downloadFile = async (req, res) => {
         });
     }
 };
+
+module.exports.filterIncidentAnalysis = async (req, res) => {
+    try {
+        const { clientId, clientSiteId, incidentTypeId, fromMonth, toMonth, fromYear, toYear } = req.body;
+
+        let pipeline = [];
+        let matchStage = {};
+
+        if (clientSiteId) {
+            matchStage.clientSiteId = new mongoose.Types.ObjectId(clientSiteId);
+        }
+        if (incidentTypeId && Array.isArray(incidentTypeId)) {
+            matchStage.incidentTypeId = { $in: incidentTypeId.map(id => new mongoose.Types.ObjectId(id)) };
+        }
+
+        if (fromMonth && toMonth && fromYear && toYear) {
+            const fromStart = new Date(fromYear, fromMonth - 1, 1); 
+            const toEnd = new Date(toYear, toMonth, 0, 23, 59, 59, 999); 
+            matchStage.createdAt = { $gte: fromStart, $lte: toEnd };
+        } else if (fromMonth && fromYear) {
+            const fromStart = new Date(fromYear, fromMonth - 1, 1);
+            matchStage.createdAt = { $gte: fromStart };
+        } else if (toMonth && toYear) {
+            const toEnd = new Date(toYear, toMonth, 0, 23, 59, 59, 999);
+            matchStage.createdAt = { $lte: toEnd };
+        }
+
+        pipeline.push({ $match: matchStage });
+
+        pipeline.push({
+            $lookup: {
+                from: 'sites',
+                localField: 'clientSiteId',
+                foreignField: '_id',
+                as: 'siteDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$siteDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'clients',
+                localField: 'siteDetails.clientId',
+                foreignField: '_id',
+                as: 'clientDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$clientDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        if (clientId) {
+            pipeline.push({
+                $match: { 'siteDetails.clientId': new mongoose.Types.ObjectId(clientId) }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'types',
+                localField: 'incidentTypeId',
+                foreignField: '_id',
+                as: 'typeDetails'
+            }
+        });
+        pipeline.push({
+            $unwind: {
+                path: '$typeDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+        pipeline.push({
+            $project: {
+                _id: 1,
+                'siteDetails.siteName': 1,
+                'clientDetails.companyName': 1,
+                'typeDetails.typeName': 1,
+                createdAt: 1,
+                updatedAt: 1
+            }
+        });
+
+        const incidentReports = await IncidentReport.aggregate(pipeline);
+
+        const reportCount = incidentReports.length;
+
+        res.status(200).json({incidentReports, reportCount});
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+};
