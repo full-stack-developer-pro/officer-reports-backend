@@ -504,14 +504,14 @@ module.exports.adminCompanyInfoAdd = async (req, res) => {
       });
     }
 
-    existingData.companyName = companyName || existingData.companyName;
-    existingData.address1 = address1 || existingData.address1;
-    existingData.address2 = address2 || existingData.address2;
-    existingData.city = city || existingData.city;
-    existingData.state = state || existingData.state;
-    existingData.postalCode = postalCode || existingData.postalCode;
-    existingData.country = country || existingData.country;
-    existingData.firstDayOfWeek = firstDayOfWeek || existingData.firstDayOfWeek;
+    existingData.companyName = companyName;
+    existingData.address1 = address1;
+    existingData.address2 = address2;
+    existingData.city = city;
+    existingData.state = state;
+    existingData.postalCode = postalCode;
+    existingData.country = country;
+    existingData.firstDayOfWeek = firstDayOfWeek;
 
     if (companyLogo) {
       existingData.companyLogo = {
