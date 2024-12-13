@@ -36,6 +36,8 @@ const officersSchema = new mongoose.Schema({
   timeZoneId: { type: String },
   resetPasswordToken: String,
   resetPasswordExpires: Date,
+  companyLogo: { type: Object, default: null },
+  firstDayOfWeek: { type: Number, default: null },
   role: { type: String, enum: ['officer', 'clientUser', 'siteUser', 'CCR', 'admin'], default: 'officer' },
   
 }, { timestamps: true });
