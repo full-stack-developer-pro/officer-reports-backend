@@ -89,7 +89,7 @@ module.exports.getClockInOutByUserId = async (req, res) => {
                        })
                        .populate({
                         path: "userId",
-                        select: "firstName lastName clientId",
+                        select: "firstName lastName employeeNumber clientId",
                         populate: { path: "clientId", select: "companyName"}
                        });
 

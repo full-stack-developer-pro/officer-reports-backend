@@ -29,7 +29,6 @@ app.post('/filter/siteActivity', Controller.filterSiteActivityReports);
 app.put('/update/company-info/:_id', 
     checkUserAuth, auth.admin, 
     upload.single("companyLogo"), 
-    validator.body(userValidator.companyInfoSchema),
     Controller.adminCompanyInfoAdd);
   
 app.delete('/logo-remove/:adminId/:logoId', checkUserAuth, auth.admin, Controller.removeCompanyLogo);     
