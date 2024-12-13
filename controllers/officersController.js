@@ -31,6 +31,16 @@ module.exports.officerCreate = async (req, res) => {
             return res.status(409).send(response);
         }
 
+        if (role === "admin") {
+            const existingAdmin = await userModel.findOne({ role: { $in: ["admin"] } });
+            if (existingAdmin) {
+                response.success = false;
+                response.message = `Bad request : You can not register with ${role}.`;
+                response.data = null;
+                return res.status(401).send(response);
+            }
+        }
+
         const hashedPassword = await bcryptService.hashPassword(password);
 
         const newUser = new Officer({
@@ -54,17 +64,17 @@ module.exports.officerCreate = async (req, res) => {
             customerSourceId: customerSourceId,
             userName: userName,
             password: hashedPassword,
-            timeZoneId: timeZoneId, 
-            payrollEmployeeNumber: payrollEmployeeNumber, 
-            overtimePaidWeekly: overtimePaidWeekly, 
-            overtimePaidDaily: overtimePaidDaily, 
+            timeZoneId: timeZoneId,
+            payrollEmployeeNumber: payrollEmployeeNumber,
+            overtimePaidWeekly: overtimePaidWeekly,
+            overtimePaidDaily: overtimePaidDaily,
             overtime2PaidDaily: overtime2PaidDaily,
-            apply7ConsecDayRule: apply7ConsecDayRule, 
-            overtimeWeeklyAfterHrs: overtimeWeeklyAfterHrs, 
-            overtimeDailyAfterHrs: overtimeDailyAfterHrs, 
-            overtime2DailyAfterHrs: overtime2DailyAfterHrs, 
-            payRate: payRate, 
-            payRateOvertime: payRateOvertime, 
+            apply7ConsecDayRule: apply7ConsecDayRule,
+            overtimeWeeklyAfterHrs: overtimeWeeklyAfterHrs,
+            overtimeDailyAfterHrs: overtimeDailyAfterHrs,
+            overtime2DailyAfterHrs: overtime2DailyAfterHrs,
+            payRate: payRate,
+            payRateOvertime: payRateOvertime,
             payRateOvertime2: payRateOvertime2,
             role: role
         });
@@ -80,43 +90,53 @@ module.exports.officerCreate = async (req, res) => {
 module.exports.officerUpdate = async (req, res) => {
     try {
         const { _id } = req.params;
-        const { firstName, lastName, employeeNumber, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2, 
+        const { firstName, lastName, employeeNumber, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2,
             city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
-            apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2     } = req.body;
+            apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2 } = req.body;
+
+        const existingUserName = await Officer.findOne({ userName, _id: { $ne: _id } });
+        if (existingUserName) {
+            return res.status(400).json({ success: false, message: 'UserName already exists.' });
+        }
+
+        const existingEmail = await Officer.findOne({ emailAddress, _id: { $ne: _id } });
+        if (existingEmail) {
+            return res.status(400).json({ success: false, message: 'Email Address already exists.' });
+        }
 
         const updateddata = await Officer.findByIdAndUpdate(_id, {
-            firstName, 
-            lastName, 
-            employeeNumber, 
-            isSupervisor, 
-            emailAddress, 
-            phoneNumber, 
-            pushoverKey, 
-            address1, 
-            address2, 
+            firstName,
+            lastName,
+            employeeNumber,
+            isSupervisor,
+            emailAddress,
+            phoneNumber,
+            pushoverKey,
+            address1,
+            address2,
             city,
-            state, 
-            postalCode, 
-            country, 
+            state,
+            postalCode,
+            country,
             assignSiteIds,
-            timeZoneId, 
-            payrollEmployeeNumber, 
-            overtimePaidWeekly, 
-            overtimePaidDaily, 
+            timeZoneId,
+            payrollEmployeeNumber,
+            overtimePaidWeekly,
+            overtimePaidDaily,
             overtime2PaidDaily,
-            apply7ConsecDayRule, 
-            overtimeWeeklyAfterHrs, 
+            apply7ConsecDayRule,
+            overtimeWeeklyAfterHrs,
             overtimeDailyAfterHrs,
-            overtime2DailyAfterHrs, 
-            payRate, 
-            payRateOvertime, 
+            overtime2DailyAfterHrs,
+            payRate,
+            payRateOvertime,
             payRateOvertime2
         },
             { new: true });
 
         const savedData = await updateddata.save();
 
-        return res.status(200).json({ success: true, message: "Officer Data Updated successfully", data: savedData });
+        return res.status(200).json({ success: true, message: "Data Updated successfully", data: savedData });
     } catch (error) {
         console.error(error);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
@@ -146,7 +166,7 @@ module.exports.login = async (req, res) => {
             }
         } else {
             response.success = false;
-            response.message = 'The user name or password provided is incorrect.';
+            response.message = 'provided username or password is incorrect.';
             response.data = null;
             return res.status(400).send(response);
         }
@@ -164,14 +184,14 @@ module.exports.officerGetById = async (req, res) => {
         const { _id } = req.params;
 
         const getData = await Officer.findById(_id)
-                      .populate({
-                        path: "assignSiteIds",
-                        select: "siteName clientId",
-                        populate: {
-                            path: "clientId", 
-                            select: "companyName"  
-                        }
-                      });
+            .populate({
+                path: "assignSiteIds",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            });
 
         if (!getData || getData.length === 0) {
             response.success = false;

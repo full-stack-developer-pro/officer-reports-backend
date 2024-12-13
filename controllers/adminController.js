@@ -15,57 +15,10 @@ const Truck_Log_Report = require("../models/truckCheckInModel");
 const Temperature_Report = require("../models/temperatureLogModel");
 const Visitor_Report = require("../models/visitorModel");
 
-
-module.exports.signUp = async (req, res) => {
-  try {
-    const { firstName, lastName, emailAddress, phoneNumber, company, address1, address2, city,
-      state, postalCode, country, numberOfEmployees, howDidYouFindUs, userName, password, confirmPassword } = req.body;
-
-    if (password !== confirmPassword) {
-      return res.status(400).json({ success: false, message: "Passwords do not match", data: null });
-    }
-
-    const existingUser = await Admin.findOne({ userName });
-    if (existingUser) {
-      response.success = false;
-      response.message = "UserName already exists";
-      response.data = null;
-      return res.status(409).send(response);
-    }
-
-    const hashedPassword = await bcryptService.hashPassword(password);
-
-    const newUser = new Admin({
-      firstName: firstName,
-      lastName: lastName,
-      emailAddress: emailAddress,
-      phoneNumber: phoneNumber,
-      company: company,
-      address1: address1,
-      address2: address2,
-      city: city,
-      state: state,
-      postalCode: postalCode,
-      numberOfEmployees: numberOfEmployees,
-      country: country,
-      howDidYouFindUs: howDidYouFindUs,
-      userName: userName,
-      password: hashedPassword,
-    });
-    const savedUser = await newUser.save();
-
-    return res.status(201).json({ success: true, message: "Admin Sign up successfully", data: savedUser });
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
-  }
-};
-
-
 module.exports.login = async (req, res) => {
   try {
     const { userName, password } = req.body;
-    const userData = await Admin.findOne({ userName });
+    const userData = await Admin.findOne({ userName , role: "admin" });
 
     if (userData) {
       const passwordMatch = await bcryptService.comparePasswords(password, userData.password);
@@ -74,7 +27,7 @@ module.exports.login = async (req, res) => {
         const userToken = await jwtService.createJwt(userData);
 
         response.success = true;
-        response.message = 'Admin Login Successfully';
+        response.message = 'Welcome back, Admin! You’re successfully logged in.';
         response.data = { userData, accessToken: userToken };
         return res.status(200).send(response);
       } else {
@@ -85,7 +38,7 @@ module.exports.login = async (req, res) => {
       }
     } else {
       response.success = false;
-      response.message = 'The user name or password provided is incorrect.';
+      response.message = 'provided username or password is incorrect.';
       response.data = null;
       return res.status(400).send(response);
     }
@@ -122,58 +75,6 @@ module.exports.adminGetById = async (req, res) => {
     res.status(500).json(response);
   }
 }
-
-
-module.exports.updateAdmin = async (req, res) => {
-  try {
-    const userId = req.params.id;
-    const {
-      firstName, lastName, emailAddress, phoneNumber, company, address1, address2, city,
-      state, postalCode
-    } = req.body;
-
-    const updateFields = {
-      ...(firstName && { firstName }),
-      ...(lastName && { lastName }),
-      ...(emailAddress && { emailAddress }),
-      ...(phoneNumber && { phoneNumber }),
-      ...(company && { company }),
-      ...(address1 && { address1 }),
-      ...(address2 && { address2 }),
-      ...(city && { city }),
-      ...(state && { state }),
-      ...(postalCode && { postalCode }),
-    };
-
-    const existingUser = await Admin.findOne({ emailAddress, _id: { $ne: userId } });
-    if (existingUser) {
-      return res.status(409).json({
-        success: false,
-        message: "Email address already exists in another account.",
-        data: null
-      });
-    }
-
-    const updatedUser = await Admin.findByIdAndUpdate(userId, updateFields, { new: true });
-
-    if (!updatedUser) {
-      return res.status(404).json({ success: false, message: 'Admin not found', data: null });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: 'Admin updated successfully',
-      data: updatedUser
-    });
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({
-      success: false,
-      message: 'Internal Server Error',
-      data: null
-    });
-  }
-};
 
 module.exports.forgotUserName = async (req, res) => {
   try {

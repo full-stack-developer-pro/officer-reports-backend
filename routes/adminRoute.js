@@ -18,10 +18,8 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
-app.post('/signup', validator.body(userValidator.signUpSchema), Controller.signUp); 
 app.post('/login', validator.body(userValidator.loginSchema), Controller.login); 
 app.get('/get/:_id', checkUserAuth, auth.admin, Controller.adminGetById); 
-app.put('/update/:id', checkUserAuth, auth.admin, Controller.updateAdmin); 
 app.post('/forgot-password', Controller.forgotPassword); 
 app.put('/reset-password', Controller.resetPassword); 
 app.post('/forgot-username', Controller.forgotUserName); 
