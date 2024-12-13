@@ -10,18 +10,18 @@ const clockInOutSchema = new mongoose.Schema({
         ref: "Site"
     },
     inDate: {
-        type: String,
+        type: Date,
     },
     outDate: {
-        type: String,
+        type: Date,
         default: null
     },
     inDateLocal: {
-        type: String,
+        type: Date,
         default: null
     },
     outDateLocal: {
-        type: String,
+        type: Date,
         default: null
     },
     isComplete: {

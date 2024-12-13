@@ -14,10 +14,10 @@ module.exports.clockInOutSchema = Joi.object({
         }
         return value;
     }).required(),
-    inDate: Joi.string().optional(),
-    outDate: Joi.string().optional(),
-    inDateLocal: Joi.string().allow(null),
-    outDateLocal: Joi.string().allow(null),
+    inDate: Joi.date().optional(),
+    outDate: Joi.date().optional(),
+    inDateLocal: Joi.date().allow(null),
+    outDateLocal: Joi.date().allow(null),
     isComplete: Joi.boolean().optional(),
     minutesBetween: Joi.number().optional(),
 });

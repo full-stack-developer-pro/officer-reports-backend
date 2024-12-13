@@ -257,112 +257,120 @@ module.exports.resetPassword = async (req, res) => {
   }
 };
 
+
 // module.exports.filterSiteActivityReports = async (req, res) => {
-//     try {
-//       const { clientId, clientSiteId, officerId, fromDate, toDate } = req.body; 
+//   try {
+//     const { clientId, clientSiteId, officerId, fromDate, toDate } = req.body;
 
-//       const matchFilters = {
-//         ...(officerId && { officerId: new mongoose.Types.ObjectId(officerId) }),
-//         ...(fromDate &&
-//           toDate && {
-//             date: {
-//               $gte: new Date(fromDate),
-//               $lte: new Date(toDate),
-//             },
-//           }),
-//       };
+//     const matchFilters = {
+//       ...(officerId && { officerId: new mongoose.Types.ObjectId(officerId) }),
+//       ...(fromDate &&
+//         toDate && {
+//         date: {
+//           $gte: new Date(fromDate),
+//           $lte: new Date(toDate),
+//         },
+//       }),
+//     };
 
-//       const reportModels = [
-//         Daily_Activity_Report,
-//         Field_Inspection_Report,
-//         Incedent_Report,
-//         Maintenance_Report,
-//         Parking_Violation_Report,
-//         PassOnLog,
-//         Truck_Log_Report,
-//         Temperature_Report,
-//         Visitor_Report,
-//       ];
+//     const reportModels = [
+//       Field_Inspection_Report,
+//       Daily_Activity_Report,
+//       Incedent_Report,
+//       Maintenance_Report,
+//       Parking_Violation_Report,
+//       PassOnLog,
+//       Truck_Log_Report,
+//       Temperature_Report,
+//       Visitor_Report,
+//     ];
 
-//       const promises = reportModels.map((model) =>
-//         model.aggregate([
-//           {
-//             $lookup: {
-//               from: "sites",
-//               localField: "clientSiteId",
-//               foreignField: "_id",
-//               as: "siteDetails",
-//             },
+//     const promises = reportModels.map((model) =>
+//       model.aggregate([
+//         {
+//           $lookup: {
+//             from: "sites",
+//             localField: "clientSiteId",
+//             foreignField: "_id",
+//             as: "siteDetails",
 //           },
-//           { $unwind: "$siteDetails" },
-//           {
-//             $match: {
-//               ...matchFilters,
-//               ...(clientId && {
-//                 "siteDetails.clientId": new mongoose.Types.ObjectId(clientId),
-//               }),
-//               ...(clientSiteId && {
-//                 clientSiteId: new mongoose.Types.ObjectId(clientSiteId),
-//               }),
-//             },
+//         },
+//         { $unwind: "$siteDetails" },
+//         {
+//           $lookup: {
+//             from: "clients",
+//             localField: "siteDetails.clientId",
+//             foreignField: "_id",
+//             as: "clientDetails",
 //           },
-//           {
-//             $group: {
-//               _id: {
-//                 client: "$siteDetails.clientId",
-//                 site: "$clientSiteId",
-//                 officer: "$officerId",
-//                 activity: "$activityType",
+//         },
+//         { $unwind: { path: "$clientDetails", preserveNullAndEmptyArrays: true } },
+//         {
+//           $lookup: {
+//             from: "officers",
+//             localField: "userId",
+//             foreignField: "_id",
+//             as: "officerDetails",
+//           },
+//         },
+//         { $unwind: { path: "$officerDetails", preserveNullAndEmptyArrays: true } },
+//         {
+//           $match: {
+//             ...matchFilters,
+//             ...(clientId && {
+//               "siteDetails.clientId": new mongoose.Types.ObjectId(clientId),
+//             }),
+//             ...(clientSiteId && {
+//               clientSiteId: new mongoose.Types.ObjectId(clientSiteId),
+//             }),
+//           },
+//         },
+//         {
+//           $group: {
+//             _id: {
+//               client: "$siteDetails.clientId",
+//               site: "$clientSiteId",
+//               officer: "$userId",
+//               activity: "$activityType",
+//             },
+//             count: { $sum: 1 },
+//             client: { $first: "$clientDetails.companyName" },
+//             siteName: { $first: "$siteDetails.siteName" },
+//             officerName: {
+//               $first: {
+//                 $concat: ["$officerDetails.firstName", " ", "$officerDetails.lastName"],
 //               },
-//               count: { $sum: 1 },
 //             },
+//             activityName: { $first: "$activityType" },
 //           },
-//           {
-//             $lookup: {
-//               from: "clients",
-//               localField: "_id.client",
-//               foreignField: "_id",
-//               as: "clientDetails",
-//             },
+//         },
+//         {
+//           $project: {
+//             _id: 0,
+//             client: { $ifNull: ["$client", "Unknown"] },
+//             site: "$siteName",
+//             officer: { $ifNull: ["$officerName", "Unknown"] },
+//             activity: { $ifNull: ["$activityName", "Unknown"] },
+//             count: 1,
 //           },
-//           { $unwind: "$clientDetails" },
-//           {
-//             $lookup: {
-//               from: "officers", 
-//               localField: "_id.userId",
-//               foreignField: "_id",
-//               as: "officerDetails",
-//             },
-//           },
-//           { $unwind: { path: "$officerDetails", preserveNullAndEmptyArrays: true } },
-//           {
-//             $project: {
-//               _id: 0,
-//               client: "$clientDetails.companyName", 
-//               site: "$siteDetails.siteName",
-//               officer: "$officerDetails.firstName",
-//               activity: "$_id",
-//               count: 1,
-//             },
-//           },
-//         ])
-//       );
+//         },
+//       ])
+//     );
 
-//       const results = await Promise.all(promises);
+//     const results = await Promise.all(promises);
 
-//       res.json({
-//         success: true,
-//         data: results.flat(),
-//       });
-//     } catch (error) {
-//       console.error(error);
-//       res.status(500).json({
-//         success: false,
-//         message: "Internal server error",
-//       });
-//     }
-//   };
-
+//     res.json({
+//       success: true,
+//       data: results.flat(),
+//     });
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({
+//       success: false,
+//       message: "Internal server error",
+//     });
+//   }
+// };
 
 module.exports.filterSiteActivityReports = async (req, res) => {
   try {
@@ -380,8 +388,8 @@ module.exports.filterSiteActivityReports = async (req, res) => {
     };
 
     const reportModels = [
-      Daily_Activity_Report,
       Field_Inspection_Report,
+      Daily_Activity_Report,
       Incedent_Report,
       Maintenance_Report,
       Parking_Violation_Report,
@@ -437,9 +445,13 @@ module.exports.filterSiteActivityReports = async (req, res) => {
               client: "$siteDetails.clientId",
               site: "$clientSiteId",
               officer: "$userId",
-              activity: "$activityType",
             },
-            count: { $sum: 1 },
+            activities: {
+              $push: {
+                activity: "$activityType",
+                count: { $sum: 1 },
+              },
+            },
             client: { $first: "$clientDetails.companyName" },
             siteName: { $first: "$siteDetails.siteName" },
             officerName: {
@@ -447,17 +459,15 @@ module.exports.filterSiteActivityReports = async (req, res) => {
                 $concat: ["$officerDetails.firstName", " ", "$officerDetails.lastName"],
               },
             },
-            activityName: { $first: "$activityType" },
           },
         },
         {
           $project: {
             _id: 0,
-            client: { $ifNull: ["$client", "Unknown"] },
+            client: { $ifNull: ["$client", "N/A"] },
             site: "$siteName",
-            officer: { $ifNull: ["$officerName", "Unknown"] },
-            activity: { $ifNull: ["$activityName", "Unknown"] },
-            count: 1,
+            officer: { $ifNull: ["$officerName", "N/A"] },
+            activities: 1,
           },
         },
       ])
@@ -477,6 +487,7 @@ module.exports.filterSiteActivityReports = async (req, res) => {
     });
   }
 };
+
 
 module.exports.adminCompanyInfoAdd = async (req, res) => {
   try {
