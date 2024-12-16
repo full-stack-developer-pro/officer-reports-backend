@@ -10,6 +10,6 @@ const auth = require("../services/roleService")
 app.post('/shift-start', checkUserAuth, auth.officer, Controller.startShift); 
 app.post('/shift-end', checkUserAuth, auth.officer, Controller.endShift);  
 app.get('/get/:clientSiteId', checkUserAuth, auth.officer, Controller.getClockInOut);
-app.get('/getByUserId/:userId', checkUserAuth, auth.admin, Controller.getClockInOutByUserId);
+app.get('/getAll', checkUserAuth, auth.admin, Controller.getAll);
 
 module.exports = (app);

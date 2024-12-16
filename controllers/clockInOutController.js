@@ -79,42 +79,61 @@ module.exports.getClockInOut = async (req, res) => {
     }
 };
 
-module.exports.getClockInOutByUserId = async (req, res) => {
+module.exports.getAll = async (req, res) => {
     try {
-        const { userId } = req.params;
-        const getData = await ClockInOut.find({ userId })
-                       .populate({
-                        path: "clientSiteId",
-                        select: "siteName"
-                       })
-                       .populate({
-                        path: "userId",
-                        select: "firstName lastName employeeNumber clientId",
-                        populate: { path: "clientId", select: "companyName"}
-                       });
+        const getData = await ClockInOut.find()
+            .populate({
+                path: "clientSiteId",
+                select: "siteName"
+            })
+            .populate({
+                path: "userId",
+                select: "firstName lastName employeeNumber clientId",
+                populate: { path: "clientId", select: "companyName" }
+            });
 
-        if (!getData || getData.length === 0) {
+        const validData = getData.filter(record => record.userId);
+
+        if (!validData || validData.length === 0) {
             return res.status(200).json({
                 success: true,
-                msg: "No Clock In Out Data Found",
+                msg: "No valid Clock In Out Data Found",
                 data: null
             });
         }
-        const totalMinutes = getData.reduce((sum, record) => sum + (record.minutesBetween || 0), 0);
 
-        const totalHours = Math.floor(totalMinutes / 60);
-        const remainingMinutes = totalMinutes % 60;
+        const groupedData = validData.reduce((acc, record) => {
+            const userId = record.userId._id;
+            if (!acc[userId]) {
+                acc[userId] = {
+                    userId: record.userId,
+                    records: [],
+                    totalMinutes: 0
+                };
+            }
+            acc[userId].records.push(record);
+            acc[userId].totalMinutes += record.minutesBetween || 0;
+            return acc;
+        }, {});
+
+        const result = Object.values(groupedData).map(userData => {
+            const totalHours = Math.floor(userData.totalMinutes / 60);
+            const remainingMinutes = userData.totalMinutes % 60;
+            return {
+                userId: userData.userId,
+                records: userData.records,
+                totalMinutes: userData.totalMinutes,
+                totalHours,
+                remainingMinutes
+            };
+        });
 
         return res.status(200).json({
             success: true,
             msg: "Data retrieved successfully",
-            data: getData,
-            totalMinutes,
-            totalHours,
-            remainingMinutes
+            data: result
         });
     } catch (error) {
-        console.error("Error fetching clock-in/out data:", error);
         return res.status(500).json({
             success: false,
             msg: "Internal Server Error",
@@ -122,5 +141,7 @@ module.exports.getClockInOutByUserId = async (req, res) => {
         });
     }
 };
+
+
 
 
