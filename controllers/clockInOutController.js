@@ -1,7 +1,10 @@
 const response = require('../services/response');
 const ClockInOut = require("../models/clockInOutModel");
+const Site = require("../models/sitesModel");
 const uaParser = require('ua-parser-js');
 const userAgent = require('express-useragent');
+const { fromZonedTime, format } = require('date-fns-tz');
+const haversine = require('haversine');
 
 function userAgentParser(userAgent) {
     const parser = new uaParser(userAgent);
@@ -17,10 +20,9 @@ function userAgentParser(userAgent) {
 }
 
 module.exports.startShift = async (req, res) => {
-    const { userId, clientSiteId, clockInType } = req.body;
+    const { userId, clientSiteId, clockInType, timezoneOffset, latitude, longitude } = req.body;
     try {
         const userAgentHeader = req.headers['user-agent'];
-
         const parsedUserAgent = userAgentParser(userAgentHeader);
 
         let deviceType = parsedUserAgent.device?.type || 'unknown';
@@ -30,16 +32,46 @@ module.exports.startShift = async (req, res) => {
             deviceType = fallbackParser.isMobile ? 'mobile' : fallbackParser.isTablet ? 'tablet' : 'desktop';
         }
         const now = new Date();
+        const localTime = fromZonedTime(now, timezoneOffset);
+        const formattedLocalTime = format(localTime, 'yyyy-MM-dd HH:mm:ss', { timeZone: timezoneOffset });
+
+        const siteData = await Site.findById(clientSiteId);
+        if (!siteData) {
+            return res.status(404).json({
+                success: false,
+                message: "Site not found."
+            });
+        }
+
+        const siteLatitude = siteData.geofenceCenter.latitude;
+        const siteLongitude = siteData.geofenceCenter.longitude;
+        const geofenceRadius = siteData.geofenceRadius;
+
+        const start = { latitude: parseFloat(latitude), longitude: parseFloat(longitude) };
+        const end = { latitude: siteLatitude, longitude: siteLongitude };
+        const distance = haversine(start, end, { unit: 'meter' });
+
+        if (distance > geofenceRadius) {
+            return res.status(200).json({
+                success: true,
+                message: "You are not at the site location.",
+                distance,
+                data: null
+            });
+        }
+
         const newClockIn = new ClockInOut({
             userId,
             clientSiteId,
             inDate: now.toISOString(),
-            inDateLocal: now.toLocaleString(),
+            inDateLocal: formattedLocalTime,
             isComplete: false,
             minutesBetween: 0,
             clockInType,
-            deviceType: deviceType
-        });                     
+            deviceType: deviceType,
+            latitude,
+            longitude
+        });
 
         await newClockIn.save();
         res.status(201).json({ message: "Shift started.", newClockIn });
@@ -50,7 +82,7 @@ module.exports.startShift = async (req, res) => {
 };
 
 module.exports.endShift = async (req, res) => {
-    const { userId, clockOutType } = req.body;
+    const { userId, clockOutType, timezoneOffset } = req.body;
 
     try {
         const currentShift = await ClockInOut.findOne({
@@ -64,12 +96,14 @@ module.exports.endShift = async (req, res) => {
 
         const outDate = new Date();
         currentShift.outDate = outDate.toISOString();
-        currentShift.outDateLocal = outDate.toLocaleString();
+        const localTime = fromZonedTime(outDate, timezoneOffset);
+        currentShift.outDateLocal = format(localTime, 'yyyy-MM-dd HH:mm:ss', { timeZone: timezoneOffset });
+        //currentShift.outDateLocal = outDate.toLocaleString();
         currentShift.isComplete = true;
         currentShift.clockOutType = clockOutType;
 
         const inDate = new Date(currentShift.inDate);
-        const minutesBetween = Math.floor((outDate - inDate) / 60000); 
+        const minutesBetween = Math.floor((outDate - inDate) / 60000);
         const hoursBetween = (minutesBetween / 60).toFixed(2);
 
         currentShift.minutesBetween = minutesBetween;
@@ -93,13 +127,11 @@ module.exports.getClockInOut = async (req, res) => {
             response.success = true;
             response.message = "Data Not Found.";
             response.data = null;
-            response.clientSiteId = null;
             return res.status(200).json(response);
         } else {
             response.success = true;
             response.message = "Data retrieved Successfully.";
             response.data = getData;
-            response.clientSiteId = clientSiteId;
             return res.status(200).json(response);
         }
     } catch (error) {
@@ -122,7 +154,7 @@ module.exports.getAll = async (req, res) => {
             .populate({
                 path: "userId",
                 select: "firstName lastName userName employeeNumber clientId",
-                populate: { path: "clientId", select: "companyName" }
+                populate: { path: "clientId", select: "companyName" },
             });
 
         const validData = getData.filter(record => record.userId);
