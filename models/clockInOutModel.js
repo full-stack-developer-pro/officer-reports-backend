@@ -17,19 +17,35 @@ const clockInOutSchema = new mongoose.Schema({
         default: null
     },
     inDateLocal: {
-        type: Date,
+        type: String,
         default: null
     },
     outDateLocal: {
-        type: Date,
+        type: String,
         default: null
     },
     isComplete: {
         type: Boolean,  
     },
+    deviceType: {
+        type: String,
+    },
     minutesBetween: {
         type: Number,
+        default: 0,
     },
+    hoursBetween: {
+        type: Number,
+        default: 0,
+    },
+    clockInType: {
+        type: Number,
+        enum: [ 1,2,3 ] // 1 --> start-shift, 2 --> start-lunch, 3 --> start-break
+    },
+    clockOutType: {
+        type: Number,
+        enum: [ 1,2,3 ] // 1 --> end-shift, 2 --> end-lunch, 3 --> end-break
+    }
 },
 {timestamps:true},
 );

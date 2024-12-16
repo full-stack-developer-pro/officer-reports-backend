@@ -1,52 +1,85 @@
 const response = require('../services/response');
 const ClockInOut = require("../models/clockInOutModel");
+const uaParser = require('ua-parser-js');
+const userAgent = require('express-useragent');
+
+function userAgentParser(userAgent) {
+    const parser = new uaParser(userAgent);
+    const device = parser.getDevice();
+    const browser = parser.getBrowser();
+    const os = parser.getOS();
+
+    return {
+        device,
+        browser,
+        os
+    };
+}
 
 module.exports.startShift = async (req, res) => {
-    const { userId, clientSiteId } = req.body;
-
+    const { userId, clientSiteId, clockInType } = req.body;
     try {
+        const userAgentHeader = req.headers['user-agent'];
+
+        const parsedUserAgent = userAgentParser(userAgentHeader);
+
+        let deviceType = parsedUserAgent.device?.type || 'unknown';
+
+        if (deviceType === 'unknown') {
+            const fallbackParser = userAgent.parse(userAgentHeader);
+            deviceType = fallbackParser.isMobile ? 'mobile' : fallbackParser.isTablet ? 'tablet' : 'desktop';
+        }
+        const now = new Date();
         const newClockIn = new ClockInOut({
             userId,
             clientSiteId,
-            inDate: new Date().toISOString(),
-            inDateLocal: new Date().toLocaleString(),
+            inDate: now.toISOString(),
+            inDateLocal: now.toLocaleString(),
             isComplete: false,
             minutesBetween: 0,
-        });
+            clockInType,
+            deviceType: deviceType
+        });                     
 
         await newClockIn.save();
         res.status(201).json({ message: "Shift started.", newClockIn });
     } catch (error) {
+        console.log(error)
         res.status(500).json({ message: "Internal Server Error.", error });
     }
 };
 
 module.exports.endShift = async (req, res) => {
-    const { userId } = req.body;
+    const { userId, clockOutType } = req.body;
 
     try {
         const currentShift = await ClockInOut.findOne({
             userId,
-            isComplete: false,
+            isComplete: false
         });
 
         if (!currentShift) {
             return res.status(400).json({ message: "No active shift found" });
         }
 
-        currentShift.outDate = new Date().toISOString();
-        currentShift.outDateLocal = new Date().toLocaleString();
+        const outDate = new Date();
+        currentShift.outDate = outDate.toISOString();
+        currentShift.outDateLocal = outDate.toLocaleString();
         currentShift.isComplete = true;
+        currentShift.clockOutType = clockOutType;
 
-        const minutesBetween = Math.floor(
-            (new Date(currentShift.outDate) - new Date(currentShift.inDate)) / 60000
-        );
+        const inDate = new Date(currentShift.inDate);
+        const minutesBetween = Math.floor((outDate - inDate) / 60000); 
+        const hoursBetween = (minutesBetween / 60).toFixed(2);
+
         currentShift.minutesBetween = minutesBetween;
+        currentShift.hoursBetween = parseFloat(hoursBetween);
 
         await currentShift.save();
         res.status(200).json({ message: "Shift ended successfully", currentShift });
     } catch (error) {
-        res.status(500).json({ message: "Failed to end shift", error });
+        console.log(error)
+        res.status(500).json({ message: "Internal Server Error.", error });
     }
 };
 
@@ -84,7 +117,7 @@ module.exports.getAll = async (req, res) => {
         const getData = await ClockInOut.find()
             .populate({
                 path: "clientSiteId",
-                select: "siteName"
+                select: "siteName",
             })
             .populate({
                 path: "userId",
