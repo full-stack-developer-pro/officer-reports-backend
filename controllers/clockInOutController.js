@@ -88,7 +88,7 @@ module.exports.getAll = async (req, res) => {
             })
             .populate({
                 path: "userId",
-                select: "firstName lastName employeeNumber clientId",
+                select: "firstName lastName userName employeeNumber clientId",
                 populate: { path: "clientId", select: "companyName" }
             });
 
