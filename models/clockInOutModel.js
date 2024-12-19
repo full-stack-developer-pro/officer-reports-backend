@@ -24,6 +24,9 @@ const clockInOutSchema = new mongoose.Schema({
         type: String,
         default: null
     },
+    day: {
+        type: String,
+    },
     isComplete: {
         type: Boolean,  
     },

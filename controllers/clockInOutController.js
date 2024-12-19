@@ -40,6 +40,8 @@ module.exports.startShift = async (req, res) => {
         const localTime = fromZonedTime(now, timezoneOffset);
         const formattedLocalTime = format(localTime, 'yyyy-MM-dd HH:mm:ss', { timeZone: timezoneOffset });
 
+        const day = format(localTime, 'EEEE', { timeZone: timezoneOffset });
+
         const siteData = await Site.findById(clientSiteId);
         if (!siteData) {
             return res.status(404).json({
@@ -75,7 +77,8 @@ module.exports.startShift = async (req, res) => {
             clockInType,
             deviceType: deviceType,
             latitude,
-            longitude
+            longitude,
+            day 
         });
 
         await newClockIn.save();
@@ -311,6 +314,8 @@ module.exports.filterClockInOut = async (req, res) => {
                 'clientDetails.companyName': 1,
                 'officerDetails.firstName': 1,
                 'officerDetails.lastName': 1,
+                'officerDetails.userName': 1,
+                'officerDetails.employeeNumber': 1,
                 createdAt: 1,
                 updatedAt: 1
             }
