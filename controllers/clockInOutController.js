@@ -5,6 +5,11 @@ const uaParser = require('ua-parser-js');
 const userAgent = require('express-useragent');
 const { fromZonedTime, format } = require('date-fns-tz');
 const haversine = require('haversine');
+const mongoose = require("mongoose");
+const XLSX = require("xlsx");
+const path = require("path");
+const fs = require("fs");
+const moment = require("moment")
 
 function userAgentParser(userAgent) {
     const parser = new uaParser(userAgent);
@@ -146,6 +151,7 @@ module.exports.getClockInOut = async (req, res) => {
 
 module.exports.getAll = async (req, res) => {
     try {
+        const count = await ClockInOut.countDocuments();
         const getData = await ClockInOut.find()
             .populate({
                 path: "clientSiteId",
@@ -196,7 +202,8 @@ module.exports.getAll = async (req, res) => {
         return res.status(200).json({
             success: true,
             msg: "Data retrieved successfully",
-            data: result
+            data: result,
+            count: count
         });
     } catch (error) {
         return res.status(500).json({
@@ -207,6 +214,165 @@ module.exports.getAll = async (req, res) => {
     }
 };
 
+module.exports.filterClockInOut = async (req, res) => {
+    try {
+        const { clientId, clientSiteId, userId, fromDate, toDate } = req.body;
 
+        let pipeline = [];
+        let matchStage = {};
 
+        if (clientSiteId) {
+            matchStage.clientSiteId = new mongoose.Types.ObjectId(clientSiteId);
+        }
+
+        if (userId) {
+            matchStage.userId = new mongoose.Types.ObjectId(userId);
+        }
+
+        if (fromDate && toDate) {
+            matchStage.createdAt = {
+                $gte: new Date(fromDate),
+                $lte: new Date(toDate)
+            };
+        } else if (fromDate) {
+            matchStage.createdAt = { $gte: new Date(fromDate) };
+        } else if (toDate) {
+            matchStage.createdAt = { $lte: new Date(toDate) };
+        }
+
+        pipeline.push({ $match: matchStage });
+
+        pipeline.push({
+            $lookup: {
+                from: 'sites',
+                localField: 'clientSiteId',
+                foreignField: '_id',
+                as: 'siteDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$siteDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'clients',
+                localField: 'siteDetails.clientId',
+                foreignField: '_id',
+                as: 'clientDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$clientDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        if (clientId) {
+            pipeline.push({
+                $match: { 'siteDetails.clientId': new mongoose.Types.ObjectId(clientId) }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'officers',
+                localField: 'userId',
+                foreignField: '_id',
+                as: 'officerDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$officerDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+        pipeline.push({
+            $project: {
+                _id: 1,
+                inDate: 1,
+                outDate: 1,
+                inDateLocal: 1,
+                outDateLocal: 1,
+                deviceType: 1,
+                minutesBetween: 1,
+                hoursBetween: 1,
+                clockInType: 1,
+                clockOutType: 1,
+                'siteDetails.siteName': 1,
+                'clientDetails.companyName': 1,
+                'officerDetails.firstName': 1,
+                'officerDetails.lastName': 1,
+                createdAt: 1,
+                updatedAt: 1
+            }
+        });
+
+        const clockInOutData = await ClockInOut.aggregate(pipeline);
+
+        const dataCounts = clockInOutData.length;
+
+        res.status(200).json({clockInOutData, dataCounts});
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+};
+
+module.exports.downloadFile = async (req, res) => {
+    try {
+        const clockInOutData = await ClockInOut.find()
+        .populate('clientSiteId userId') 
+        .populate({
+            path: 'userId',
+            select: 'firstName lastName clientId', 
+            populate: { path: 'clientId', select: 'companyName' }
+        });
+
+        const clockData = clockInOutData.map((clock) => ({
+            Client: clock.userId && clock.userId.clientId && clock.userId.clientId.companyName
+            ? clock.userId.clientId.companyName
+            : 'N/A',
+            Site: clock.clientSiteId ? clock.clientSiteId.siteName : 'N/A',
+            Officer_Name: clock.userId
+            ? `${clock.userId.firstName} ${clock.userId.lastName || ''}`.trim()
+            : 'N/A',
+            Clock_In: moment(clock.inDate).format("DD/MM/YYYY HH:mm:ss") || '',
+            Clock_Out: moment(clock.outDate).format("DD/MM/YYYY HH:mm:ss") || '',
+            Total_Minutes: clock.minutesBetween || 'N/A',
+            Hours: clock.hoursBetween || 'N/A',
+            Device_Type: clock.deviceType || "N/A",
+        }));
+
+        const workbook = XLSX.utils.book_new();
+        const worksheet = XLSX.utils.json_to_sheet(clockData);
+
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Clock In Out Detail");
+
+        const filePath = path.join(__dirname, "../uploads", `Clock_In_Out_Detail_${Date.now()}.xlsx`);
+
+        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
+
+        res.download(filePath, "Clock_In_Out_Detail.xlsx", (err) => {
+            if (err) {
+                res.status(500).send("Error downloading the file.");
+            } else {
+                fs.unlinkSync(filePath);
+            }
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+        });
+    }
+};
 
