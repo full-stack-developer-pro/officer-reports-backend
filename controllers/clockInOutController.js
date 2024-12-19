@@ -82,7 +82,7 @@ module.exports.startShift = async (req, res) => {
         });
 
         await newClockIn.save();
-        res.status(201).json({ message: "Shift started.", newClockIn });
+        res.status(201).json({ message: "Shift started.", data: newClockIn });
     } catch (error) {
         console.log(error)
         res.status(500).json({ message: "Internal Server Error.", error });
