@@ -25,7 +25,7 @@ function userAgentParser(userAgent) {
 }
 
 module.exports.startShift = async (req, res) => {
-    const { userId, clientSiteId, clockInType, timezoneOffset, latitude, longitude } = req.body;
+    const { userId, clientSiteId, clockInType, latitude, longitude, timezone } = req.body;
     try {
         const userAgentHeader = req.headers['user-agent'];
         const parsedUserAgent = userAgentParser(userAgentHeader);
@@ -37,10 +37,11 @@ module.exports.startShift = async (req, res) => {
             deviceType = fallbackParser.isMobile ? 'mobile' : fallbackParser.isTablet ? 'tablet' : 'desktop';
         }
         const now = new Date();
-        const localTime = fromZonedTime(now, timezoneOffset);
-        const formattedLocalTime = format(localTime, 'yyyy-MM-dd HH:mm:ss', { timeZone: timezoneOffset });
+        const localTime = timezone
+            ? moment.tz(now, timezone)
+            : moment(now);
 
-        const day = format(localTime, 'EEEE', { timeZone: timezoneOffset });
+        const day = localTime.format('dddd'); 
 
         const siteData = await Site.findById(clientSiteId);
         if (!siteData) {
@@ -71,14 +72,14 @@ module.exports.startShift = async (req, res) => {
             userId,
             clientSiteId,
             inDate: now.toISOString(),
-            inDateLocal: formattedLocalTime,
+            inDateLocal: localTime.format(),
             isComplete: false,
             minutesBetween: 0,
             clockInType,
             deviceType: deviceType,
             latitude,
             longitude,
-            day 
+            day
         });
 
         await newClockIn.save();
@@ -325,7 +326,7 @@ module.exports.filterClockInOut = async (req, res) => {
 
         const dataCounts = clockInOutData.length;
 
-        res.status(200).json({clockInOutData, dataCounts});
+        res.status(200).json({ clockInOutData, dataCounts });
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });
@@ -335,21 +336,21 @@ module.exports.filterClockInOut = async (req, res) => {
 module.exports.downloadFile = async (req, res) => {
     try {
         const clockInOutData = await ClockInOut.find()
-        .populate('clientSiteId userId') 
-        .populate({
-            path: 'userId',
-            select: 'firstName lastName clientId', 
-            populate: { path: 'clientId', select: 'companyName' }
-        });
+            .populate('clientSiteId userId')
+            .populate({
+                path: 'userId',
+                select: 'firstName lastName clientId',
+                populate: { path: 'clientId', select: 'companyName' }
+            });
 
         const clockData = clockInOutData.map((clock) => ({
             Client: clock.userId && clock.userId.clientId && clock.userId.clientId.companyName
-            ? clock.userId.clientId.companyName
-            : 'N/A',
+                ? clock.userId.clientId.companyName
+                : 'N/A',
             Site: clock.clientSiteId ? clock.clientSiteId.siteName : 'N/A',
             Officer_Name: clock.userId
-            ? `${clock.userId.firstName} ${clock.userId.lastName || ''}`.trim()
-            : 'N/A',
+                ? `${clock.userId.firstName} ${clock.userId.lastName || ''}`.trim()
+                : 'N/A',
             Clock_In: moment(clock.inDate).format("DD/MM/YYYY HH:mm:ss") || '',
             Clock_Out: moment(clock.outDate).format("DD/MM/YYYY HH:mm:ss") || '',
             Total_Minutes: clock.minutesBetween || 'N/A',

@@ -49,11 +49,11 @@ const clockInOutSchema = new mongoose.Schema({
     },
     clockInType: {
         type: Number,
-        enum: [ 1,2,3 ] // 1 --> start-shift, 2 --> start-lunch, 3 --> start-break
+        enum: [ 1,2,3 ] // 1 --> start-shift, 2 --> end-lunch, 3 --> end-break
     },
     clockOutType: {
         type: Number,
-        enum: [ 1,2,3 ] // 1 --> end-shift, 2 --> end-lunch, 3 --> end-break
+        enum: [ 1,2,3 ] // 1 --> end-shift, 2 --> start-lunch, 3 --> start-break
     }
 },
 {timestamps:true},
