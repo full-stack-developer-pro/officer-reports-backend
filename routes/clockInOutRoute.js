@@ -16,5 +16,6 @@ app.post('/download-file', checkUserAuth, auth.admin, Controller.downloadFile);
 app.post('/add', checkUserAuth, auth.admin, validator.body(clockValidator.clockAddSchema), Controller.clockAdd);
 app.put('/update/:_id', checkUserAuth, auth.admin, Controller.updateClock);
 app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.clockRecordDelete);
+app.post('/download', checkUserAuth, auth.admin, Controller.downloadFileForEditClock);
 
 module.exports = (app);

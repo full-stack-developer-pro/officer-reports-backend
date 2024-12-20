@@ -588,11 +588,12 @@ module.exports.downloadFileForEditClock = async (req, res) => {
             Officer_Name: clock.userId
                 ? `${clock.userId.firstName} ${clock.userId.lastName || ''}`.trim()
                 : 'N/A',
-            Clock_In: moment(clock.inDate).format("DD/MM/YYYY HH:mm:ss") || '',
-            Clock_Out: moment(clock.outDate).format("DD/MM/YYYY HH:mm:ss") || '',
+            Clock_In: moment(clock.inDateLocal).format("DD/MM/YYYY HH:mm:ss") || '',
+            Clock_Out: moment(clock.outDateLocal).format("DD/MM/YYYY HH:mm:ss") || '',
             Total_Minutes: clock.minutesBetween || 'N/A',
             Hours: clock.hoursBetween || 'N/A',
-            Device_Type: clock.deviceType || "N/A",
+            Location_Rating_In: clock.locationRatingIn || "N/A",
+            Location_Rating_Out: clock.locationRatingOut || "N/A",
         }));
 
         const workbook = XLSX.utils.book_new();
@@ -615,6 +616,7 @@ module.exports.downloadFileForEditClock = async (req, res) => {
         res.status(500).json({
             success: false,
             message: "Internal Server Error.",
+            data: null
         });
     }
 };
