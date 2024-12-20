@@ -15,7 +15,7 @@ module.exports.clockInSchema = Joi.object({
         return value;
     }).required(),
     clockInType: Joi.number().required(),
-   // timezoneOffset: Joi.string().required(),
+    timezone: Joi.string().required(),
     latitude: Joi.number().required(), 
     longitude: Joi.number().required()
 });
