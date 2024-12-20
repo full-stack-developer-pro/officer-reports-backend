@@ -47,13 +47,28 @@ const clockInOutSchema = new mongoose.Schema({
     longitude: {
         type: Number,
     },
+    distance: {
+        type: Number,
+    },
+    distanceOutTime: {
+        type: Number,
+        default: null
+    },
+    locationRatingIn: {
+        type: String,
+    },
+    locationRatingOut: {
+        type: String,
+        default: null
+    },
     clockInType: {
         type: Number,
         enum: [ 1,2,3 ] // 1 --> start-shift, 2 --> end-lunch, 3 --> end-break
     },
     clockOutType: {
         type: Number,
-        enum: [ 1,2,3 ] // 1 --> end-shift, 2 --> start-lunch, 3 --> start-break
+        enum: [ 1,2,3 ], // 1 --> end-shift, 2 --> start-lunch, 3 --> start-break
+        default: null
     }
 },
 {timestamps:true},

@@ -28,6 +28,14 @@ module.exports.clockOutSchema = Joi.object({
         }
         return value;
     }).required(),
+    clientSiteId: Joi.string().custom((value, helpers) => {
+        if (!ObjectId.isValid(value)) {
+            return helpers.error('any.invalid');
+        }
+        return value;
+    }).required(),
     clockOutType: Joi.number().required(),
     timezone: Joi.string().required(),
+    latitude: Joi.number().required(), 
+    longitude: Joi.number().required(),
 });

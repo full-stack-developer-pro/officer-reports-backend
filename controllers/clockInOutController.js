@@ -49,6 +49,15 @@ module.exports.startShift = async (req, res) => {
         const end = { latitude: siteLatitude, longitude: siteLongitude };
         const distance = haversine(start, end, { unit: 'meter' });
 
+        let locationRatingIn;
+        if (distance <= 100) {
+            locationRatingIn = "Very Good";
+        } else if (distance <= 200) {
+            locationRatingIn = "Good";
+        } else {
+            locationRatingIn = "Average";
+        }
+
         if (distance > geofenceRadius) {
             return res.status(200).json({
                 success: true,
@@ -69,7 +78,9 @@ module.exports.startShift = async (req, res) => {
             deviceType,
             latitude,
             longitude,
-            day
+            day,
+            distance,
+            locationRatingIn
         });
 
         await newClockIn.save();
@@ -81,7 +92,7 @@ module.exports.startShift = async (req, res) => {
 };
 
 module.exports.endShift = async (req, res) => {
-    const { userId, clockOutType, timezone } = req.body;
+    const { userId, clockOutType, clientSiteId, latitude, longitude, timezone } = req.body;
 
     try {
         const currentShift = await ClockInOut.findOne({
@@ -93,6 +104,41 @@ module.exports.endShift = async (req, res) => {
             return res.status(400).json({ message: "No active shift found", data: null });
         }
 
+        const siteData = await Site.findById(clientSiteId);
+        if (!siteData) {
+            return res.status(404).json({
+                success: false,
+                message: "Site not found.",
+                data: null
+            });
+        }
+
+        const siteLatitude = siteData.geofenceCenter.latitude;
+        const siteLongitude = siteData.geofenceCenter.longitude;
+        const geofenceRadius = siteData.geofenceRadius;
+
+        const start = { latitude: parseFloat(latitude), longitude: parseFloat(longitude) };
+        const end = { latitude: siteLatitude, longitude: siteLongitude };
+        const distance = haversine(start, end, { unit: 'meter' });
+
+        let locationRatingOut;
+        if (distance <= 100) {
+            locationRatingOut = "Very Good";
+        } else if (distance <= 200) {
+            locationRatingOut = "Good";
+        } else {
+            locationRatingOut = "Average";
+        }
+
+        if (distance > geofenceRadius) {
+            return res.status(200).json({
+                success: true,
+                message: "You are not at the site location.",
+                distance,
+                data: null
+            });
+        }
+
         const outDate = new Date();
         currentShift.outDate = outDate.toISOString();
         const localTime = timezone
@@ -102,6 +148,10 @@ module.exports.endShift = async (req, res) => {
         //currentShift.outDateLocal = outDate.toLocaleString();
         currentShift.isComplete = true;
         currentShift.clockOutType = clockOutType;
+        currentShift.latitude = latitude;
+        currentShift.longitude = longitude;
+        currentShift.distanceOutTime = distance;
+        currentShift.locationRatingOut = locationRatingOut;
 
         const inDate = new Date(currentShift.inDate);
         const minutesBetween = Math.floor((outDate - inDate) / 60000);
