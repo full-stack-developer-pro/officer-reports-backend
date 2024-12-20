@@ -28,5 +28,5 @@ module.exports.clockOutSchema = Joi.object({
         return value;
     }).required(),
     clockOutType: Joi.number().required(),
-    timezoneOffset: Joi.string().required(),
+    timezone: Joi.string().required(),
 });

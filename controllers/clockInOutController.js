@@ -1,41 +1,16 @@
 const response = require('../services/response');
 const ClockInOut = require("../models/clockInOutModel");
 const Site = require("../models/sitesModel");
-const uaParser = require('ua-parser-js');
-const userAgent = require('express-useragent');
-const { fromZonedTime, format } = require('date-fns-tz');
 const haversine = require('haversine');
 const mongoose = require("mongoose");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
-const moment = require("moment")
-
-function userAgentParser(userAgent) {
-    const parser = new uaParser(userAgent);
-    const device = parser.getDevice();
-    const browser = parser.getBrowser();
-    const os = parser.getOS();
-
-    return {
-        device,
-        browser,
-        os
-    };
-}
+const moment = require('moment-timezone');
 
 module.exports.startShift = async (req, res) => {
-    const { userId, clientSiteId, clockInType, latitude, longitude, timezone } = req.body;
+    const { userId, clientSiteId, clockInType, latitude, longitude, deviceType, timezone } = req.body;
     try {
-        const userAgentHeader = req.headers['user-agent'];
-        const parsedUserAgent = userAgentParser(userAgentHeader);
-
-        let deviceType = parsedUserAgent.device?.type || 'unknown';
-
-        if (deviceType === 'unknown') {
-            const fallbackParser = userAgent.parse(userAgentHeader);
-            deviceType = fallbackParser.isMobile ? 'mobile' : fallbackParser.isTablet ? 'tablet' : 'desktop';
-        }
         const now = new Date();
         const localTime = timezone
             ? moment.tz(now, timezone)
@@ -43,11 +18,26 @@ module.exports.startShift = async (req, res) => {
 
         const day = localTime.format('dddd'); 
 
+        const existingShift = await ClockInOut.findOne({ 
+            userId, 
+            isComplete: false,
+            clientSiteId: { $ne: clientSiteId } 
+        });
+
+        if (existingShift) {
+            return res.status(400).json({
+                success: false,
+                message: "You already have an ongoing shift at a different site. Complete it before starting a new shift.",
+                data: null
+            });
+        }
+
         const siteData = await Site.findById(clientSiteId);
         if (!siteData) {
             return res.status(404).json({
                 success: false,
-                message: "Site not found."
+                message: "Site not found.",
+                data: null
             });
         }
 
@@ -76,7 +66,7 @@ module.exports.startShift = async (req, res) => {
             isComplete: false,
             minutesBetween: 0,
             clockInType,
-            deviceType: deviceType,
+            deviceType,
             latitude,
             longitude,
             day
@@ -86,12 +76,12 @@ module.exports.startShift = async (req, res) => {
         res.status(201).json({ message: "Shift started.", data: newClockIn });
     } catch (error) {
         console.log(error)
-        res.status(500).json({ message: "Internal Server Error.", error });
+        res.status(500).json({ message: "Internal Server Error.", error , data: null });
     }
 };
 
 module.exports.endShift = async (req, res) => {
-    const { userId, clockOutType, timezoneOffset } = req.body;
+    const { userId, clockOutType, timezone } = req.body;
 
     try {
         const currentShift = await ClockInOut.findOne({
@@ -100,13 +90,15 @@ module.exports.endShift = async (req, res) => {
         });
 
         if (!currentShift) {
-            return res.status(400).json({ message: "No active shift found" });
+            return res.status(400).json({ message: "No active shift found", data: null });
         }
 
         const outDate = new Date();
         currentShift.outDate = outDate.toISOString();
-        const localTime = fromZonedTime(outDate, timezoneOffset);
-        currentShift.outDateLocal = format(localTime, 'yyyy-MM-dd HH:mm:ss', { timeZone: timezoneOffset });
+        const localTime = timezone
+        ? moment.tz(outDate, timezone)
+        : moment(outDate);
+        currentShift.outDateLocal = localTime.format(),
         //currentShift.outDateLocal = outDate.toLocaleString();
         currentShift.isComplete = true;
         currentShift.clockOutType = clockOutType;
@@ -119,10 +111,10 @@ module.exports.endShift = async (req, res) => {
         currentShift.hoursBetween = parseFloat(hoursBetween);
 
         await currentShift.save();
-        res.status(200).json({ message: "Shift ended successfully", currentShift });
+        res.status(200).json({ message: "Shift ended successfully", data: currentShift });
     } catch (error) {
         console.log(error)
-        res.status(500).json({ message: "Internal Server Error.", error });
+        res.status(500).json({ message: "Internal Server Error.", error, data: null});
     }
 };
 
