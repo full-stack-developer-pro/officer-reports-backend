@@ -17,7 +17,8 @@ module.exports.clockInSchema = Joi.object({
     clockInType: Joi.number().required(),
     timezone: Joi.string().required(),
     latitude: Joi.number().required(), 
-    longitude: Joi.number().required()
+    longitude: Joi.number().required(),
+    deviceType: Joi.string().required(),
 });
 
 module.exports.clockOutSchema = Joi.object({
