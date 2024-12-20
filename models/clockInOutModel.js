@@ -52,9 +52,11 @@ const clockInOutSchema = new mongoose.Schema({
     },
     outLatitude: {
         type: Number,
+        default: null
     },
     outLongitude: {
         type: Number,
+        default: null
     },
     distance: {
         type: Number,

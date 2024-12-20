@@ -145,8 +145,8 @@ module.exports.endShift = async (req, res) => {
             ? moment.tz(outDate, timezone)
             : moment(outDate);
         currentShift.outDateLocal = localTime.format(),
-            //currentShift.outDateLocal = outDate.toLocaleString();
-            currentShift.isComplete = true;
+        //currentShift.outDateLocal = outDate.toLocaleString();
+        currentShift.isComplete = true;
         currentShift.clockOutType = clockOutType;
         currentShift.outLatitude = outLatitude;
         currentShift.outLongitude = outLongitude;
@@ -348,17 +348,29 @@ module.exports.filterClockInOut = async (req, res) => {
                 outDate: 1,
                 inDateLocal: 1,
                 outDateLocal: 1,
+                day: 1,
                 deviceType: 1,
                 minutesBetween: 1,
                 hoursBetween: 1,
                 clockInType: 1,
                 clockOutType: 1,
+                comment: 1,
+                latitude: 1,
+                longitude: 1,
+                outLatitude: 1,
+                outLongitude: 1,
+                distance: 1,
+                distanceOutTime: 1,
+                locationRatingIn: 1,
+                locationRatingOut: 1,
                 'siteDetails.siteName': 1,
                 'clientDetails.companyName': 1,
                 'officerDetails.firstName': 1,
                 'officerDetails.lastName': 1,
                 'officerDetails.userName': 1,
                 'officerDetails.employeeNumber': 1,
+                addBy: 1,
+                is_updated: 1,
                 createdAt: 1,
                 updatedAt: 1
             }
@@ -456,7 +468,7 @@ module.exports.clockAdd = async (req, res) => {
             clientSiteId,
             inDateLocal,
             outDateLocal,
-            clockInType, 
+            clockInType,
             clockOutType,
             isComplete: true,
             minutesBetween: 0,
@@ -557,3 +569,52 @@ module.exports.clockRecordDelete = async (req, res) => {
         });
     }
 }
+
+module.exports.downloadFileForEditClock = async (req, res) => {
+    try {
+        const clockInOutData = await ClockInOut.find()
+            .populate('clientSiteId userId')
+            .populate({
+                path: 'userId',
+                select: 'firstName lastName clientId',
+                populate: { path: 'clientId', select: 'companyName' }
+            });
+
+        const clockData = clockInOutData.map((clock) => ({
+            Client: clock.userId && clock.userId.clientId && clock.userId.clientId.companyName
+                ? clock.userId.clientId.companyName
+                : 'N/A',
+            Site: clock.clientSiteId ? clock.clientSiteId.siteName : 'N/A',
+            Officer_Name: clock.userId
+                ? `${clock.userId.firstName} ${clock.userId.lastName || ''}`.trim()
+                : 'N/A',
+            Clock_In: moment(clock.inDate).format("DD/MM/YYYY HH:mm:ss") || '',
+            Clock_Out: moment(clock.outDate).format("DD/MM/YYYY HH:mm:ss") || '',
+            Total_Minutes: clock.minutesBetween || 'N/A',
+            Hours: clock.hoursBetween || 'N/A',
+            Device_Type: clock.deviceType || "N/A",
+        }));
+
+        const workbook = XLSX.utils.book_new();
+        const worksheet = XLSX.utils.json_to_sheet(clockData);
+
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Clock In Out Detail");
+
+        const filePath = path.join(__dirname, "../uploads", `Clock_In_Out_Detail_${Date.now()}.xlsx`);
+
+        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
+
+        res.download(filePath, "Clock_In_Out_Detail.xlsx", (err) => {
+            if (err) {
+                res.status(500).send("Error downloading the file.");
+            } else {
+                fs.unlinkSync(filePath);
+            }
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+        });
+    }
+};
