@@ -13,5 +13,8 @@ app.get('/get/:clientSiteId', checkUserAuth, auth.officer, Controller.getClockIn
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAll);
 app.post('/filter', checkUserAuth, auth.admin, Controller.filterClockInOut);
 app.post('/download-file', checkUserAuth, auth.admin, Controller.downloadFile);
+app.post('/add', checkUserAuth, auth.admin, validator.body(clockValidator.clockAddSchema), Controller.clockAdd);
+app.put('/update/:_id', checkUserAuth, auth.admin, Controller.updateClock);
+app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.clockRecordDelete);
 
 module.exports = (app);

@@ -9,6 +9,9 @@ const clockInOutSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "Site"
     },
+    comment: {
+        type: String,
+    },
     inDate: {
         type: Date,
     },
@@ -47,6 +50,12 @@ const clockInOutSchema = new mongoose.Schema({
     longitude: {
         type: Number,
     },
+    outLatitude: {
+        type: Number,
+    },
+    outLongitude: {
+        type: Number,
+    },
     distance: {
         type: Number,
     },
@@ -69,6 +78,14 @@ const clockInOutSchema = new mongoose.Schema({
         type: Number,
         enum: [ 1,2,3 ], // 1 --> end-shift, 2 --> start-lunch, 3 --> start-break
         default: null
+    },
+    addBy: {
+        type: String,
+        default: "officer"
+    },
+    is_updated: {
+        type: Boolean,
+        default: false
     }
 },
 {timestamps:true},

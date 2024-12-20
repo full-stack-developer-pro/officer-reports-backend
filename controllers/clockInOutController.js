@@ -16,12 +16,12 @@ module.exports.startShift = async (req, res) => {
             ? moment.tz(now, timezone)
             : moment(now);
 
-        const day = localTime.format('dddd'); 
+        const day = localTime.format('dddd');
 
-        const existingShift = await ClockInOut.findOne({ 
-            userId, 
+        const existingShift = await ClockInOut.findOne({
+            userId,
             isComplete: false,
-            clientSiteId: { $ne: clientSiteId } 
+            clientSiteId: { $ne: clientSiteId }
         });
 
         if (existingShift) {
@@ -87,12 +87,12 @@ module.exports.startShift = async (req, res) => {
         res.status(201).json({ message: "Shift started.", data: newClockIn });
     } catch (error) {
         console.log(error)
-        res.status(500).json({ message: "Internal Server Error.", error , data: null });
+        res.status(500).json({ message: "Internal Server Error.", error, data: null });
     }
 };
 
 module.exports.endShift = async (req, res) => {
-    const { userId, clockOutType, clientSiteId, latitude, longitude, timezone } = req.body;
+    const { userId, clockOutType, clientSiteId, outLatitude, outLongitude, timezone } = req.body;
 
     try {
         const currentShift = await ClockInOut.findOne({
@@ -117,7 +117,7 @@ module.exports.endShift = async (req, res) => {
         const siteLongitude = siteData.geofenceCenter.longitude;
         const geofenceRadius = siteData.geofenceRadius;
 
-        const start = { latitude: parseFloat(latitude), longitude: parseFloat(longitude) };
+        const start = { latitude: parseFloat(outLatitude), longitude: parseFloat(outLongitude) };
         const end = { latitude: siteLatitude, longitude: siteLongitude };
         const distance = haversine(start, end, { unit: 'meter' });
 
@@ -142,14 +142,14 @@ module.exports.endShift = async (req, res) => {
         const outDate = new Date();
         currentShift.outDate = outDate.toISOString();
         const localTime = timezone
-        ? moment.tz(outDate, timezone)
-        : moment(outDate);
+            ? moment.tz(outDate, timezone)
+            : moment(outDate);
         currentShift.outDateLocal = localTime.format(),
-        //currentShift.outDateLocal = outDate.toLocaleString();
-        currentShift.isComplete = true;
+            //currentShift.outDateLocal = outDate.toLocaleString();
+            currentShift.isComplete = true;
         currentShift.clockOutType = clockOutType;
-        currentShift.latitude = latitude;
-        currentShift.longitude = longitude;
+        currentShift.outLatitude = outLatitude;
+        currentShift.outLongitude = outLongitude;
         currentShift.distanceOutTime = distance;
         currentShift.locationRatingOut = locationRatingOut;
 
@@ -164,7 +164,7 @@ module.exports.endShift = async (req, res) => {
         res.status(200).json({ message: "Shift ended successfully", data: currentShift });
     } catch (error) {
         console.log(error)
-        res.status(500).json({ message: "Internal Server Error.", error, data: null});
+        res.status(500).json({ message: "Internal Server Error.", error, data: null });
     }
 };
 
@@ -424,3 +424,136 @@ module.exports.downloadFile = async (req, res) => {
     }
 };
 
+module.exports.clockAdd = async (req, res) => {
+    const { userId, clientSiteId, inDateLocal, outDateLocal, clockInType, clockOutType, day, comment } = req.body;
+    try {
+        const siteData = await Site.findById(clientSiteId);
+        if (!siteData) {
+            return res.status(404).json({
+                success: false,
+                message: "Site not found.",
+                data: null
+            });
+        }
+
+        const inDate = new Date(inDateLocal);
+        const outDate = new Date(outDateLocal);
+
+        if (outDate <= inDate) {
+            return res.status(400).json({
+                success: false,
+                message: "Out date and time must be after in date and time.",
+                data: null
+            });
+        }
+
+        const differenceInMilliseconds = outDate - inDate;
+        const minutesBetween = Math.floor(differenceInMilliseconds / (1000 * 60));
+        const hoursBetween = (minutesBetween / 60).toFixed(2);
+
+        const newClockIn = new ClockInOut({
+            userId,
+            clientSiteId,
+            inDateLocal,
+            outDateLocal,
+            clockInType, 
+            clockOutType,
+            isComplete: true,
+            minutesBetween: 0,
+            day,
+            comment,
+            minutesBetween,
+            hoursBetween,
+            addBy: "admin"
+        });
+
+        await newClockIn.save();
+        res.status(201).json({ success: true, message: "Submitted Successfully.", data: newClockIn });
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({ message: "Internal Server Error.", error, data: null });
+    }
+};
+
+module.exports.updateClock = async (req, res) => {
+    const { _id } = req.params;
+    const { inDateLocal, outDateLocal, clockInType, clockOutType, day, comment } = req.body;
+
+    try {
+        const clockInRecord = await ClockInOut.findById(_id);
+        if (!clockInRecord) {
+            return res.status(404).json({
+                success: false,
+                message: "Clock-in record not found.",
+                data: null
+            });
+        }
+
+        const inDate = new Date(inDateLocal || clockInRecord.inDateLocal);
+        const outDate = new Date(outDateLocal || clockInRecord.outDateLocal);
+
+        if (outDate <= inDate) {
+            return res.status(400).json({
+                success: false,
+                message: "Out date and time must be after the in date and time.",
+                data: null
+            });
+        }
+
+        const differenceInMilliseconds = outDate - inDate;
+        const minutesBetween = Math.floor(differenceInMilliseconds / (1000 * 60));
+        const hoursBetween = (minutesBetween / 60).toFixed(2);
+
+        clockInRecord.inDateLocal = inDateLocal || clockInRecord.inDateLocal;
+        clockInRecord.outDateLocal = outDateLocal || clockInRecord.outDateLocal;
+        clockInRecord.clockInType = clockInType || clockInRecord.clockInType;
+        clockInRecord.clockOutType = clockOutType || clockInRecord.clockOutType;
+        clockInRecord.day = day || clockInRecord.day;
+        clockInRecord.minutesBetween = minutesBetween;
+        clockInRecord.hoursBetween = hoursBetween;
+        clockInRecord.comment = comment || clockInRecord.comment;
+        clockInRecord.is_updated = true;
+
+        await clockInRecord.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Clock record updated successfully.",
+            data: clockInRecord
+        });
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null
+        });
+    }
+};
+
+module.exports.clockRecordDelete = async (req, res) => {
+    try {
+        const { _id } = req.params;
+        const deletedData = await ClockInOut.findByIdAndDelete(_id);
+
+        if (!deletedData || deletedData.length === 0) {
+            res.status(404).json({
+                success: false,
+                message: "Data Not Found.",
+                data: null
+            });
+        } else {
+            res.status(200).json({
+                success: false,
+                message: "Clock Record Deleted Successfully.",
+                data: deletedData
+            });
+        }
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null
+        });
+    }
+}
