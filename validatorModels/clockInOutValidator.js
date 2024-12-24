@@ -60,3 +60,24 @@ module.exports.clockAddSchema = Joi.object({
     clockInType:  Joi.number().optional(), 
     clockOutType:  Joi.number().optional(),
 });
+
+module.exports.officersAttendanceFilter = Joi.object({
+    startDate: Joi.date()
+        .required()
+        .messages({
+            "any.required": "Start date is required.",
+            "date.base": "Start date must be a valid date.",
+        }),
+    endDate: Joi.date()
+        .required()
+        .messages({
+            "any.required": "End date is required.",
+            "date.base": "End date must be a valid date.",
+        }),
+    userIds: Joi.array()
+        .items(Joi.string().regex(/^[0-9a-fA-F]{24}$/).message("Each userId must be a valid ObjectId."))
+        .optional()
+        .messages({
+            "array.base": "UserIds must be an array.",
+        }),
+});

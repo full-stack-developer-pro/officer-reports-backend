@@ -17,5 +17,8 @@ app.post('/add', checkUserAuth, auth.admin, validator.body(clockValidator.clockA
 app.put('/update/:_id', checkUserAuth, auth.admin, Controller.updateClock);
 app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.clockRecordDelete);
 app.post('/download', checkUserAuth, auth.admin, Controller.downloadFileForEditClock);
+app.post('/officers-filter', checkUserAuth, auth.admin, validator.body(clockValidator.officersAttendanceFilter), Controller.officersAttendenceFilter);
+app.get('/get-data/:userId', checkUserAuth, auth.admin, Controller.getUserAttendance);
+app.post('/filtered-download', checkUserAuth, auth.admin, Controller.downloadFilteredOfficers);
 
 module.exports = (app);

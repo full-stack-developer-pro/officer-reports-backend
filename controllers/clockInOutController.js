@@ -145,8 +145,8 @@ module.exports.endShift = async (req, res) => {
             ? moment.tz(outDate, timezone)
             : moment(outDate);
         currentShift.outDateLocal = localTime.format(),
-        //currentShift.outDateLocal = outDate.toLocaleString();
-        currentShift.isComplete = true;
+            //currentShift.outDateLocal = outDate.toLocaleString();
+            currentShift.isComplete = true;
         currentShift.clockOutType = clockOutType;
         currentShift.outLatitude = outLatitude;
         currentShift.outLongitude = outLongitude;
@@ -617,6 +617,251 @@ module.exports.downloadFileForEditClock = async (req, res) => {
             success: false,
             message: "Internal Server Error.",
             data: null
+        });
+    }
+};
+
+module.exports.officersAttendenceFilter = async (req, res) => {
+    try {
+        const { startDate, endDate, userIds } = req.body;
+
+        const matchFilter = {
+            inDate: {
+                $gte: new Date(startDate),
+                $lte: new Date(endDate),
+            },
+        };
+
+        if (userIds && userIds.length > 0) {
+            matchFilter.userId = { $in: userIds.map(id => new mongoose.Types.ObjectId(id)) };
+        };
+
+        const pipeline = [
+            {
+                $match: matchFilter,
+            },
+            {
+                $lookup: {
+                    from: "officers",
+                    localField: "userId",
+                    foreignField: "_id",
+                    as: "officerDetails",
+                },
+            },
+            {
+                $unwind: "$officerDetails",
+            },
+            {
+                $group: {
+                    _id: "$userId",
+                    userName: { $first: "$officerDetails.userName" },
+                    firstName: { $first: "$officerDetails.firstName" },
+                    lastName: { $first: "$officerDetails.lastName" },
+                    employeeNumber: { $first: "$officerDetails.employeeNumber" },
+                    totalHours: { $sum: "$hoursBetween" },
+                    overTime: { $sum: "N/A" },
+                    overTime2: { $sum: "N/A" },
+                },
+            },
+            {
+                $project: {
+                    _id: 0,
+                    userId: "$_id",
+                    userName: 1,
+                    firstName: 1,
+                    lastName: 1,
+                    employeeNumber: 1,
+                    totalHours: 1,
+                    overTime: 1,
+                    overTime2: 1,
+                },
+            },
+        ];
+
+        const result = await ClockInOut.aggregate(pipeline);
+        return res.status(200).json({ success: true, msg: "data retrived successfully.", data: result });
+    } catch (error) {
+        return res.status(500).json({ success: false, msg: "Internal server error." });
+    }
+};
+
+module.exports.getUserAttendance = async (req, res) => {
+    try {
+        const { userId } = req.params;
+
+        const pipeline = [
+            {
+                $match: {
+                    userId: new mongoose.Types.ObjectId(userId),
+                },
+            },
+            {
+                $lookup: {
+                    from: "officers",
+                    localField: "userId",
+                    foreignField: "_id",
+                    as: "userDetails",
+                },
+            },
+            {
+                $unwind: "$userDetails",
+            },
+            {
+                $group: {
+                    _id: "$userId",
+                    userName: { $first: "$userDetails.userName" },
+                    firstName: { $first: "$userDetails.firstName" },
+                    lastName: { $first: "$userDetails.lastName" },
+                    employeeNumber: { $first: "$userDetails.employeeNumber" },
+                    overtimePaidWeekly: { $first:"$userDetails.overtimePaidWeekly"},
+                    overtimePaidDaily: { $first:"$userDetails.overtimePaidDaily"},
+                    overtime2PaidDaily: { $first:"$userDetails.overtime2PaidDaily"},
+                    apply7ConsecDayRule: { $first:"$userDetails.apply7ConsecDayRule"},
+                    payRate: { $first:"$userDetails.payRate"},
+                    payRateOvertime: { $first:"$userDetails.payRateOvertime"},
+                    payRateOvertime2: { $first:"$userDetails.payRateOvertime2"},
+                    totalHours: { $sum: "$hoursBetween" },
+                    attendanceData: {
+                        $push: {
+                            inDateLocal: "$inDateLocal",
+                            day: "$day",
+                            hoursBetween: "$hoursBetween",
+                            overTime: { $sum: "N/A" },
+                            overTime2: { $sum: "N/A" },
+                        },
+                    },
+                },
+            },
+            {
+                $project: {
+                    _id: 0,
+                    userId: "$_id",
+                    userName: 1,
+                    firstName: 1,
+                    lastName: 1,
+                    employeeNumber: 1,
+                    overtimePaidWeekly: 1,
+                    overtimePaidDaily: 1,
+                    overtime2PaidDaily: 1,
+                    apply7ConsecDayRule: 1,
+                    payRate: 1,
+                    payRateOvertime: 1,
+                    payRateOvertime2: 1,
+                    totalHours: 1,
+                    attendanceData: 1,
+                },
+            },
+            {
+                $sort: { day: 1 }, 
+            },
+        ];
+
+        const result = await ClockInOut.aggregate(pipeline);
+
+        if (!result.length) {
+            return res.status(200).json({ success: false, msg: "data found for this user." });
+        }
+
+        return res.status(200).json({
+            success: true,
+            msg: "data retrieved successfully.",
+            data: result,
+        });
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({ success: false, msg: "Internal server error." });
+    }
+};
+
+module.exports.downloadFilteredOfficers = async (req, res) => {
+    try {
+        const { startDate, endDate, userIds } = req.body;
+
+        const matchFilter = {
+            inDate: {
+                $gte: new Date(startDate),
+                $lte: new Date(endDate),
+            },
+        };
+
+        if (userIds && userIds.length > 0) {
+            matchFilter.userId = { $in: userIds.map(id => new mongoose.Types.ObjectId(id)) };
+        }
+
+        const pipeline = [
+            { $match: matchFilter },
+            {
+                $lookup: {
+                    from: "officers",
+                    localField: "userId",
+                    foreignField: "_id",
+                    as: "officerDetails",
+                },
+            },
+            { $unwind: "$officerDetails" },
+            {
+                $group: {
+                    _id: "$userId",
+                    userName: { $first: "$officerDetails.userName" },
+                    firstName: { $first: "$officerDetails.firstName" },
+                    lastName: { $first: "$officerDetails.lastName" },
+                    employeeNumber: { $first: "$officerDetails.employeeNumber" },
+                    totalHours: { $sum: "$hoursBetween" },
+                    overTime: { $sum: 0 }, 
+                    overTime2: { $sum: 0 }, 
+                },
+            },
+            {
+                $project: {
+                    _id: 0,
+                    userName: 1,
+                    firstName: 1,
+                    lastName: 1,
+                    employeeNumber: 1,
+                    totalHours: 1,
+                    overTime: 1,
+                    overTime2: 1,
+                },
+            },
+        ];
+
+        const result = await ClockInOut.aggregate(pipeline);
+
+        const attendanceData = result.map(item => ({
+            "User Name": item.userName || "N/A",
+            "First Name": item.firstName || "N/A",
+            "Last Name": item.lastName || "N/A",
+            "Employee Number": item.employeeNumber || "N/A",
+            "Regular": item.totalHours.toFixed(2),
+            "Overtime": item.overTime.toFixed(2),
+            "Overtime2": item.overTime2.toFixed(2),
+            "Total": (
+                item.totalHours + item.overTime + item.overTime2
+            ).toFixed(2),
+        }));
+
+        console.log(attendanceData)
+
+        const workbook = XLSX.utils.book_new();
+        const worksheet = XLSX.utils.json_to_sheet(attendanceData);
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Officer Attendance");
+
+        const filePath = path.join(__dirname, "../uploads", `Officer_Attendance_${Date.now()}.xlsx`);
+        XLSX.writeFile(workbook, filePath, { bookType: "xlsx", type: "buffer" });
+
+        res.download(filePath, "Officer_Attendance.xlsx", err => {
+            if (err) {
+                res.status(500).send("Error downloading the file.");
+            } else {
+                fs.unlinkSync(filePath);
+            }
+        });
+    } catch (error) {
+        console.error("Error:", error);
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
         });
     }
 };
