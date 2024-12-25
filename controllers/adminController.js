@@ -14,11 +14,16 @@ const PassOnLog = require("../models/passOnLogWriteModel");
 const Truck_Log_Report = require("../models/truckCheckInModel");
 const Temperature_Report = require("../models/temperatureLogModel");
 const Visitor_Report = require("../models/visitorModel");
+const Tour_Stop = require("../models/officerTourStopModel");
+const Clock_In_Out = require("../models/clockInOutModel");
+const XLSX = require("xlsx");
+const path = require("path");
+const fs = require("fs");
 
 module.exports.login = async (req, res) => {
   try {
     const { userName, password } = req.body;
-    const userData = await Admin.findOne({ userName , role: "admin" });
+    const userData = await Admin.findOne({ userName, role: "admin" });
 
     if (userData) {
       const passwordMatch = await bcryptService.comparePasswords(password, userData.password);
@@ -158,121 +163,6 @@ module.exports.resetPassword = async (req, res) => {
   }
 };
 
-
-// module.exports.filterSiteActivityReports = async (req, res) => {
-//   try {
-//     const { clientId, clientSiteId, officerId, fromDate, toDate } = req.body;
-
-//     const matchFilters = {
-//       ...(officerId && { officerId: new mongoose.Types.ObjectId(officerId) }),
-//       ...(fromDate &&
-//         toDate && {
-//         date: {
-//           $gte: new Date(fromDate),
-//           $lte: new Date(toDate),
-//         },
-//       }),
-//     };
-
-//     const reportModels = [
-//       Field_Inspection_Report,
-//       Daily_Activity_Report,
-//       Incedent_Report,
-//       Maintenance_Report,
-//       Parking_Violation_Report,
-//       PassOnLog,
-//       Truck_Log_Report,
-//       Temperature_Report,
-//       Visitor_Report,
-//     ];
-
-//     const promises = reportModels.map((model) =>
-//       model.aggregate([
-//         {
-//           $lookup: {
-//             from: "sites",
-//             localField: "clientSiteId",
-//             foreignField: "_id",
-//             as: "siteDetails",
-//           },
-//         },
-//         { $unwind: "$siteDetails" },
-//         {
-//           $lookup: {
-//             from: "clients",
-//             localField: "siteDetails.clientId",
-//             foreignField: "_id",
-//             as: "clientDetails",
-//           },
-//         },
-//         { $unwind: { path: "$clientDetails", preserveNullAndEmptyArrays: true } },
-//         {
-//           $lookup: {
-//             from: "officers",
-//             localField: "userId",
-//             foreignField: "_id",
-//             as: "officerDetails",
-//           },
-//         },
-//         { $unwind: { path: "$officerDetails", preserveNullAndEmptyArrays: true } },
-//         {
-//           $match: {
-//             ...matchFilters,
-//             ...(clientId && {
-//               "siteDetails.clientId": new mongoose.Types.ObjectId(clientId),
-//             }),
-//             ...(clientSiteId && {
-//               clientSiteId: new mongoose.Types.ObjectId(clientSiteId),
-//             }),
-//           },
-//         },
-//         {
-//           $group: {
-//             _id: {
-//               client: "$siteDetails.clientId",
-//               site: "$clientSiteId",
-//               officer: "$userId",
-//               activity: "$activityType",
-//             },
-//             count: { $sum: 1 },
-//             client: { $first: "$clientDetails.companyName" },
-//             siteName: { $first: "$siteDetails.siteName" },
-//             officerName: {
-//               $first: {
-//                 $concat: ["$officerDetails.firstName", " ", "$officerDetails.lastName"],
-//               },
-//             },
-//             activityName: { $first: "$activityType" },
-//           },
-//         },
-//         {
-//           $project: {
-//             _id: 0,
-//             client: { $ifNull: ["$client", "Unknown"] },
-//             site: "$siteName",
-//             officer: { $ifNull: ["$officerName", "Unknown"] },
-//             activity: { $ifNull: ["$activityName", "Unknown"] },
-//             count: 1,
-//           },
-//         },
-//       ])
-//     );
-
-//     const results = await Promise.all(promises);
-
-//     res.json({
-//       success: true,
-//       data: results.flat(),
-//     });
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({
-//       success: false,
-//       message: "Internal server error",
-//     });
-//   }
-// };
-
 module.exports.filterSiteActivityReports = async (req, res) => {
   try {
     const { clientId, clientSiteId, officerId, fromDate, toDate } = req.body;
@@ -281,26 +171,30 @@ module.exports.filterSiteActivityReports = async (req, res) => {
       ...(officerId && { officerId: new mongoose.Types.ObjectId(officerId) }),
       ...(fromDate &&
         toDate && {
-        date: {
-          $gte: new Date(fromDate),
-          $lte: new Date(toDate),
+        createdAt: {
+          $gte: new Date(new Date(fromDate).setHours(23, 59, 59, 999)),
+          $lte: new Date(new Date(toDate).setHours(23, 59, 59, 999)),
         },
       }),
+      ...(clientId && { "siteDetails.clientId": new mongoose.Types.ObjectId(clientId) }),
+      ...(clientSiteId && { clientSiteId: new mongoose.Types.ObjectId(clientSiteId) }),
     };
 
     const reportModels = [
-      Field_Inspection_Report,
-      Daily_Activity_Report,
-      Incedent_Report,
-      Maintenance_Report,
-      Parking_Violation_Report,
-      PassOnLog,
-      Truck_Log_Report,
-      Temperature_Report,
-      Visitor_Report,
+      { model: Field_Inspection_Report, activity: "Field_Inspection_Report" },
+      { model: Daily_Activity_Report, activity: "Daily_Activity_Report" },
+      { model: Incedent_Report, activity: "Incedent_Report" },
+      { model: Maintenance_Report, activity: "Maintenance_Report" },
+      { model: Parking_Violation_Report, activity: "Parking_Violation_Report" },
+      { model: PassOnLog, activity: "PassOnLog" },
+      { model: Truck_Log_Report, activity: "Truck_Log_Report" },
+      { model: Temperature_Report, activity: "Temperature_Report" },
+      { model: Visitor_Report, activity: "Visitor_Report" },
+      { model: Tour_Stop, activity: "Tour_Stop" },
+      { model: Clock_In_Out, activity: "Clock_In_Out" },
     ];
 
-    const promises = reportModels.map((model) =>
+    const promises = reportModels.map(({ model, activity }) =>
       model.aggregate([
         {
           $lookup: {
@@ -310,7 +204,7 @@ module.exports.filterSiteActivityReports = async (req, res) => {
             as: "siteDetails",
           },
         },
-        { $unwind: "$siteDetails" },
+        { $unwind: { path: "$siteDetails", preserveNullAndEmptyArrays: true } },
         {
           $lookup: {
             from: "clients",
@@ -321,54 +215,24 @@ module.exports.filterSiteActivityReports = async (req, res) => {
         },
         { $unwind: { path: "$clientDetails", preserveNullAndEmptyArrays: true } },
         {
-          $lookup: {
-            from: "officers",
-            localField: "userId",
-            foreignField: "_id",
-            as: "officerDetails",
-          },
-        },
-        { $unwind: { path: "$officerDetails", preserveNullAndEmptyArrays: true } },
-        {
-          $match: {
-            ...matchFilters,
-            ...(clientId && {
-              "siteDetails.clientId": new mongoose.Types.ObjectId(clientId),
-            }),
-            ...(clientSiteId && {
-              clientSiteId: new mongoose.Types.ObjectId(clientSiteId),
-            }),
-          },
+          $match: matchFilters,
         },
         {
           $group: {
             _id: {
-              client: "$siteDetails.clientId",
-              site: "$clientSiteId",
-              officer: "$userId",
+              client: "$clientDetails.companyName",
+              site: "$siteDetails.siteName",
             },
-            activities: {
-              $push: {
-                activity: "$activityType",
-                count: { $sum: 1 },
-              },
-            },
-            client: { $first: "$clientDetails.companyName" },
-            siteName: { $first: "$siteDetails.siteName" },
-            officerName: {
-              $first: {
-                $concat: ["$officerDetails.firstName", " ", "$officerDetails.lastName"],
-              },
-            },
+            count: { $sum: 1 },
           },
         },
         {
           $project: {
             _id: 0,
-            client: { $ifNull: ["$client", "N/A"] },
-            site: "$siteName",
-            officer: { $ifNull: ["$officerName", "N/A"] },
-            activities: 1,
+            client: "$_id.client",
+            site: "$_id.site",
+            activity: activity,
+            count: 1,
           },
         },
       ])
@@ -376,19 +240,53 @@ module.exports.filterSiteActivityReports = async (req, res) => {
 
     const results = await Promise.all(promises);
 
-    res.json({
+    const groupedResults = results.flat().reduce((acc, report) => {
+      const key = `${report.client}-${report.site}`;
+      if (!acc[key]) {
+        acc[key] = {
+          client: report.client,
+          site: report.site,
+          activities: [],
+        };
+      }
+      acc[key].activities.push({
+        activity: report.activity,
+        count: report.count || 0,
+      });
+      return acc;
+    }, {});
+
+    const allActivities = reportModels.map(({ activity }) => activity);
+    const formattedResults = Object.values(groupedResults).map((group) => {
+      const activityCounts = allActivities.map((activity) => {
+        const existing = group.activities.find((a) => a.activity === activity);
+        return {
+          activity,
+          count: existing ? existing.count : 0,
+        };
+      });
+      const totalCount = activityCounts.reduce((sum, { count }) => sum + count, 0);
+
+      return {
+        client: group.client,
+        site: group.site,
+        activities: activityCounts,
+        totalCount
+      };
+    });
+
+    res.status(200).json({
       success: true,
-      data: results.flat(),
+      data: formattedResults,
     });
   } catch (error) {
-    console.error(error);
     res.status(500).json({
       success: false,
       message: "Internal server error",
+      data: null
     });
   }
 };
-
 
 module.exports.adminCompanyInfoAdd = async (req, res) => {
   try {
@@ -439,38 +337,130 @@ module.exports.adminCompanyInfoAdd = async (req, res) => {
 
 module.exports.removeCompanyLogo = async (req, res) => {
   try {
-      const { adminId, logoId } = req.params;
+    const { adminId, logoId } = req.params;
 
-      const existingData = await Admin.findById(adminId);
-      if (!existingData) {
-          return res.status(404).json({
-              success: false,
-              message: "User not found",
-              data: null
-          });
-      }
-
-      if (existingData.companyLogo && existingData.companyLogo._id.toString() === logoId) {
-          existingData.companyLogo = null;
-          await existingData.save();
-
-          return res.status(200).json({
-              success: true,
-              message: 'logo removed successfully.',
-              data: existingData
-          });
-      } else {
-          return res.status(400).json({
-              success: false,
-              message: 'No matching company logo to remove',
-              data: null
-          });
-      }
-  } catch (error) {
-      res.status(500).json({
-          success: false,
-          message: 'Internal Server Error',
-          data: null
+    const existingData = await Admin.findById(adminId);
+    if (!existingData) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+        data: null
       });
+    }
+
+    if (existingData.companyLogo && existingData.companyLogo._id.toString() === logoId) {
+      existingData.companyLogo = null;
+      await existingData.save();
+
+      return res.status(200).json({
+        success: true,
+        message: 'logo removed successfully.',
+        data: existingData
+      });
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: 'No matching company logo to remove',
+        data: null
+      });
+    }
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Internal Server Error',
+      data: null
+    });
+  }
+};
+
+module.exports.downloadSiteActivityReport = async (req, res) => {
+  try {
+    const reportModels = [
+      { model: Field_Inspection_Report, activity: "Field_Inspection_Report" },
+      { model: Daily_Activity_Report, activity: "Daily_Activity_Report" },
+      { model: Incedent_Report, activity: "Incident_Report" },
+      { model: Maintenance_Report, activity: "Maintenance_Request" },
+      { model: Parking_Violation_Report, activity: "Parking_Violation" },
+      { model: PassOnLog, activity: "Pass_On_Log" },
+      { model: Truck_Log_Report, activity: "Truck_Log" },
+      { model: Temperature_Report, activity: "Temperature_Log" },
+      { model: Visitor_Report, activity: "Visitor_Log" },
+      { model: Tour_Stop, activity: "Tour_Stop_Scan" },
+      { model: Clock_In_Out, activity: "Clock_In/Clock_Out" },
+    ];
+
+    const promises = reportModels.map(({ model, activity }) =>
+      model.aggregate([
+        {
+          $lookup: {
+            from: "sites",
+            localField: "clientSiteId",
+            foreignField: "_id",
+            as: "siteDetails",
+          },
+        },
+        { $unwind: { path: "$siteDetails", preserveNullAndEmptyArrays: true } },
+        {
+          $lookup: {
+            from: "clients",
+            localField: "siteDetails.clientId",
+            foreignField: "_id",
+            as: "clientDetails",
+          },
+        },
+        { $unwind: { path: "$clientDetails", preserveNullAndEmptyArrays: true } },
+        {
+          $group: {
+            _id: {
+              client: "$clientDetails.companyName",
+              site: "$siteDetails.siteName",
+            },
+            count: { $sum: 1 },
+          },
+        },
+        {
+          $project: {
+            _id: 0,
+            client: "$_id.client",
+            site: "$_id.site",
+            activity: activity,
+            count: 1,
+          },
+        },
+      ])
+    );
+
+    const results = await Promise.all(promises);
+    const flatResults = results.flat();
+
+    const excelData = flatResults.map((result, index) => ({
+      ID: index + 1,
+      Client: result.client || "N/A",
+      Site: result.site || "N/A",
+      Activity: result.activity || "N/A",
+      Count: result.count || 0,
+    }));
+
+    const workbook = XLSX.utils.book_new();
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
+
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Site Activity Report");
+
+    const filePath = path.join(__dirname, "../uploads", `Site_Activity_Report_${Date.now()}.xlsx`);
+
+    XLSX.writeFile(workbook, filePath, { bookType: "xlsx", type: "buffer" });
+
+    res.download(filePath, "Site_Activity_Report.xlsx", (err) => {
+      if (err) {
+        res.status(500).send("Error downloading the file.");
+      } else {
+        fs.unlinkSync(filePath);
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
   }
 };

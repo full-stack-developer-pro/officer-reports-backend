@@ -277,8 +277,8 @@ module.exports.filterClockInOut = async (req, res) => {
 
         if (fromDate && toDate) {
             matchStage.createdAt = {
-                $gte: new Date(fromDate),
-                $lte: new Date(toDate)
+                $gte: new Date(new Date(fromDate).setHours(23, 59, 59, 999)),
+                $lte: new Date(new Date(toDate).setHours(23, 59, 59, 999)),
             };
         } else if (fromDate) {
             matchStage.createdAt = { $gte: new Date(fromDate) };
@@ -501,7 +501,7 @@ module.exports.updateClock = async (req, res) => {
             });
         }
 
-        const inDate = new Date(inDateLocal || clockInRecord.inDateLocal);
+        const inDate = new Date(inDateLocal || clockInRecord.inDateLocal); 
         const outDate = new Date(outDateLocal || clockInRecord.outDateLocal);
 
         if (outDate <= inDate) {
@@ -627,8 +627,8 @@ module.exports.officersAttendenceFilter = async (req, res) => {
 
         const matchFilter = {
             inDate: {
-                $gte: new Date(startDate),
-                $lte: new Date(endDate),
+                $gte: new Date(new Date(startDate).setHours(23, 59, 59, 999)),
+                $lte: new Date(new Date(endDate).setHours(23, 59, 59, 999)),
             },
         };
 
@@ -779,8 +779,8 @@ module.exports.downloadFilteredOfficers = async (req, res) => {
 
         const matchFilter = {
             inDate: {
-                $gte: new Date(startDate),
-                $lte: new Date(endDate),
+                $gte: new Date(new Date(startDate).setHours(23, 59, 59, 999)),
+                $lte: new Date(new Date(endDate).setHours(23, 59, 59, 999)),
             },
         };
 

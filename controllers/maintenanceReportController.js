@@ -301,8 +301,8 @@ module.exports.filterMaintenanceReports = async (req, res) => {
 
         if (fromDate && toDate) {
             matchStage.createdAt = {
-                $gte: new Date(fromDate),
-                $lte: new Date(toDate)
+                $gte: new Date(new Date(fromDate).setHours(23, 59, 59, 999)),
+                $lte: new Date(new Date(toDate).setHours(23, 59, 59, 999)),
             };
         } else if (fromDate) {
             matchStage.createdAt = { $gte: new Date(fromDate) };

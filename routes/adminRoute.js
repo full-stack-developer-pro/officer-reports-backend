@@ -23,10 +23,11 @@ app.get('/get/:_id', checkUserAuth, auth.admin, Controller.adminGetById);
 app.post('/forgot-password', Controller.forgotPassword); 
 app.put('/reset-password', Controller.resetPassword); 
 app.post('/forgot-username', Controller.forgotUserName); 
-app.post('/filter/siteActivity', Controller.filterSiteActivityReports); 
+app.post('/site-activity', checkUserAuth, auth.admin, Controller.filterSiteActivityReports); 
+app.post('/download-activity-reports', checkUserAuth, auth.admin, Controller.downloadSiteActivityReport); 
 app.put('/update/company-info/:_id', 
     checkUserAuth, auth.admin, 
-    upload.single("companyLogo"), 
+    upload.single("companyLogo"),   
     Controller.adminCompanyInfoAdd);
   
 app.delete('/logo-remove/:adminId/:logoId', checkUserAuth, auth.admin, Controller.removeCompanyLogo);     
