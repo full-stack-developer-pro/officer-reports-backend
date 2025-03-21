@@ -260,6 +260,73 @@ module.exports.getAll = async (req, res) => {
     }
 };
 
+module.exports.getAllForUser = async (req, res) => {
+    try {
+        const userId = req.info._id;
+        const { siteId } = req.params;
+        const count = await ClockInOut.countDocuments({ userId, clientSiteId: siteId });
+        const getData = await ClockInOut.find({ userId, clientSiteId: siteId })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName",
+            })
+            .populate({
+                path: "userId",
+                select: "firstName lastName userName employeeNumber clientId",
+                populate: { path: "clientId", select: "companyName" },
+            });
+
+        const validData = getData.filter(record => record.userId);
+
+        if (!validData || validData.length === 0) {
+            return res.status(200).json({
+                success: true,
+                msg: "No Clock In Out Data Found",
+                data: null
+            });
+        }
+
+        const groupedData = validData.reduce((acc, record) => {
+            const userId = record.userId._id;
+            if (!acc[userId]) {
+                acc[userId] = {
+                    userId: record.userId,
+                    records: [],
+                    totalMinutes: 0
+                };
+            }
+            acc[userId].records.push(record);
+            acc[userId].totalMinutes += record.minutesBetween || 0;
+            return acc;
+        }, {});
+
+        const result = Object.values(groupedData).map(userData => {
+            const totalHours = Math.floor(userData.totalMinutes / 60);
+            const remainingMinutes = userData.totalMinutes % 60;
+            return {
+                userId: userData.userId,
+                records: userData.records,
+                totalMinutes: userData.totalMinutes,
+                totalHours,
+                remainingMinutes
+            };
+        });
+
+        return res.status(200).json({
+            success: true,
+            msg: "Data retrieved successfully",
+            data: result,
+            count: count
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            msg: "Internal Server Error",
+            data: null
+        });
+    }
+};
+
 module.exports.filterClockInOut = async (req, res) => {
     try {
         const { clientId, clientSiteId, userId, fromDate, toDate } = req.body;
@@ -501,7 +568,7 @@ module.exports.updateClock = async (req, res) => {
             });
         }
 
-        const inDate = new Date(inDateLocal || clockInRecord.inDateLocal); 
+        const inDate = new Date(inDateLocal || clockInRecord.inDateLocal);
         const outDate = new Date(outDateLocal || clockInRecord.outDateLocal);
 
         if (outDate <= inDate) {
@@ -713,13 +780,13 @@ module.exports.getUserAttendance = async (req, res) => {
                     firstName: { $first: "$userDetails.firstName" },
                     lastName: { $first: "$userDetails.lastName" },
                     employeeNumber: { $first: "$userDetails.employeeNumber" },
-                    overtimePaidWeekly: { $first:"$userDetails.overtimePaidWeekly"},
-                    overtimePaidDaily: { $first:"$userDetails.overtimePaidDaily"},
-                    overtime2PaidDaily: { $first:"$userDetails.overtime2PaidDaily"},
-                    apply7ConsecDayRule: { $first:"$userDetails.apply7ConsecDayRule"},
-                    payRate: { $first:"$userDetails.payRate"},
-                    payRateOvertime: { $first:"$userDetails.payRateOvertime"},
-                    payRateOvertime2: { $first:"$userDetails.payRateOvertime2"},
+                    overtimePaidWeekly: { $first: "$userDetails.overtimePaidWeekly" },
+                    overtimePaidDaily: { $first: "$userDetails.overtimePaidDaily" },
+                    overtime2PaidDaily: { $first: "$userDetails.overtime2PaidDaily" },
+                    apply7ConsecDayRule: { $first: "$userDetails.apply7ConsecDayRule" },
+                    payRate: { $first: "$userDetails.payRate" },
+                    payRateOvertime: { $first: "$userDetails.payRateOvertime" },
+                    payRateOvertime2: { $first: "$userDetails.payRateOvertime2" },
                     totalHours: { $sum: "$hoursBetween" },
                     attendanceData: {
                         $push: {
@@ -752,7 +819,7 @@ module.exports.getUserAttendance = async (req, res) => {
                 },
             },
             {
-                $sort: { day: 1 }, 
+                $sort: { day: 1 },
             },
         ];
 
@@ -807,8 +874,8 @@ module.exports.downloadFilteredOfficers = async (req, res) => {
                     lastName: { $first: "$officerDetails.lastName" },
                     employeeNumber: { $first: "$officerDetails.employeeNumber" },
                     totalHours: { $sum: "$hoursBetween" },
-                    overTime: { $sum: 0 }, 
-                    overTime2: { $sum: 0 }, 
+                    overTime: { $sum: 0 },
+                    overTime2: { $sum: 0 },
                 },
             },
             {

@@ -11,6 +11,7 @@ app.post('/shift-start', checkUserAuth, auth.officer,  validator.body(clockValid
 app.post('/shift-end', checkUserAuth, auth.officer,  validator.body(clockValidator.clockOutSchema), Controller.endShift);  
 app.get('/get/:clientSiteId', checkUserAuth, auth.officer, Controller.getClockInOut);
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAll);
+app.get('/get-user-attendance/:siteId', checkUserAuth, auth.officer, Controller.getAllForUser);
 app.post('/filter', checkUserAuth, auth.admin, Controller.filterClockInOut);
 app.post('/download-file', checkUserAuth, auth.admin, Controller.downloadFile);
 app.post('/add', checkUserAuth, auth.admin, validator.body(clockValidator.clockAddSchema), Controller.clockAdd);
