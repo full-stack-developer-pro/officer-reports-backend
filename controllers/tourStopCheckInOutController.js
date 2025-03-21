@@ -1,6 +1,7 @@
  const TourStopScan = require("../models/tourStopCheckInOutModel");
  const TourStop = require("../models/officerTourStopModel");
  const Site = require("../models/sitesModel");
+ const mongoose = require("mongoose");
 
  function haversineDistance(lat1, lon1, lat2, lon2) {
     const toRad = angle => (angle * Math.PI) / 180;
@@ -81,5 +82,222 @@ module.exports.checkInScan = async (req, res) => {
     } catch (error) {
         console.error(error);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    }
+};
+
+module.exports.getAllTourCheckIn = async (req, res) => {
+    try {
+        const getData = await TourStopScan.find()
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "tourStopId",
+            select: "tourStopName typeName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
+
+        if (!getData || getData.length === 0) {
+            return res.status(200).json({
+                success: true,
+                message: "Data Not Found.",
+                data: null,
+            });
+        } else {
+            return res.status(200).json({
+                success: true,
+                message: "Data retrieved successfully.",
+                data: getData,
+            });
+        }
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};
+
+module.exports.getTourCheckIn = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const getData = await TourStopScan.findById(id)
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "tourStopId",
+            select: "tourStopName typeName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
+
+        if (!getData || getData.length === 0) {
+            return res.status(200).json({
+                success: true,
+                message: "Data Not Found.",
+                data: null,
+            });
+        } else {
+            return res.status(200).json({
+                success: true,
+                message: "Data retrieved successfully.",
+                data: getData,
+            });
+        }
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};
+
+module.exports.filterTourCheckIn = async (req, res) => {
+    try {
+        const { userId, clientId, clientSiteId, tourStopId, fromDate, toDate } = req.body;
+
+        let pipeline = [];
+        let matchStage = {};
+
+        if (userId) {
+            matchStage.userId = new mongoose.Types.ObjectId(userId);
+        }
+        
+        if (clientSiteId) {
+            matchStage.clientSiteId = new mongoose.Types.ObjectId(clientSiteId);
+        }
+
+        if (tourStopId) {
+            matchStage.tourStopId = new mongoose.Types.ObjectId(tourStopId);
+        }
+
+        if (fromDate && toDate) {
+            matchStage.createdAt = {
+                $gte: new Date(new Date(fromDate).setHours(23, 59, 59, 999)),
+                $lte: new Date(new Date(toDate).setHours(23, 59, 59, 999)),
+            };
+        } else if (fromDate) {
+            matchStage.createdAt = { $gte: new Date(fromDate) };
+        } else if (toDate) {
+            matchStage.createdAt = { $lte: new Date(toDate) };
+        }
+
+
+        pipeline.push({ $match: matchStage });
+
+        pipeline.push({
+            $lookup: {
+                from: 'sites',
+                localField: 'clientSiteId',
+                foreignField: '_id',
+                as: 'siteDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$siteDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'clients',
+                localField: 'siteDetails.clientId',
+                foreignField: '_id',
+                as: 'clientDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$clientDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        if (clientId) {
+            pipeline.push({
+                $match: { 'siteDetails.clientId': new mongoose.Types.ObjectId(clientId) }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'officers',
+                localField: 'userId',
+                foreignField: '_id',
+                as: 'officerDetails'
+            }
+        });
+
+        pipeline.push({
+            $unwind: {
+                path: '$officerDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'tourstops',
+                localField: 'tourStopId',
+                foreignField: '_id',
+                as: 'tourDetails'
+            }
+        });
+        pipeline.push({
+            $unwind: {
+                path: '$tourDetails',
+                preserveNullAndEmptyArrays: true
+            }
+        });
+        pipeline.push({
+            $project: {
+                _id: 1,
+                'siteDetails.siteName': 1,
+                'clientDetails.companyName': 1,
+                'officerDetails.firstName': 1,
+                'officerDetails.lastName': 1,
+                'tourDetails.tourStopName': 1,
+                'tourDetails.typeName': 1,
+                locationDistance: 1,
+                locationRating: 1,
+                locationAccuracy: 1,
+                isSync: 1,
+                createdAt: 1,
+                updatedAt: 1
+            }
+        });
+
+        pipeline.push({ $sort: { createdAt: -1 } });
+
+        const tourStopCheckInReports = await TourStopScan.aggregate(pipeline);
+
+        const reportsCount = tourStopCheckInReports.length;
+
+        res.status(200).json({success: true, message: "filtered Successfully", data: {tourStopCheckInReports, reportsCount}});
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
     }
 };

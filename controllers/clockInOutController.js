@@ -266,6 +266,7 @@ module.exports.getAllForUser = async (req, res) => {
         const { siteId } = req.params;
         const count = await ClockInOut.countDocuments({ userId, clientSiteId: siteId });
         const getData = await ClockInOut.find({ userId, clientSiteId: siteId })
+            .sort({ createdAt: -1 })
             .populate({
                 path: "clientSiteId",
                 select: "siteName",

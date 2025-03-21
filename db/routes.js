@@ -32,6 +32,7 @@ module.exports.set_routes = (app) => {
     const checkInOutScan = require('../routes/checkInOutScanRoute');
     const SOS = require('../routes/sosRoute');
     const trainingSession = require('../routes/trainingSessionRoute');
+    const tourStopScan = require('../routes/tourStopScanRoute');
   
     app.use('/api/admin', admin);
     app.use('/api/client', client);
@@ -66,4 +67,5 @@ module.exports.set_routes = (app) => {
     app.use('/api/scan', checkInOutScan);
     app.use('/api/sos', SOS);
     app.use('/api/training-session', trainingSession);
+    app.use('/api/tour-stop-scan', tourStopScan);
   };

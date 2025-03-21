@@ -36,6 +36,7 @@ const tourStopCheckInOutScanSchema = new mongoose.Schema({
     },
     isSync: {
         type: Boolean,
+        default: false
     },
     syncDate: {
         type: String,
