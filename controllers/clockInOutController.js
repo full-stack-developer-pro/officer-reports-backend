@@ -26,7 +26,7 @@ module.exports.startShift = async (req, res) => {
 
         if (existingShift) {
             return res.status(400).json({
-                success: false,
+                success: true,
                 message: "You already have an ongoing shift at a different site. Complete it before starting a new shift.",
                 data: null
             });
@@ -84,10 +84,10 @@ module.exports.startShift = async (req, res) => {
         });
 
         await newClockIn.save();
-        res.status(201).json({ message: "Shift started.", data: newClockIn });
+        res.status(201).json({ success: true, message: "Shift started.", data: newClockIn });
     } catch (error) {
         console.log(error)
-        res.status(500).json({ message: "Internal Server Error.", error, data: null });
+        res.status(500).json({ success: false, message: "Internal Server Error.", error, data: null });
     }
 };
 
@@ -101,7 +101,7 @@ module.exports.endShift = async (req, res) => {
         });
 
         if (!currentShift) {
-            return res.status(400).json({ message: "No active shift found", data: null });
+            return res.status(400).json({ success: false, message: "No active shift found", data: null });
         }
 
         const siteData = await Site.findById(clientSiteId);
@@ -161,10 +161,10 @@ module.exports.endShift = async (req, res) => {
         currentShift.hoursBetween = parseFloat(hoursBetween);
 
         await currentShift.save();
-        res.status(200).json({ message: "Shift ended successfully", data: currentShift });
+        res.status(200).json({ success: true, message: "Shift ended successfully", data: currentShift });
     } catch (error) {
         console.log(error)
-        res.status(500).json({ message: "Internal Server Error.", error, data: null });
+        res.status(500).json({ success: false, message: "Internal Server Error.", error, data: null });
     }
 };
 

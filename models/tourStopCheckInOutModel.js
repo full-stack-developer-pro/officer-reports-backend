@@ -26,7 +26,7 @@ const tourStopCheckInOutScanSchema = new mongoose.Schema({
         type: String,
     },
     locationAccuracy: {
-        type: String,
+        type: Number,
     },
     lastSiteScanMinutes: {
         type: Number,
