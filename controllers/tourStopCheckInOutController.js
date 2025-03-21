@@ -33,6 +33,16 @@ module.exports.checkInScan = async (req, res) => {
             });
         }
 
+        const tourData = await TourStop.findOne({ _id: tourStopId, clientSiteId });
+
+        if (!tourData) {
+            return res.status(400).json({
+                success: true,
+                message: "QR Code you scanned that is from different site.",
+                data: null
+            });
+        }
+
         const siteData = await Site.findOne({ _id: clientSiteId });
         if (!siteData || !siteData.geofenceCenter) {
             return res.status(404).json({
@@ -88,6 +98,7 @@ module.exports.checkInScan = async (req, res) => {
 module.exports.getAllTourCheckIn = async (req, res) => {
     try {
         const getData = await TourStopScan.find()
+        .sort({ createdAt: -1 })
         .populate({
             path: "userId",
             select: "firstName lastName"
@@ -105,6 +116,8 @@ module.exports.getAllTourCheckIn = async (req, res) => {
             }
         });
 
+        const totalRecords = getData.length;
+
         if (!getData || getData.length === 0) {
             return res.status(200).json({
                 success: true,
@@ -116,6 +129,7 @@ module.exports.getAllTourCheckIn = async (req, res) => {
                 success: true,
                 message: "Data retrieved successfully.",
                 data: getData,
+                totalRecords
             });
         }
     } catch (error) {
@@ -162,6 +176,54 @@ module.exports.getTourCheckIn = async (req, res) => {
             });
         }
     } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};
+
+module.exports.getAllUserTourCheckIn = async (req, res) => {
+    try {
+        const userId = req.info._id;
+        const getData = await TourStopScan.find({userId})
+        .sort({ createdAt: -1 })
+        .populate({
+            path: "userId",
+            select: "firstName lastName"
+        })
+        .populate({
+            path: "tourStopId",
+            select: "tourStopName typeName"
+        })
+        .populate({
+            path: "clientSiteId",
+            select: "siteName clientId",
+            populate: {
+                path: "clientId",
+                select: "companyName"
+            }
+        });
+
+        const totalRecords = getData.length;
+
+        if (!getData || getData.length === 0) {
+            return res.status(200).json({
+                success: true,
+                message: "Data Not Found.",
+                data: null,
+            });
+        } else {
+            return res.status(200).json({
+                success: true,
+                message: "Data retrieved successfully.",
+                data: getData,
+                totalRecords
+            });
+        }
+    } catch (error) {
+        console.log(error);
         return res.status(500).json({
             success: false,
             message: "Internal Server Error.",

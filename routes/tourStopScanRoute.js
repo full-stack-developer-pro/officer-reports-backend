@@ -10,5 +10,6 @@ app.post('/check-in', checkUserAuth, auth.officer, validator.body(tourStopValida
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllTourCheckIn);
 app.get('/get/:id', checkUserAuth, auth.admin, Controller.getTourCheckIn);
 app.post('/filter', checkUserAuth, auth.admin, Controller.filterTourCheckIn);
+app.get('/get', checkUserAuth, auth.officer, Controller.getAllUserTourCheckIn);
 
 module.exports = (app); 
