@@ -18,12 +18,12 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
-app.post('/add', checkUserAuth, auth.officer, upload.array("attachments", 20), Controller.passOnLogCreate);
+app.post('/add', checkUserAuth, auth.officer, upload.array("attachments"), Controller.passOnLogCreate);
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.passLogGetById);
 app.get('/getAll', checkUserAuth, auth.adminOrOfficer, Controller.getAllPassLog);
 app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.passLogDelete);
 app.get('/getByUserId/:userId', checkUserAuth, auth.officer, Controller.getAllPassLogByUserId);
-app.put('/update/:_id', checkUserAuth, auth.adminOrOfficer, upload.array("attachments", 20), Controller.passOnLogUpdate);
+app.put('/update/:_id', checkUserAuth, auth.adminOrOfficer, upload.array("attachments"), Controller.passOnLogUpdate);
 app.delete('/remove-file/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment);
 app.post('/filter', checkUserAuth, auth.admin, Controller.filterPassOnLogReports);
 app.post('/download', checkUserAuth, auth.admin, Controller.downloadFile);

@@ -18,11 +18,11 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
-app.post('/add', checkUserAuth, auth.officer, upload.array("attachments", 20),validator.body(truckCheckInValidator.truckCheckInSchema), Controller.truckCheckInCreate);
+app.post('/add', checkUserAuth, auth.officer, upload.array("attachments"),validator.body(truckCheckInValidator.truckCheckInSchema), Controller.truckCheckInCreate);
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.truckCheckInGetById);
 app.get('/getAll', checkUserAuth, auth.adminOrOfficer, Controller.getAllTruckCheckIn);
 app.get('/getByUserId/:userId', checkUserAuth, auth.officer, Controller.getAllTruckLogsByUserId);
-app.put('/update/:_id', checkUserAuth, auth.admin,  upload.array("attachments", 20), Controller.updateTruckCheckInAttachments);
+app.put('/update/:_id', checkUserAuth, auth.admin,  upload.array("attachments"), Controller.updateTruckCheckInAttachments);
 app.post('/filter', checkUserAuth, auth.admin, Controller.filterTruckLogReports);
 app.post('/download', checkUserAuth, auth.admin, Controller.downloadFile);
 

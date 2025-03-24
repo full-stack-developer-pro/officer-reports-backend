@@ -180,6 +180,6 @@ const fieldInspectionSchema = new mongoose.Schema({
     { timestamps: true },
 );
 
-const FieldInspection = mongoose.model('Field Inspection', fieldInspectionSchema);
+const FieldInspection = mongoose.model('FieldInspection', fieldInspectionSchema);
 
 module.exports = FieldInspection;
