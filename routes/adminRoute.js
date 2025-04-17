@@ -1,22 +1,11 @@
 const Controller = require('../controllers/adminController')
 const express = require('express');
 const app = express();
-const multer = require('multer');
 const validator = require('express-joi-validation').createValidator({passError:true})
 const userValidator = require('../validatorModels/adminValidator')
 const {checkUserAuth} = require("../middleware/auth")
-const auth = require("../services/roleService")
-
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        cb(null, 'uploads');
-    },
-    filename: function (req, file, cb) {
-        cb(null, file.originalname);
-    },
-});
-
-const upload = multer({ storage: storage });
+const auth = require("../services/roleService");
+const upload = require('../services/multerService');
 
 app.post('/login', validator.body(userValidator.loginSchema), Controller.login); 
 app.get('/get/:_id', checkUserAuth, auth.admin, Controller.adminGetById); 

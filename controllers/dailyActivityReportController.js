@@ -26,6 +26,14 @@ module.exports.addDailyActivityReport = async (req, res) => {
 
         const user = await Officer.findById(userId).select("firstName lastName");
 
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "Officer not found.",
+                data: null,
+            });
+        }
+
         const addData = new DailyActivityReport({
             additionalNotes,
             postItemsReceived,

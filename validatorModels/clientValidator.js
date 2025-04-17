@@ -11,7 +11,7 @@ module.exports.clientAddSchema = Joi.object({
     companyName: Joi.string().required(),
     emailAddress: Joi.string().email().allow(null),
     websiteURL: Joi.string().uri().allow(null),
-    phoneNumber: Joi.string().allow(null),
+    phoneNumber: Joi.string().optional(),
     address1: Joi.string().allow(null),
     address2: Joi.string().allow(null),
     city: Joi.string().allow(null),

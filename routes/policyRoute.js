@@ -5,18 +5,7 @@ const validator = require('express-joi-validation').createValidator({passError:t
 const parkingValidator = require('../validatorModels/parkingViolationValidator');
 const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
-const multer = require('multer');
-
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        cb(null, 'uploads');
-    },
-    filename: function (req, file, cb) {
-        cb(null, file.originalname);
-    },
-});
-
-const upload = multer({ storage: storage });
+const upload = require('../services/multerService');
 
 app.post('/add', checkUserAuth, auth.admin, upload.array("attachments"), Controller.policyManualAdd);
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.policyGetById);
