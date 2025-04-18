@@ -16,7 +16,21 @@ module.exports.temperatureLogCreate = async (req, res) => {
             userName, officerFullName, siteName, clientName, fuelLevel, humidity, CO2Level } = req.body;
 
         const site = await Site.findById(clientSiteId).select('siteName');
+        if (!site) {
+            return res.status(404).json({
+                success: false,
+                message: "Client site not found.",
+                data: null,
+            });
+        }
         const user = await Officer.findById(userId).select("firstName lastName");
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found.",
+                data: null,
+            });
+        }
 
         const reportData = new TemperatureLog({
             equipmentTypeId,

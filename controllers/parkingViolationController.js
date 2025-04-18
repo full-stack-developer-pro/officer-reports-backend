@@ -27,8 +27,22 @@ module.exports.parkingViolationReportAdd = async (req, res) => {
         }));
 
         const site = await Site.findById(clientSiteId).select('siteName');
+        if (!site) {
+            return res.status(404).json({
+                success: false,
+                message: "Client site not found.",
+                data: null,
+            });
+        }
 
         const user = await Officer.findById(userId).select("firstName lastName");
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "Officer not found.",
+                data: null,
+            });
+        }
 
         const reportData = new ParkingViolation({
             afterTypeChange,
