@@ -90,10 +90,10 @@ module.exports.visitorLogCreate = async (req, res) => {
                 <p>Entry Notes: ${inNotes}</p>
             `
         };
-        try {
-             transporter.sendMail(mailOptions);
-        } catch (emailError) {
-        }
+        // try {
+        //      transporter.sendMail(mailOptions);
+        // } catch (emailError) {
+        // }
 
         return res.status(201).json({ success: true, message: "visitor log added successfully", data: savedData });
     } catch (error) {

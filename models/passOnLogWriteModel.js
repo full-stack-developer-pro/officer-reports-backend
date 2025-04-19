@@ -81,6 +81,10 @@ const passOnLogSchema = new mongoose.Schema({
     activityType: {
         type: String,
         default: "Pass On Log"
+    },
+    emailSent: {
+        type: Boolean,
+        default: false
     }
 }, { timestamps: true });
 

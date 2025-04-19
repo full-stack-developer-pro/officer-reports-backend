@@ -88,10 +88,10 @@ module.exports.truckCheckInCreate = async (req, res) => {
                 <p>Tractor Number: ${tractorNumber}</p>
             `
         };
-        try {
-             transporter.sendMail(mailOptions);
-        } catch (emailError) {
-        }
+        // try {
+        //      transporter.sendMail(mailOptions);
+        // } catch (emailError) {
+        // }
 
         return res.status(201).json({ success: true, message: "truck check in detail added successfully", data: savedData });
     } catch (error) {

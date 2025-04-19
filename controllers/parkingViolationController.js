@@ -95,10 +95,10 @@ module.exports.parkingViolationReportAdd = async (req, res) => {
                 <p>LP Number: ${licensePlateNumber}</p>
             `
         };
-        try {
-             transporter.sendMail(mailOptions);
-        } catch (emailError) {
-        }
+        // try {
+        //      transporter.sendMail(mailOptions);
+        // } catch (emailError) {
+        // }
         return res.status(201).json({ success: true, message: "Parking Violation Report Add successfully", data: savedData });
     } catch (error) {
         console.error(error);

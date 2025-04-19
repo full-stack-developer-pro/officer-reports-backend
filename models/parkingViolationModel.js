@@ -68,6 +68,10 @@ const parkingSchema = new mongoose.Schema({
     activityType: {
         type: String,
         default: "Parking Violation"
+    },
+    emailSent: {
+        type: Boolean,
+        default: false
     }
 }, { timestamps: true });
 

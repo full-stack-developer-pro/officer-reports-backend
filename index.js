@@ -5,6 +5,7 @@ var bodyParser = require('body-parser');
 const validator = require('express-joi-validation').createValidator({passError:true})
 const cors = require ("cors");
 const path = require ("path");
+const processReports = require("./services/reportsEmailSchedulerService");
 
 const port = process.env.PORT 
 
@@ -18,6 +19,8 @@ app.set('view engine', 'ejs');
 app.set('services', path.join(__dirname, 'services'));
 
 app.use('/uploads', express.static('uploads'));
+
+processReports();
 
 //connect database......
 require('./db/database').connectdb();

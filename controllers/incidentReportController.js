@@ -98,10 +98,10 @@ module.exports.incidentReportAdd = async (req, res) => {
             `
         };
 
-        try { 
-             transporter.sendMail(mailOptions);
-        } catch (emailError) {
-        }
+        // try { 
+        //      transporter.sendMail(mailOptions);
+        // } catch (emailError) {
+        // }
 
         return res.status(201).json({ success: true, message: "Incedent Report Add successfully", data: savedData });
     } catch (error) {

@@ -89,10 +89,10 @@ module.exports.addDailyActivityReport = async (req, res) => {
             `
         };
 
-        try { 
-             transporter.sendMail(mailOptions);
-        } catch (emailError) {
-        }
+        // try { 
+        //      transporter.sendMail(mailOptions);
+        // } catch (emailError) {
+        // }
         return res.status(201).json({
             success: true,
             message: "Daily Activity Report added successfully.",

@@ -77,10 +77,10 @@ module.exports.temperatureLogCreate = async (req, res) => {
                 <p>Temperature: ${temperature}</p>
             `
         };
-        try {
-             transporter.sendMail(mailOptions);
-        } catch (emailError) {
-        }
+        // try {
+        //      transporter.sendMail(mailOptions);
+        // } catch (emailError) {
+        // }
 
         return res.status(201).json({ success: true, message: "temperature log added successfully", data: savedData });
     } catch (error) {

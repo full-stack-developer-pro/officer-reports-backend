@@ -71,6 +71,10 @@ const visitorSchema = new mongoose.Schema({
     activityType: {
         type: String,
         default: "Visitor Report"
+    },
+    emailSent: {
+        type: Boolean,
+        default: false
     }
 }, { timestamps: true });
 

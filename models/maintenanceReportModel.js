@@ -42,6 +42,10 @@ userId: {
 activityType: {
     type: String,
     default: "Maintenance Request"
+},
+emailSent: {
+    type: Boolean,
+    default: false
 }
 }, 
 { timestamps: true }

@@ -85,10 +85,10 @@ module.exports.passOnLogCreate = async (req, res) => {
                 <p>Notes: ${note}</p>
             `
         };
-        try {
-             transporter.sendMail(mailOptions);
-        } catch (emailError) {
-        }
+        // try {
+        //      transporter.sendMail(mailOptions);
+        // } catch (emailError) {
+        // }
 
         return res.status(201).json({ success: true, message: "Pass On Log Create successfully", data: savedData });
     } catch (error) {

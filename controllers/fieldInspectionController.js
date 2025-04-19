@@ -161,10 +161,10 @@ module.exports.fieldInspectionAdd = async (req, res) => {
                 <p>Site Name: ${site.siteName}</p>
             `
         };
-        try {
-             transporter.sendMail(mailOptions);
-        } catch (emailError) {
-        }
+        // try {
+        //      transporter.sendMail(mailOptions);
+        // } catch (emailError) {
+        // }
 
         return res.status(201).json({ success: true, message: "Field Inspection Add successfully", data: savedData });
     } catch (error) {

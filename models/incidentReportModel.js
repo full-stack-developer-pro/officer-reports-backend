@@ -95,6 +95,10 @@ const incidentReportSchema = new Schema({
     activityType: {
         type: String,
         default: "Incedent Report"
+    },
+    emailSent: {
+        type: Boolean,
+        default: false
     }
 }, {
     timestamps: true

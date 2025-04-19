@@ -44,6 +44,10 @@ const tourStopCheckInOutScanSchema = new mongoose.Schema({
     },
     timeZone: {
         type: String,
+    },
+    emailSent: {
+        type: Boolean,
+        default: false
     }
 }, {
     timestamps: true

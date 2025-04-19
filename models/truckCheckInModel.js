@@ -118,6 +118,10 @@ const truckCheckInSchema = new mongoose.Schema({
     activityType: {
         type: String,
         default: "Truck Log"
+    },
+    emailSent: {
+        type: Boolean,
+        default: false
     }
 }, { timestamps: true });
 

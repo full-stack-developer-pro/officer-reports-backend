@@ -38,6 +38,10 @@ vacationRequestStatus: {
 },
 vacationRequestStatusId: {
     type: String
+},
+emailSent: {
+    type: Boolean,
+    default: false
 }
 }, { timestamps: true });
 

@@ -175,6 +175,10 @@ const fieldInspectionSchema = new mongoose.Schema({
     activityType: {
         type: String,
         default: "Field-Inspection"
+    },
+    emailSent: {
+        type: Boolean,
+        default: false
     }
 },
     { timestamps: true },

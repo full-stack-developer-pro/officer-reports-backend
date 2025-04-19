@@ -52,6 +52,10 @@ const dailyActivitySchema = new mongoose.Schema({
     activityType: {
         type: String,
         default: "Daily Activity Report"
+    },
+    emailSent: {
+        type: Boolean,
+        default: false
     }
 },
 {timestamps:true},

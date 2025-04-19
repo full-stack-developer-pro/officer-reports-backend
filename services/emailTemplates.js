@@ -1,0 +1,190 @@
+const DailyActivityReport = require('../models/dailyActivityReportModel');
+const Site = require('../models/sitesModel');
+const Client = require('../models/clientModel');
+const Officer = require("../models/officersModel");
+const TourStop = require("../models/officerTourStopModel");
+
+async function dailyActivityTemplate(report) {
+    const populated = await DailyActivityReport.findById(report._id)
+        .populate("observations", "comments")
+        .populate("userId", "firstName lastName");
+
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+
+    const observationComments = populated.observations.map(obs => obs.comments).join(", ") || "No observations provided.";
+
+    return {
+        to: [client.emailAddress, client.adminId.emailAddress],
+        subject: "New Daily Activity Report",
+        html: `
+            <h3>New Daily Activity Report Added By ${populated.userId.firstName}</h3>
+            <p>Officer Name: ${populated.userId.firstName} ${populated.userId.lastName}</p>
+            <p>Additional Notes: ${report.additionalNotes}</p>
+            <p>Post Items Received: ${report.postItemsReceived}</p>
+            <p>Post Shift: ${report.postShift}</p>
+            <p>Special Instructions: ${report.specialInstructions}</p>
+            <p>Observations: ${observationComments}</p>
+            <p>Relieving Officer: ${report.relievingOfficerFirstName} ${report.relievingOfficerLastName}</p>
+        `
+    };
+}
+
+async function incidentReportTemplate(report) {
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
+
+    return {
+        to: [client.emailAddress, client.adminId.emailAddress],
+        subject: "New Incident Report",
+        html: `
+        <h3>New Incident Report Added By ${officer.firstName}</h3>
+        <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
+        <p>Site Name: ${clientSite.siteName}</p>
+    `
+    };
+}
+
+async function maintenanceReportTemplate(report) {
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
+
+    return {
+        to: [client.emailAddress, client.adminId.emailAddress],
+        subject: "New Maintenance Report",
+        html: `
+                <h3>New Maintenance Report Added By ${officer.firstName}</h3>
+                <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
+                <p>Site Name: ${clientSite.siteName}</p>
+                <p>Details: ${details}</p>
+                <p>Notification: ${notification}</p>
+            `
+    };
+}
+
+async function parkingViolationReportTemplate(report) {
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
+
+    return {
+        to: [client.emailAddress, client.adminId.emailAddress],
+        subject: "New Parking Violation Report",
+        html: `
+            <h3>New Parking Violation Report Added By ${officer.firstName}</h3>
+            <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
+            <p>Site Name: ${clientSite.siteName}</p>
+            <p>Violator Name: ${violatorFirstName} ${violatorLastName}</p>
+            <p>Detail: ${detail}</p>
+            <p>Location: ${location}</p>
+            <p>LP Number: ${licensePlateNumber}</p>
+        `
+    };
+}
+
+async function passOnLogReportTemplate(report) {
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
+
+    return {
+        to: [client.emailAddress, client.adminId.emailAddress],
+        subject: "New Pass On Log Entry Report.",
+        html: `
+            <h3>New Pass On Log Entry Report Added By ${officer.firstName}</h3>
+            <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
+            <p>Site Name: ${clientSite.siteName}</p>
+            <p>PostShift: ${postShift}</p>
+            <p>Notes: ${note}</p>
+        `
+    };
+}
+
+async function temperatureLogReportTemplate(report) {
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
+
+    return {
+        to: [client.emailAddress, client.adminId.emailAddress],
+        subject: "New Temperature Log Entry Report.",
+        html: `
+            <h3>New Temperature Entry Report Added By ${officer.firstName}</h3>
+            <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
+            <p>Site Name: ${clientSite.siteName}</p>
+            <p>Temperature: ${temperature}</p>
+        `
+    };
+}
+
+async function tourStopCheckInOutReportTemplate(report) {
+    const clientSite = await Site.findById(report.clientSiteId);
+    const tourStopId = await TourStop.findById(report.tourStopId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
+
+    return {
+        to: [client.emailAddress, client.adminId.emailAddress],
+        subject: "New Tour Stop Entry Report.",
+        html: `
+            <h3>New Tour Stop Check In Out Report Added By ${officer.firstName}</h3>
+            <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
+            <p>Site Name: ${clientSite.siteName}</p>
+            <p>Tour Stop Name: ${tourStopId.tourStopName}</p>
+        `
+    };
+}
+
+async function truckCheckInOutReportTemplate(report) {
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
+
+    return {
+        to: [client.emailAddress, client.adminId.emailAddress],
+        subject: "New Truck Check In Report.",
+        html: `
+            <h3>New Truck Check In Report Added By ${officer.firstName}</h3>
+            <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
+            <p>Site Name: ${clientSite.siteName}</p>
+            <p>LP Number: ${LPNumber}</p>
+            <p>Company: ${company}</p>
+            <p>Driver: ${inDriver}</p>
+            <p>Tractor Number: ${tractorNumber}</p>
+        `
+    };
+}
+
+async function visitorLogTemplate(report) {
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
+
+    return {
+        to: [client.emailAddress, client.adminId.emailAddress],
+        subject: "New Visitor Check In Report.",
+        html: `
+            <h3>New Visitor Check In Report Added By ${officer.firstName}</h3>
+            <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
+            <p>Site Name: ${clientSite.siteName}</p>
+            <p>Visitor Name: ${visitorName}</p>
+            <p>Destination: ${destination}</p>
+            <p>Company: ${company}</p>
+            <p>Entry Notes: ${inNotes}</p>
+        `
+    };
+}
+
+module.exports = {
+    dailyActivityTemplate,
+    incidentReportTemplate,
+    maintenanceReportTemplate,
+    parkingViolationReportTemplate,
+    passOnLogReportTemplate,
+    temperatureLogReportTemplate,
+    tourStopCheckInOutReportTemplate,
+    truckCheckInOutReportTemplate,
+    visitorLogTemplate
+};
