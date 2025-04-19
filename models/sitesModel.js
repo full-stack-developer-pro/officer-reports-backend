@@ -110,6 +110,9 @@ const sitesSchema = new Schema({
     tourTrackingEnabled: {
         type: Boolean,
     },
+    emailSendingDuration: {
+        type: String
+    },
     assignedSupervisor: [{
         type: mongoose.Schema.Types.ObjectId,
         ref: "Officer"

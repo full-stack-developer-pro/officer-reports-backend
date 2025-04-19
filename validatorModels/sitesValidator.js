@@ -14,6 +14,7 @@ module.exports.sitesAddSchema = Joi.object({
     DARApprovalRequired: Joi.boolean().optional().default(false),
     DAREditable: Joi.boolean().optional(),
     DAREmail: Joi.boolean().optional(),
+    emailSendingDuration: Joi.string().optional(),
     displayName: Joi.string().optional().allow(''),
     geofenceDefinition: Joi.string().optional().allow(''),
     geofenceTypeId: Joi.number().optional().allow(null),
