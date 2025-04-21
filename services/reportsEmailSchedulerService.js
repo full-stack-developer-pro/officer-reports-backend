@@ -89,7 +89,7 @@ async function sendEmail(emailData) {
 
 async function processReports() {
     try {
-       // console.log('Checking for unsent reports...');
+        console.log('Checking for unsent reports...');
 
         for (const reportType of reportModels) {
             const unsentReports = await reportType.model.find({
