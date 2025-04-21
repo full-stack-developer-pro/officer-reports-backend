@@ -58,8 +58,8 @@ async function maintenanceReportTemplate(report) {
                 <h3>New Maintenance Report Added By ${officer.firstName}</h3>
                 <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
                 <p>Site Name: ${clientSite.siteName}</p>
-                <p>Details: ${details}</p>
-                <p>Notification: ${notification}</p>
+                <p>Details: ${report.details}</p>
+                <p>Notification: ${report.notification}</p>
             `
     };
 }
@@ -76,10 +76,10 @@ async function parkingViolationReportTemplate(report) {
             <h3>New Parking Violation Report Added By ${officer.firstName}</h3>
             <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
             <p>Site Name: ${clientSite.siteName}</p>
-            <p>Violator Name: ${violatorFirstName} ${violatorLastName}</p>
-            <p>Detail: ${detail}</p>
-            <p>Location: ${location}</p>
-            <p>LP Number: ${licensePlateNumber}</p>
+            <p>Violator Name: ${report.violatorFirstName} ${report.violatorLastName}</p>
+            <p>Detail: ${report.detail}</p>
+            <p>Location: ${report.location}</p>
+            <p>LP Number: ${report.licensePlateNumber}</p>
         `
     };
 }
@@ -96,8 +96,8 @@ async function passOnLogReportTemplate(report) {
             <h3>New Pass On Log Entry Report Added By ${officer.firstName}</h3>
             <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
             <p>Site Name: ${clientSite.siteName}</p>
-            <p>PostShift: ${postShift}</p>
-            <p>Notes: ${note}</p>
+            <p>PostShift: ${report.postShift}</p>
+            <p>Notes: ${report.note}</p>
         `
     };
 }
@@ -114,7 +114,7 @@ async function temperatureLogReportTemplate(report) {
             <h3>New Temperature Entry Report Added By ${officer.firstName}</h3>
             <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
             <p>Site Name: ${clientSite.siteName}</p>
-            <p>Temperature: ${temperature}</p>
+            <p>Temperature: ${report.temperature}</p>
         `
     };
 }
@@ -149,10 +149,10 @@ async function truckCheckInOutReportTemplate(report) {
             <h3>New Truck Check In Report Added By ${officer.firstName}</h3>
             <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
             <p>Site Name: ${clientSite.siteName}</p>
-            <p>LP Number: ${LPNumber}</p>
-            <p>Company: ${company}</p>
-            <p>Driver: ${inDriver}</p>
-            <p>Tractor Number: ${tractorNumber}</p>
+            <p>LP Number: ${report.LPNumber}</p>
+            <p>Company: ${report.company}</p>
+            <p>Driver: ${report.inDriver}</p>
+            <p>Tractor Number: ${report.tractorNumber}</p>
         `
     };
 }
@@ -169,10 +169,10 @@ async function visitorLogTemplate(report) {
             <h3>New Visitor Check In Report Added By ${officer.firstName}</h3>
             <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
             <p>Site Name: ${clientSite.siteName}</p>
-            <p>Visitor Name: ${visitorName}</p>
-            <p>Destination: ${destination}</p>
-            <p>Company: ${company}</p>
-            <p>Entry Notes: ${inNotes}</p>
+            <p>Visitor Name: ${report.visitorName}</p>
+            <p>Destination: ${report.destination}</p>
+            <p>Company: ${report.company}</p>
+            <p>Entry Notes: ${report.inNotes}</p>
         `
     };
 }

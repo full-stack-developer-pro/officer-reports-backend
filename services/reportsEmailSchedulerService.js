@@ -68,6 +68,7 @@ const transporter = nodemailer.createTransport({
     }
 });
 
+
 async function sendEmail(emailData) {
     try {
         const mailOptions = {
@@ -88,7 +89,7 @@ async function sendEmail(emailData) {
 
 async function processReports() {
     try {
-       // console.log('Checking for unsent reports...', new Date());
+       // console.log('Checking for unsent reports...');
 
         for (const reportType of reportModels) {
             const unsentReports = await reportType.model.find({
@@ -97,18 +98,17 @@ async function processReports() {
             }).lean();
 
             for (const report of unsentReports) {
+                let processingError = null;
+                
                 try {
                     const clientSite = await Site.findById(report.clientSiteId)
-                        .select('emailSendingDuration')
-                        .lean();
+                        .select('emailSendingDuration').lean();
 
                     if (!clientSite) {
-                        console.warn(`Client site not found for report ${report._id}`);
                         continue;
                     }
 
                     const reportCreatedAt = moment.utc(report.createdAt);
-                    // console.log("reportCreatedAt", reportCreatedAt)
                     let sendTime;
 
                     switch (clientSite.emailSendingDuration) {
@@ -127,16 +127,38 @@ async function processReports() {
                     }
 
                     if (moment().isSameOrAfter(sendTime)) {
-                        const email = await reportType.templateFn(report);
-                        await sendEmail(email);
-                        await reportType.model.updateOne(
-                            { _id: report._id },
-                            { $set: { emailSent: true } }
-                        );
-                        console.log(`Sent ${reportType.name} report ${report._id}`);
+                        const emailData = await reportType.templateFn(report);
+                        
+                        if (!emailData.to || emailData.to.length < 2) {
+                            throw new Error(`Missing recipient emails for report ${report._id}`);
+                        }
+
+                        const clientEmail = {
+                            ...emailData,
+                            to: [emailData.to[0]]
+                        };
+                        const clientSent = await sendEmail(clientEmail);
+                        
+                        const adminEmail = {
+                            ...emailData,
+                            to: [emailData.to[1]]
+                        };
+                        const adminSent = await sendEmail(adminEmail);
+
+                        if (clientSent && adminSent) {
+                            await reportType.model.updateOne( 
+                                { _id: report._id },
+                                { $set: { emailSent: true } }
+                            );
+                        } else {
+                            throw new Error(`Failed to send emails for report ${report._id}`);
+                        }
                     }
                 } catch (err) {
                     console.error(`Error processing report ${report._id}:`, err);
+                }
+                if (processingError) {
+                    continue;
                 }
             }
         }
@@ -144,81 +166,6 @@ async function processReports() {
         console.error('Error in report processing:', error);
     }
 }
-
-// async function processReports() {
-//     try {
-//         console.log(`[${new Date().toISOString()}] Checking for unsent reports...`);
-
-//         for (const reportType of reportModels) {
-//             const unsentReports = await reportType.model.find({
-//                 emailSent: false,
-//                 createdAt: { $exists: true }
-//             }).lean();
-
-//             for (const report of unsentReports) {
-//                 try {
-//                     const clientSite = await Site.findById(report.clientSiteId)
-//                         .select('emailSendingDuration')
-//                         .lean();
-
-//                     if (!clientSite) {
-//                         console.warn(`Client site not found for report ${report._id}`);
-//                         continue;
-//                     }
-
-//                     const reportCreatedAt = moment.utc(report.createdAt);
-//                     console.log(`[${new Date().toISOString()}] Processing report ${report._id}`);
-//                     console.log(`- Created at (UTC): ${reportCreatedAt.format('YYYY-MM-DD HH:mm:ss')}`);
-
-//                     // Clone the moment to avoid mutation
-//                     const sendTime = reportCreatedAt.clone();
-//                     let duration = '';
-
-//                     switch (clientSite.emailSendingDuration) {
-//                         case '8_hours':
-//                             sendTime.add(8, 'hours');
-//                             duration = '8 hours';
-//                             break;
-//                         case '1_day':
-//                             sendTime.add(1, 'day');
-//                             duration = '1 day';
-//                             break;
-//                         case '1_week':
-//                             sendTime.add(1, 'week');
-//                             duration = '1 week';
-//                             break;
-//                         case '1_month':
-//                             sendTime.add(1, 'month');
-//                             duration = '1 month';
-//                             break;
-//                     }
-
-//                     const currentTime = moment.utc();
-//                     console.log(`- Will send after: ${duration} (at UTC ${sendTime.format('YYYY-MM-DD HH:mm:ss')})`);
-//                     console.log(`- Current UTC time: ${currentTime.format('YYYY-MM-DD HH:mm:ss')}`);
-//                     console.log(`- Time remaining: ${moment.duration(sendTime.diff(currentTime)).humanize()}`);
-
-//                     if (currentTime.isSameOrAfter(sendTime)) {
-//                         console.log(`- ACTION: Sending email now...`);
-//                         const email = await reportType.templateFn(report);
-//                         await sendEmail(email);
-//                         await reportType.model.updateOne(
-//                             { _id: report._id },
-//                             { $set: { emailSent: true, emailSentAt: new Date() } }
-//                         );
-//                         console.log(`- SUCCESS: Email sent for report ${report._id}`);
-//                     } else {
-//                         console.log(`- STATUS: Not yet time to send (will send in ${moment.duration(sendTime.diff(currentTime)).humanize()})`);
-//                     }
-//                 } catch (err) {
-//                     console.error(`ERROR processing report ${report._id}:`, err);
-//                 }
-//             }
-//         }
-//     } catch (error) {
-//         console.error('MAIN PROCESSING ERROR:', error);
-//     }
-// }
 
 cron.schedule('* * * * *', processReports);
 
