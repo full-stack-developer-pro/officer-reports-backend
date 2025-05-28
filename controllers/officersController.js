@@ -32,7 +32,7 @@ module.exports.officerCreate = async (req, res) => {
         }
 
         if (role === "admin") {
-            const existingAdmin = await userModel.findOne({ role: { $in: ["admin"] } });
+            const existingAdmin = await Officer.findOne({ role: { $in: ["admin"] } });
             if (existingAdmin) {
                 response.success = false;
                 response.message = `Bad request : You can not register with ${role}.`;

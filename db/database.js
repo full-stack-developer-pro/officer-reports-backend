@@ -1,36 +1,28 @@
 const mongoose = require("mongoose");
-require('dotenv').config();
-const path = require('path');
-//const url=  process.env.MONGO_URL;
-const certPath = path.resolve(__dirname, '../rds-combined-ca-bundle.pem');
+require("dotenv").config();
+const path = require("path");
 
-const dbUser = process.env.DB_USER;
-const dbPass = process.env.DB_PASS;
-const dbHost = process.env.DB_HOST;
-const dbName = process.env.DB_NAME;
+const isProduction = process.env.NODE_ENV === "production";
 
-const url = `mongodb://${dbUser}:${dbPass}@${dbHost}:27017/${dbName}?tls=true&tlsCAFile=${encodeURIComponent(certPath)}&retryWrites=false`;
+let url;
+let options = {};
 
-module.exports.connectdb = async (req, res) => {
-    try {
-        await mongoose.connect(url, {
-            ssl: true,
-            // sslValidate: true,
-            // sslCA: cert,
-        });
-        console.log("Database Connected Successfully!");
-    } catch (error) {
-        console.log(error);
-        console.log("Something Went Wrong!");
-    }
+if (isProduction) {
+  const certPath = path.resolve(__dirname, "../rds-combined-ca-bundle.pem");
+
+  url = `mongodb://${process.env.DB_USER}:${process.env.DB_PASS}@${process.env.DB_HOST}:27017/${process.env.DB_NAME}?tls=true&tlsCAFile=${encodeURIComponent(certPath)}&authSource=admin&retryWrites=false`;
+  options = {
+    ssl: true,
+  };
+} else {
+  url = process.env.MONGO_URL_LOCAL;
 }
 
-// module.exports.connectdb=async(req,res)=>{
-//     try {
-//         await mongoose.connect(url);
-//         console.log("Database Connected Successfully!");
-//     } catch (error) {
-//         console.log(error);
-//         console.log("Something Went Wrong!");
-//     }
-// }
+module.exports.connectdb = async () => {
+  try {
+    await mongoose.connect(url, options);
+    console.log("Database Connected Successfully!");
+  } catch (error) {
+    console.error("Database connection error:", error.message || error);
+  }
+};
