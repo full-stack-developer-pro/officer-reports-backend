@@ -2,7 +2,6 @@ const express=require("express");
 require('dotenv').config();
 var app = express();
 var bodyParser = require('body-parser');
-const validator = require('express-joi-validation').createValidator({passError:true})
 const cors = require ("cors");
 const path = require ("path");
 const processReports = require("./services/reportsEmailSchedulerService");
