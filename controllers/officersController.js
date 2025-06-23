@@ -6,7 +6,7 @@ const jwtService = require('../services/jwtService');
 module.exports.officerCreate = async (req, res) => {
     try {
         const { clientId, employeeNumber, assignSiteIds, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
-            state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword,
+            state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword, licenseExpiryDate, permitExpiryDate, cardExpiryDate,
             timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily, role,
             apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2 } = req.body;
 
@@ -43,6 +43,8 @@ module.exports.officerCreate = async (req, res) => {
 
         const hashedPassword = await bcryptService.hashPassword(password);
 
+        const files = req.files;
+
         const newUser = new Officer({
             clientId: clientId,
             adminId: userData._id,
@@ -76,7 +78,13 @@ module.exports.officerCreate = async (req, res) => {
             payRate: payRate,
             payRateOvertime: payRateOvertime,
             payRateOvertime2: payRateOvertime2,
-            role: role
+            role: role,
+            licenseExpiryDate: licenseExpiryDate, 
+            permitExpiryDate: permitExpiryDate, 
+            cardExpiryDate: cardExpiryDate,
+            drivingLicense: files.drivingLicense ? files.drivingLicense[0] : null,
+            firearmPermit: files.firearmPermit ? files.firearmPermit[0] : null,
+            securityGuardCard: files.securityGuardCard ? files.securityGuardCard[0] : null
         });
         const savedUser = await newUser.save();
 
@@ -90,9 +98,11 @@ module.exports.officerCreate = async (req, res) => {
 module.exports.officerUpdate = async (req, res) => {
     try {
         const { _id } = req.params;
-        const { firstName, lastName, employeeNumber, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2,
+        const {
+            firstName, lastName, employeeNumber, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2, licenseExpiryDate, permitExpiryDate, cardExpiryDate,
             city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
-            apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2 } = req.body;
+            apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName
+        } = req.body;
 
         const existingUserName = await Officer.findOne({ userName, _id: { $ne: _id } });
         if (existingUserName) {
@@ -104,7 +114,7 @@ module.exports.officerUpdate = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Email Address already exists.' });
         }
 
-        const updateddata = await Officer.findByIdAndUpdate(_id, {
+        const updateFields = {
             firstName,
             lastName,
             employeeNumber,
@@ -130,13 +140,29 @@ module.exports.officerUpdate = async (req, res) => {
             overtime2DailyAfterHrs,
             payRate,
             payRateOvertime,
-            payRateOvertime2
-        },
-            { new: true });
+            payRateOvertime2,
+            userName,
+            licenseExpiryDate, 
+            permitExpiryDate, 
+            cardExpiryDate,
+        };
 
-        const savedData = await updateddata.save();
+        const files = req.files;
 
-        return res.status(200).json({ success: true, message: "Data Updated successfully", data: savedData });
+        if (files?.drivingLicense) {
+            updateFields.drivingLicense = files.drivingLicense[0];
+        }
+        if (files?.firearmPermit) {
+            updateFields.firearmPermit = files.firearmPermit[0];
+        }
+        if (files?.securityGuardCard) {
+            updateFields.securityGuardCard = files.securityGuardCard[0];
+        }
+
+        const updatedData = await Officer.findByIdAndUpdate(_id, updateFields, { new: true });
+
+        return res.status(200).json({ success: true, message: "Data updated successfully", data: updatedData });
+
     } catch (error) {
         console.error(error);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });

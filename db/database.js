@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
-require("dotenv").config();
+// require("dotenv").config();
+const envPath = process.env.NODE_ENV === 'production' ? '.env.production' : '.env';
+require('dotenv').config({ path: envPath });
 const path = require("path");
 
 const isProduction = process.env.NODE_ENV === "production";
