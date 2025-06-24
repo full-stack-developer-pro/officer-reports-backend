@@ -24,9 +24,13 @@ processReports();
 // sendExpiryReminders();
 
 app.get('/run-cron', async (req, res) => {
-    //await processReports();
-    await sendExpiryReminders();
-    res.status(200).json({ message: 'Reminder cron executed successfully' });
+    try {
+        await sendExpiryReminders();
+        res.send('OK');
+    } catch (err) {
+        console.error('Error running cron:', err);
+        res.status(500).send('Error');
+    }
 });
 
 app.get('/', (req, res) => {
