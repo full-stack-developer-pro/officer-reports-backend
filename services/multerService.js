@@ -1,66 +1,66 @@
-const multer = require("multer");
-const { CloudinaryStorage } = require('multer-storage-cloudinary');
-const cloudinary = require('cloudinary').v2;
+// const multer = require("multer");
+// const { CloudinaryStorage } = require('multer-storage-cloudinary');
+// const cloudinary = require('cloudinary').v2;
 
-cloudinary.config({
-  cloud_name: process.env.CLOUD_NAME,
-  api_key: process.env.CLOUD_API_KEY,
-  api_secret: process.env.CLOUD_SECRET_KEY,
-});
-
-const allowedImageFormats = ["jpg", "png", "jpeg", "JPG", "PNG", "JPEG"];
-const allowedVideoFormats = ["mp4", "mov", "avi", "MP4", "MOV", "AVI"];
-const allowedFileFormats = [
-  "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
-  "txt", "csv", "PDF", "DOC", "DOCX", "XLS", "XLSX", "PPT", "PPTX", "TXT", "CSV"
-];
-const allowedFormats = [...allowedImageFormats, ...allowedVideoFormats, ...allowedFileFormats];
-
-const storage = new CloudinaryStorage({
-  cloudinary: cloudinary,
-  params: {
-    folder: 'uploads',
-    allowed_formats: allowedFormats,
-    resource_type: 'auto',
-    public_id: (req, file) => {
-      return `${Date.now()}_${file.originalname}`;
-    },
-  },
-});
-
-const fileFilter = (req, file, cb) => {
-  const fileExtension = file.mimetype.split('/')[1];
-  if (allowedFormats.includes(fileExtension)) {
-    cb(null, true);
-  } else {  
-    const error = new Error(`Invalid file format. Only ${allowedFormats.join(', ')} files are allowed.`);
-    error.status = 400;
-    cb(error, false);
-  }
-};
-
-const upload = multer({
-  storage: storage,
-  limits: {
-    fileSize: 100 * 1024 * 1024,
-  },
-  fileFilter: fileFilter,
-});
-
-module.exports = upload;
-
-
-// const multer = require('multer');
-
-// const storage = multer.diskStorage({
-//     destination: function (req, file, cb) {
-//         cb(null, 'uploads');
-//     },
-//     filename: function (req, file, cb) {
-//         cb(null, file.originalname);
-//     },
+// cloudinary.config({
+//   cloud_name: process.env.CLOUD_NAME,
+//   api_key: process.env.CLOUD_API_KEY,
+//   api_secret: process.env.CLOUD_SECRET_KEY,
 // });
 
-// const upload = multer({ storage: storage });
+// const allowedImageFormats = ["jpg", "png", "jpeg", "JPG", "PNG", "JPEG"];
+// const allowedVideoFormats = ["mp4", "mov", "avi", "MP4", "MOV", "AVI"];
+// const allowedFileFormats = [
+//   "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
+//   "txt", "csv", "PDF", "DOC", "DOCX", "XLS", "XLSX", "PPT", "PPTX", "TXT", "CSV"
+// ];
+// const allowedFormats = [...allowedImageFormats, ...allowedVideoFormats, ...allowedFileFormats];
 
-// module.exports = upload
+// const storage = new CloudinaryStorage({
+//   cloudinary: cloudinary,
+//   params: {
+//     folder: 'uploads',
+//     allowed_formats: allowedFormats,
+//     resource_type: 'auto',
+//     public_id: (req, file) => {
+//       return `${Date.now()}_${file.originalname}`;
+//     },
+//   },
+// });
+
+// const fileFilter = (req, file, cb) => {
+//   const fileExtension = file.mimetype.split('/')[1];
+//   if (allowedFormats.includes(fileExtension)) {
+//     cb(null, true);
+//   } else {  
+//     const error = new Error(`Invalid file format. Only ${allowedFormats.join(', ')} files are allowed.`);
+//     error.status = 400;
+//     cb(error, false);
+//   }
+// };
+
+// const upload = multer({
+//   storage: storage,
+//   limits: {
+//     fileSize: 100 * 1024 * 1024,
+//   },
+//   fileFilter: fileFilter,
+// });
+
+// module.exports = upload;
+
+
+const multer = require('multer');
+
+const storage = multer.diskStorage({
+    destination: function (req, file, cb) {
+        cb(null, 'uploads');
+    },
+    filename: function (req, file, cb) {
+        cb(null, file.originalname);
+    },
+});
+
+const upload = multer({ storage: storage });
+
+module.exports = upload
