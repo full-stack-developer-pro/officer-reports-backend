@@ -21,7 +21,7 @@ app.set('services', path.join(__dirname, 'services'));
 app.use('/uploads', express.static('uploads'));
 
 processReports();
-// sendExpiryReminders();
+//sendExpiryReminders();
 
 app.get('/run-cron', async (req, res) => {
     try {

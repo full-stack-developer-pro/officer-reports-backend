@@ -14,25 +14,44 @@ const allowedFileFormats = [
   "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
   "txt", "csv", "PDF", "DOC", "DOCX", "XLS", "XLSX", "PPT", "PPTX", "TXT", "CSV"
 ];
-const allowedFormats = [...allowedImageFormats, ...allowedVideoFormats, ...allowedFileFormats];
 
 const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
-  params: {
-    folder: 'uploads',
-    allowed_formats: allowedFormats,
-    resource_type: 'auto',
-    public_id: (req, file) => {
-      return `${Date.now()}_${file.originalname}`;
-    },
+  params: async (req, file) => {
+    const fileExtension = file.originalname.split('.').pop().toLowerCase();
+    let resourceType = 'auto';
+    let format = fileExtension;
+
+    if (allowedImageFormats.includes(fileExtension)) {
+      resourceType = 'image';
+    } else if (allowedVideoFormats.includes(fileExtension)) {
+      resourceType = 'video';
+    } else if (allowedFileFormats.includes(fileExtension)) {
+      resourceType = 'raw';
+      format = undefined;
+    }
+
+    return {
+      folder: 'uploads',
+      resource_type: resourceType,
+      public_id: `${Date.now()}_${file.originalname.split('.')[0]}`,
+      format: resourceType === 'raw' ? undefined : format,
+    };
   },
 });
 
 const fileFilter = (req, file, cb) => {
-  const fileExtension = file.mimetype.split('/')[1];
+  const fileExtension = file.originalname.split('.').pop().toLowerCase();
+
+  const allowedFormats = [
+    ...allowedImageFormats,
+    ...allowedVideoFormats,
+    ...allowedFileFormats
+  ].map(f => f.toLowerCase());
+
   if (allowedFormats.includes(fileExtension)) {
     cb(null, true);
-  } else {  
+  } else {
     const error = new Error(`Invalid file format. Only ${allowedFormats.join(', ')} files are allowed.`);
     error.status = 400;
     cb(error, false);
@@ -41,13 +60,12 @@ const fileFilter = (req, file, cb) => {
 
 const upload = multer({
   storage: storage,
-  limits: {
-    fileSize: 100 * 1024 * 1024,
-  },
+  limits: { fileSize: 100 * 1024 * 1024 },
   fileFilter: fileFilter,
 });
 
 module.exports = upload;
+
 
 
 // const multer = require('multer');

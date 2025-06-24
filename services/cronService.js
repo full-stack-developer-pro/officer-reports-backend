@@ -12,33 +12,30 @@ const sendExpiryReminders = async () => {
             ]
         });
 
+        const admins = await Officer.find({ role: "admin" });
+        //console.log("Admins: ", admins)
+        const adminEmails = admins.map(admin => admin.emailAddress).filter(Boolean);
+
         for (const officer of officers) {
             const reminders = [];
 
             if (officer.licenseExpiryDate) {
                 reminders.push(checkAndPrepareReminder('Driving License', officer.licenseExpiryDate));
             }
-
             if (officer.permitExpiryDate) {
                 reminders.push(checkAndPrepareReminder('Firearm Permit', officer.permitExpiryDate));
             }
-
             if (officer.cardExpiryDate) {
                 reminders.push(checkAndPrepareReminder('Security Guard Card', officer.cardExpiryDate));
             }
 
             const dueReminders = reminders.filter(r => r.sendReminder);
 
-            if (dueReminders.length > 0) {
-                const officerEmail = officer.emailAddress;
-                const admin = await Officer.findOne({ role: "admin" });
-                const adminEmail = admin?.emailAddress
-
+            if (dueReminders.length > 0 && officer.emailAddress) {
                 for (const reminder of dueReminders) {
                     const subject = `${reminder.docType} Expiry Reminder - ${reminder.timeFrame} Left`;
 
-                    const officerMessage = `
-
+ const officerMessage = `
 <p>Dear ${officer.firstName} ${officer.lastName},</p>
 
 <p>We hope this message finds you well.</p>
@@ -54,9 +51,7 @@ const sendExpiryReminders = async () => {
 <p>Regards,<br/>Security Base Group</p>
 `;
 
-
                     const adminMessage = `
-
 <p>Dear Admin,</p>
 
 <p>Please be advised that <strong>${officer.firstName} ${officer.lastName}</strong>'s <strong>${reminder.docType}</strong> is due to expire on <strong>${reminder.expiryDate.toDateString()}</strong>.</p>
@@ -69,41 +64,51 @@ const sendExpiryReminders = async () => {
 `;
 
                     try {
-                        const officerMailInfo = await emailService.sendEmail(officerEmail, subject, officerMessage);
-                        //console.log(`Reminder email sent to Officer (${officerEmail}) for ${reminder.docType}:`, officerMailInfo.response);
+                        await emailService.sendEmail(
+                            officer.emailAddress,
+                            subject,
+                            officerMessage
+                        );
 
-                        const adminMailInfo = await emailService.sendEmail(adminEmail, subject, adminMessage);
-                        //console.log(`Reminder email sent to Admin (${adminEmail}) for ${reminder.docType}:`, adminMailInfo.response);
+                        await Promise.all(
+                            adminEmails.map(email =>
+                                emailService.sendEmail(email, subject, adminMessage)
+                            )
+                        );
+
                     } catch (emailError) {
-                        console.error(emailError);
+                        console.error("Email error:", emailError);
                     }
                 }
             }
         }
     } catch (err) {
-        console.error("Error in expiry reminder cron:", err);
+        console.error("Error in reminder cron:", err);
     }
 };
 
 const checkAndPrepareReminder = (docType, expiryDate) => {
     const today = new Date();
-    const oneMonthBefore = new Date(expiryDate);
-    oneMonthBefore.setMonth(oneMonthBefore.getMonth() - 1);
+    today.setHours(0, 0, 0, 0);
 
-    const oneWeekBefore = new Date(expiryDate);
-    oneWeekBefore.setDate(oneWeekBefore.getDate() - 7);
+    const expiry = new Date(expiryDate);
+    expiry.setHours(0, 0, 0, 0);
+
+    const oneDayBefore = new Date(expiry);
+    oneDayBefore.setDate(oneDayBefore.getDate() - 1);
+
+    const twoDaysBefore = new Date(expiry);
+    twoDaysBefore.setDate(twoDaysBefore.getDate() - 2);
 
     let sendReminder = false;
     let timeFrame = "";
 
-    if (isSameDay(today, oneMonthBefore)) {
+    if (isSameDay(today, oneDayBefore)) {
         sendReminder = true;
-        timeFrame = "1 month";
-    }
-
-    if (isSameDay(today, oneWeekBefore)) {
+        timeFrame = "1 day";
+    } else if (isSameDay(today, twoDaysBefore)) {
         sendReminder = true;
-        timeFrame = "1 week";
+        timeFrame = "2 days";
     }
 
     return { docType, expiryDate, sendReminder, timeFrame };
