@@ -1,0 +1,79 @@
+const Tool = require("../models/toolModel");
+
+module.exports.addTool = async (req, res) => {
+    try {
+        const { toolName, planDuration, expiryDate, cost, name, email } = req.body;
+
+        const toolData = await Tool.create({
+            toolName, planDuration, expiryDate, cost, name, email
+        });
+
+        const savedData = await toolData.save();
+
+        return res.status(201).json({ success: true, message: "Tool Added Successfully.", data: savedData });
+
+    } catch (error) {
+        return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
+    }
+}
+
+module.exports.updateTool = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { toolName, planDuration, expiryDate, cost, name, email } = req.body;
+
+        const updateData = await Tool.findByIdAndUpdate(id, {
+            toolName, planDuration, expiryDate, cost, name, email
+        }, { new: true });
+
+        return res.status(200).json({ success: true, message: "Tool Updated Successfully.", data: updateData });
+
+    } catch (error) {
+        return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
+    }
+}
+
+module.exports.getTool = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const getData = await Tool.findById(id);
+
+        if (!getData || getData.length === 0) {
+            return res.status(404).json({ success: false, message: "Tool Not Found.", data: null });
+        }
+
+        return res.status(200).json({ success: false, message: "Tool Get Successfully.", data: getData });
+
+    } catch (error) {
+        return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
+    }
+}
+
+module.exports.getTools = async (req, res) => {
+    try {
+        const getData = await Tool.find();
+
+        return res.status(200).json({ success: false, message: "Tools Get Successfully.", data: getData });
+
+    } catch (error) {
+        return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
+    }
+}
+
+module.exports.deleteTool = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const deleteData = await Tool.findByIdAndDelete(id);
+
+        if (!deleteData || deleteData.length === 0) {
+            return res.status(404).json({ success: false, message: "Tool Not Found.", data: null });
+        }
+
+        return res.status(200).json({ success: false, message: "Tool Deleted Successfully.", data: deleteData });
+
+    } catch (error) {
+        return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
+    }
+}
