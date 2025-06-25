@@ -11,22 +11,23 @@ const officersSchema = new mongoose.Schema({
   city: { type: String },
   state: { type: String },
   postalCode: { type: String },
-  country: { type: String,},
+  country: { type: String, },
   employeeNumber: { type: String },
   phoneNumber: { type: String },
-  drivingLicense: { type: Object},
-  licenseExpiryDate: { type: Date },
-  firearmPermit: { type: Object },
-  permitExpiryDate: { type: Date },
-  securityGuardCard: { type: Object },
-  cardExpiryDate: { type: Date },
+  documentDetails: [{
+    documentName: { type: String },
+    documentNumber: { type: String },
+    documentFile: { type: Object },
+    startDate: { type: Date },
+    expiryDate: { type: Date },
+  }],
   pushoverKey: { type: String },
   emailAddress: { type: String },
   websiteURL: { type: String, default: null },
   clientId: { type: mongoose.Schema.ObjectId, ref: "Client" },
   adminId: { type: mongoose.Schema.ObjectId, ref: "Officer" },
   assignSiteIds: [{ type: mongoose.Schema.ObjectId, ref: "Site" }],
-  isSupervisor: { type: Boolean,  default: false },
+  isSupervisor: { type: Boolean, default: false },
   customerSourceId: { type: Number },
   payrollEmployeeNumber: { type: String },
   overtimePaidWeekly: { type: Boolean, default: false },
@@ -45,9 +46,16 @@ const officersSchema = new mongoose.Schema({
   companyLogo: { type: Object, default: null },
   firstDayOfWeek: { type: Number, default: null },
   role: { type: String, enum: ['officer', 'clientUser', 'siteUser', 'CCR', 'admin'], default: 'officer' },
-  
+
 }, { timestamps: true });
 
 const Officer = mongoose.model('Officer', officersSchema);
 
 module.exports = Officer;
+
+  // drivingLicense: { type: Object},
+  // licenseExpiryDate: { type: Date },
+  // firearmPermit: { type: Object },
+  // permitExpiryDate: { type: Date },
+  // securityGuardCard: { type: Object },
+  // cardExpiryDate: { type: Date },

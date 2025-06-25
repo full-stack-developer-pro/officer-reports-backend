@@ -6,7 +6,7 @@ const jwtService = require('../services/jwtService');
 module.exports.officerCreate = async (req, res) => {
     try {
         const { clientId, employeeNumber, assignSiteIds, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
-            state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword, licenseExpiryDate, permitExpiryDate, cardExpiryDate,
+            state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword,
             timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily, role,
             apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2 } = req.body;
 
@@ -43,7 +43,21 @@ module.exports.officerCreate = async (req, res) => {
 
         const hashedPassword = await bcryptService.hashPassword(password);
 
-        const files = req.files;
+        const documentDetails = [];
+        const { documentName, documentNumber, startDate, expiryDate } = req.body;
+        const files = req.files['documentFile'] || [];
+
+        if (Array.isArray(documentName)) {
+            for (let i = 0; i < documentName.length; i++) {
+                documentDetails.push({
+                    documentName: documentName[i],
+                    documentNumber: documentNumber[i],
+                    documentFile: files[i] ? { url: files[i].path, public_id: files[i].filename } : {},
+                    startDate: startDate[i],
+                    expiryDate: expiryDate[i]
+                });
+            }
+        }
 
         const newUser = new Officer({
             clientId: clientId,
@@ -79,12 +93,7 @@ module.exports.officerCreate = async (req, res) => {
             payRateOvertime: payRateOvertime,
             payRateOvertime2: payRateOvertime2,
             role: role,
-            licenseExpiryDate: licenseExpiryDate, 
-            permitExpiryDate: permitExpiryDate, 
-            cardExpiryDate: cardExpiryDate,
-            drivingLicense: files.drivingLicense ? files.drivingLicense[0] : null,
-            firearmPermit: files.firearmPermit ? files.firearmPermit[0] : null,
-            securityGuardCard: files.securityGuardCard ? files.securityGuardCard[0] : null
+            documentDetails
         });
         const savedUser = await newUser.save();
 
@@ -99,7 +108,7 @@ module.exports.officerUpdate = async (req, res) => {
     try {
         const { _id } = req.params;
         const {
-            firstName, lastName, employeeNumber, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2, licenseExpiryDate, permitExpiryDate, cardExpiryDate,
+            firstName, lastName, employeeNumber, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2,
             city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
             apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName
         } = req.body;
@@ -112,6 +121,22 @@ module.exports.officerUpdate = async (req, res) => {
         const existingEmail = await Officer.findOne({ emailAddress, _id: { $ne: _id } });
         if (existingEmail) {
             return res.status(400).json({ success: false, message: 'Email Address already exists.' });
+        }
+
+        const documentDetails = [];
+        const { documentName, documentNumber, startDate, expiryDate } = req.body;
+        const files = req.files['documentFile'] || [];
+
+        if (Array.isArray(documentName)) {
+            for (let i = 0; i < documentName.length; i++) {
+                documentDetails.push({
+                    documentName: documentName[i],
+                    documentNumber: documentNumber[i],
+                    documentFile: files[i] ? { url: files[i].path, public_id: files[i].filename } : {},
+                    startDate: startDate[i],
+                    expiryDate: expiryDate[i]
+                });
+            }
         }
 
         const updateFields = {
@@ -142,21 +167,10 @@ module.exports.officerUpdate = async (req, res) => {
             payRateOvertime,
             payRateOvertime2,
             userName,
-            licenseExpiryDate, 
-            permitExpiryDate, 
-            cardExpiryDate,
         };
 
-        const files = req.files;
-
-        if (files?.drivingLicense) {
-            updateFields.drivingLicense = files.drivingLicense[0];
-        }
-        if (files?.firearmPermit) {
-            updateFields.firearmPermit = files.firearmPermit[0];
-        }
-        if (files?.securityGuardCard) {
-            updateFields.securityGuardCard = files.securityGuardCard[0];
+        if (documentDetails.length > 0) {
+            updateFields.documentDetails = documentDetails;
         }
 
         const updatedData = await Officer.findByIdAndUpdate(_id, updateFields, { new: true });

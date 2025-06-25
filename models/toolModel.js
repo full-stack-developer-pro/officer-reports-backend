@@ -7,6 +7,9 @@ const toolSchema = new mongoose.Schema({
     planDuration: {
         type: String,
     },
+    startDate: {
+        type: Date,
+    },
     expiryDate: {
         type: Date,
     },

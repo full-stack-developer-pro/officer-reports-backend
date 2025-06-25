@@ -3,6 +3,7 @@ const Joi = require('joi');
 module.exports.addToolSchema = Joi.object({
     toolName: Joi.string().optional(),
     planDuration: Joi.string().required(),
+    startDate: Joi.date().optional(),
     expiryDate: Joi.date().required(),
     cost: Joi.number().optional(),
     name: Joi.string().optional(),
@@ -13,6 +14,7 @@ module.exports.addToolSchema = Joi.object({
 module.exports.updateToolSchema = Joi.object({
     toolName: Joi.string().optional(),
     planDuration: Joi.string().optional(),
+    startDate: Joi.date().optional(),
     expiryDate: Joi.date().optional(),
     cost: Joi.number().optional(),
     name: Joi.string().optional(),
