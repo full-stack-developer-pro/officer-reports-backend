@@ -7,6 +7,7 @@ module.exports.addToolSchema = Joi.object({
     cost: Joi.number().optional(),
     name: Joi.string().optional(),
     email: Joi.string().optional(),
+    phoneNo: Joi.string().optional(),
 });
 
 module.exports.updateToolSchema = Joi.object({
@@ -16,4 +17,5 @@ module.exports.updateToolSchema = Joi.object({
     cost: Joi.number().optional(),
     name: Joi.string().optional(),
     email: Joi.string().optional(),
+    phoneNo: Joi.string().optional(),
 });
