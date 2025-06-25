@@ -23,13 +23,23 @@ app.use('/uploads', express.static('uploads'));
 processReports();
 //sendExpiryReminders();
 
+// app.get('/run-cron', async (req, res) => {
+//     try {
+//         await sendExpiryReminders();
+//         res.send('OK');
+//     } catch (err) {
+//         console.error('Error running cron:', err);
+//         res.status(500).send('Error');
+//     }
+// });
+
 app.get('/run-cron', async (req, res) => {
     try {
-        await sendExpiryReminders();
-        res.send('OK');
+        await sendExpiryReminders(true);
+        res.status(200).end();
     } catch (err) {
-        console.error('Error running cron:', err);
-        res.status(500).send('Error');
+        console.error('Cron error:', err.message);
+        res.status(500).end();
     }
 });
 
