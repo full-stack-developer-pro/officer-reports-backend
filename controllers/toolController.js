@@ -2,10 +2,10 @@ const Tool = require("../models/toolModel");
 
 module.exports.addTool = async (req, res) => {
     try {
-        const { toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo } = req.body;
+        const { toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber } = req.body;
 
         const toolData = await Tool.create({
-            toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo
+            toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber
         });
 
         const savedData = await toolData.save();
@@ -20,10 +20,10 @@ module.exports.addTool = async (req, res) => {
 module.exports.updateTool = async (req, res) => {
     try {
         const { id } = req.params;
-        const { toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo } = req.body;
+        const { toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber } = req.body;
 
         const updateData = await Tool.findByIdAndUpdate(id, {
-            toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo
+            toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber
         }, { new: true });
 
         return res.status(200).json({ success: true, message: "Tool Updated Successfully.", data: updateData });

@@ -44,12 +44,21 @@ require('./db/database').connectdb();
 require('./db/routes').set_routes(app)
 
 app.use((err, req, res, next) => {
-    if (err && err.error && err.error.message) {
-        res.status(400).send({ sucees: false, message: err.error.message })
-    } else {
-        next()
-    }
-})
+  if (err && err.error && err.type) {
+    return res.status(400).json({
+      success: false,
+      message: 'Validation error',
+      type: err.type,
+      details: err.error.details,
+    });
+  }
+  return res.status(500).json({
+    success: false,
+    message: 'Internal Server Error',
+    error: err.message || 'Unexpected Error'
+  });
+});
+
 app.listen(port, (req, res) => {
     console.log('Server is listening on Port:', port)
 })

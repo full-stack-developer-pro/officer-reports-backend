@@ -25,6 +25,15 @@ const toolSchema = new mongoose.Schema({
     phoneNo: {
         type: String,
     },
+    toolEmailId: {
+        type: String,
+    },
+    password: {
+       type: String,
+    },
+    accountNumber: {
+        type: String
+    }
 },
     { timestamps: true },
 );

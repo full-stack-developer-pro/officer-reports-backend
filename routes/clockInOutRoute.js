@@ -7,7 +7,7 @@ const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 
 
-app.post('/shift-start', checkUserAuth, auth.officer,  validator.body(clockValidator.clockInSchema), Controller.startShift);
+app.post('/shift-start', checkUserAuth, auth.officer, Controller.startShift);
 app.post('/shift-end', checkUserAuth, auth.officer,  validator.body(clockValidator.clockOutSchema), Controller.endShift);  
 app.get('/get/:clientSiteId', checkUserAuth, auth.officer, Controller.getClockInOut);
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAll);

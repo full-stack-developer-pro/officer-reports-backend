@@ -7,7 +7,7 @@ const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 
 
-app.post('/add', checkUserAuth, auth.admin, validator.body(sitesValidator.sitesAddSchema), Controller.addSite); 
+app.post('/add', checkUserAuth, auth.admin, Controller.addSite); 
 app.put('/update/:siteId', checkUserAuth, Controller.updateSite); 
 app.get("/get/:_id", Controller.siteGetById);
 app.get("/getAll", checkUserAuth, Controller.getAllSites);

@@ -10,8 +10,6 @@ const sendExpiryReminders = async () => {
             documentDetails: { $exists: true, $ne: [] }
         });
 
-        console.log("officer", officers)
-
         const admins = await Officer.find({ role: "admin" });
         const adminEmails = admins.map(admin => admin.emailAddress).filter(Boolean);
 

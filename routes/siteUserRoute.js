@@ -6,7 +6,7 @@ const userValidator = require('../validatorModels/clientUserValidator');
 const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 
-app.post('/add', checkUserAuth, auth.admin, validator.body(userValidator.userAddSchema), Controller.siteUserCreate); 
+app.post('/add', checkUserAuth, auth.admin, Controller.siteUserCreate); 
 app.put('/update/:id',  checkUserAuth, auth.admin, Controller.userUpdate); 
 app.get('/get/:_id', checkUserAuth, auth.admin, Controller.userGetById); 
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllUsers); 

@@ -8,7 +8,7 @@ const auth = require("../services/roleService");
 const upload = require('../services/multerService');
 
 
-app.post('/add', checkUserAuth, auth.officer, validator.body(tempValidator.temperatureSchema), Controller.temperatureLogCreate);  
+app.post('/add', checkUserAuth, auth.officer, Controller.temperatureLogCreate);  
 app.get("/get/:_id", checkUserAuth, auth.adminOrOfficer, Controller.temperatureLogGetById);
 app.get("/getAll", checkUserAuth, auth.admin, Controller.getAllTemperatureLog);
 app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.temperatureLogDelete);

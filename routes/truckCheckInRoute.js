@@ -7,7 +7,7 @@ const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 const upload = require('../services/multerService');
 
-app.post('/add', checkUserAuth, auth.officer, upload.array("attachments"),validator.body(truckCheckInValidator.truckCheckInSchema), Controller.truckCheckInCreate);
+app.post('/add', checkUserAuth, auth.officer, upload.array("attachments"), Controller.truckCheckInCreate);
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.truckCheckInGetById);
 app.get('/getAll', checkUserAuth, auth.adminOrOfficer, Controller.getAllTruckCheckIn);
 app.get('/getByUserId/:userId', checkUserAuth, auth.officer, Controller.getAllTruckLogsByUserId);

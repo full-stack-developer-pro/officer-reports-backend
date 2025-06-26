@@ -6,7 +6,7 @@ const tourStopValidator = require('../validatorModels/tourStopScanValidator');
 const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 
-app.post('/check-in', checkUserAuth, auth.officer, validator.body(tourStopValidator.checkInScanSchema), Controller.checkInScan); 
+app.post('/check-in', checkUserAuth, auth.officer, Controller.checkInScan); 
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllTourCheckIn);
 app.get('/get/:id', checkUserAuth, auth.admin, Controller.getTourCheckIn);
 app.post('/filter', checkUserAuth, auth.admin, Controller.filterTourCheckIn);

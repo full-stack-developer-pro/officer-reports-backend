@@ -7,7 +7,7 @@ const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 const upload = require('../services/multerService');
 
-app.post('/add', checkUserAuth, auth.officer, upload.array("attachments"),validator.body(parkingValidator.addParkingReportSchema), Controller.parkingViolationReportAdd);
+app.post('/add', checkUserAuth, auth.officer, upload.array("attachments"), Controller.parkingViolationReportAdd);
 app.put('/update/:id', upload.array("attachments"), Controller.parkingViolationReportUpdate);
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.parkingViolationReportGetById);
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllParkingViolationReport);

@@ -52,10 +52,3 @@ const officersSchema = new mongoose.Schema({
 const Officer = mongoose.model('Officer', officersSchema);
 
 module.exports = Officer;
-
-  // drivingLicense: { type: Object},
-  // licenseExpiryDate: { type: Date },
-  // firearmPermit: { type: Object },
-  // permitExpiryDate: { type: Date },
-  // securityGuardCard: { type: Object },
-  // cardExpiryDate: { type: Date },
