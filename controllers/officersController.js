@@ -123,16 +123,25 @@ module.exports.officerUpdate = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Email Address already exists.' });
         }
 
+        const officer = await Officer.findById(_id);
+        if (!officer) {
+            return res.status(404).json({ success: false, message: 'Officer not found' });
+        }
+
+        const existingDocuments = officer.documentDetails || [];
+
         const documentDetails = [];
         const { documentName, documentNumber, startDate, expiryDate } = req.body;
-        const files = req.files['documentFile'] || [];
+        const files = req.files?.['documentFile'] || [];
 
         if (Array.isArray(documentName)) {
             for (let i = 0; i < documentName.length; i++) {
+                const existingDoc = existingDocuments[i] || {};
+
                 documentDetails.push({
                     documentName: documentName[i],
                     documentNumber: documentNumber[i],
-                    documentFile: files[i] ? { url: files[i].path, public_id: files[i].filename } : {},
+                    documentFile: files[i] ? { url: files[i].path, public_id: files[i].filename } : existingDoc.documentFile || {},
                     startDate: startDate[i],
                     expiryDate: expiryDate[i]
                 });
@@ -167,11 +176,8 @@ module.exports.officerUpdate = async (req, res) => {
             payRateOvertime,
             payRateOvertime2,
             userName,
+            documentDetails
         };
-
-        if (documentDetails.length > 0) {
-            updateFields.documentDetails = documentDetails;
-        }
 
         const updatedData = await Officer.findByIdAndUpdate(_id, updateFields, { new: true });
 

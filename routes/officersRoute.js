@@ -7,9 +7,7 @@ const { checkUserAuth } = require("../middleware/auth")
 const auth = require("../services/roleService");
 const upload = require('../services/multerService');
 
-app.post('/create', checkUserAuth, auth.admin, upload.fields([
-    {  name: 'documentFile' }
-]), Controller.officerCreate);
+app.post('/create', upload.fields([{ name: 'documentFile' }]), checkUserAuth, auth.admin, Controller.officerCreate);
 app.post('/login', validator.body(officerValidator.loginSchema), Controller.login);
 app.get("/get/:_id", checkUserAuth, auth.adminOrOfficer, Controller.officerGetById);
 app.get("/getAll", checkUserAuth, auth.adminOrOfficer, Controller.getAllOfficers);

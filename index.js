@@ -23,16 +23,6 @@ app.use('/uploads', express.static('uploads'));
 processReports();
 //sendExpiryReminders();
 
-// app.get('/run-cron', async (req, res) => {
-//     try {
-//         await sendExpiryReminders();
-//         res.send('OK');
-//     } catch (err) {
-//         console.error('Error running cron:', err);
-//         res.status(500).send('Error');
-//     }
-// });
-
 app.get('/run-cron', async (req, res) => {
     try {
         await sendExpiryReminders(true);

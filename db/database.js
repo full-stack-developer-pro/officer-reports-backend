@@ -17,7 +17,7 @@ if (isProduction) {
     ssl: true,
   };
 } else {
-  url = process.env.MONGO_URL_LOCAL;
+  url = process.env.MONGO_URL_DEVLOPMENT;
 }
 
 module.exports.connectdb = async () => {
