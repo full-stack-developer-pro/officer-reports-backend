@@ -131,11 +131,12 @@ module.exports.addSite = async (req, res) => {
             message: 'Site added successfully.',
             data: newSite
         });
-    } catch (err) {
+    } catch (error) {
+        console.log(error)
         res.status(500).json({
             success: false,
             message: 'Internal Server Error.',
-            error: err.message
+            error: error.message
         });
     }
 };
