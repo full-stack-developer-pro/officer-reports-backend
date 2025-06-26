@@ -121,18 +121,8 @@ module.exports.getMaps = async (req, res) => {
 };
 
 module.exports.addSite = async (req, res) => {
-    const { error, value } = sitesAddSchema.validate(req.body);
-
-    if (error) {
-        return res.status(400).json({
-            success: false,
-            message: error.details[0].message,
-            data: null
-        });
-    }
-
     try {
-        const newSite = new Sites(value);
+        const newSite = new Sites(req.body);
 
         await newSite.save();
 
@@ -243,7 +233,7 @@ module.exports.getAllSites = async (req, res) => {
             response.success = false;
             response.message = "Sites Not Found.";
             response.data = null;
-            res.status(404).json(response);
+            res.status(200).json(response);
         } else {
             response.success = true;
             response.message = "Sites Get Successfully.";
