@@ -12,20 +12,23 @@ const scheduleSchema = new mongoose.Schema({
         required: true
     },
     from: {
-        type: String,
+        type: Date,
     },
     to: {
-        type: String,
-    },
-    timezone: {
-        type: String,
+        type: Date,
     },
     body: {
         type: String,
     },
+    sameTimeForAllDays: {
+        type: Boolean,
+    },
+    differentTimeForDays: {
+        type: Boolean,
+    },
     dates: [
         {
-            date: { type: String },
+            date: { type: Date },
             day: { type: String },
             startTime: { type: String },
             endTime: { type: String },
