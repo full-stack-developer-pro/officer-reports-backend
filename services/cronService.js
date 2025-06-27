@@ -3,8 +3,11 @@ const Tool = require('../models/toolModel');
 const emailService = require('./emailService');
 const cron = require('node-cron');
 
-const sendExpiryReminders = async () => {
+const sendExpiryReminders = async (silent = false) => {
     try {
+        const log = silent ? () => { } : console.log;
+        const errorLog = silent ? () => { } : console.error;
+
         const officers = await Officer.find({
             role: "officer",
             documentDetails: { $exists: true, $ne: [] }
@@ -36,7 +39,7 @@ const sendExpiryReminders = async () => {
                             )
                         );
                     } catch (emailError) {
-                        console.error("Email error:", emailError);
+                        errorLog("Email error:", emailError);
                     }
                 }
             }
@@ -70,7 +73,7 @@ const sendExpiryReminders = async () => {
                     try {
                         await emailService.sendEmail(admin.emailAddress, subject, adminSelfMessage);
                     } catch (emailError) {
-                        console.error("Email error (Admin Self Reminder):", emailError);
+                        errorLog("Email error:", emailError);
                     }
                 }
             }
@@ -105,13 +108,13 @@ const sendExpiryReminders = async () => {
                         )
                     );
                 } catch (emailError) {
-                    console.error("Email error (Tool Reminder):", emailError);
+                    errorLog("Email error:", emailError);
                 }
             }
         }
 
     } catch (err) {
-        console.error("Error in reminder cron:", err);
+        if (!silent) console.error("Error in reminder cron:", err);
     }
 };
 

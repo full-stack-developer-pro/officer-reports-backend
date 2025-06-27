@@ -117,38 +117,61 @@ module.exports.createSchedule = async (req, res) => {
 
         await schedule.save();
 
-        // const officer = await Officer.findById(officerId).populate("clientId");
-        // const site = await Site.findById(siteId);
-
-        // const officerEmail = officer.emailAddress;
-        // const clientEmail = officer.clientId.emailAddress;
-
-        // const officerMessage = `
-        //     <h3>Hello ${officer.firstName}</h3>
-        //     <p>You have been assigned a new schedule:</p>
-        //     <ul>
-        //         <li><strong>Site Name:</strong> ${site.siteName}</li>
-        //         <li><strong>Start Time:</strong> ${fromDate.format('DD/MM/YYYY HH:mm A')}</li>
-        //         <li><strong>End Time:</strong> ${toDate.format('DD/MM/YYYY HH:mm A')}</li>
-        //     </ul>
-        // `;
-
-        // const clientMessage = `
-        //     <h3>New Officer Schedule</h3>
-        //     <p>${body}</p>
-        // `;
-
-        // Promise.all([
-        //     sendEmail(officerEmail, 'New Schedule Assigned', officerMessage),
-        //     sendEmail(clientEmail, 'New Officer Schedule', clientMessage)
-        // ]);
-
-        return res.status(201).json({
+        res.status(201).json({
             success: true,
             message: "Schedule created successfully",
             data: schedule
         });
 
+        try {
+            const officer = await Officer.findById(officerId).populate("clientId");
+            const site = await Site.findById(siteId);
+
+            const officerEmail = officer.emailAddress;
+            const clientEmail = officer.clientId.emailAddress;
+
+            const formattedFrom = moment(schedule.from).format('DD/MM/YYYY');
+            const formattedTo = moment(schedule.to).format('DD/MM/YYYY');
+
+            officerEmailContent = `
+    <h3>Hello ${officer.firstName}</h3>
+    <p>You have been assigned a new schedule at <strong>${site.siteName}</strong>.</p>
+    <ul>
+        <li><strong>Start Date:</strong> ${formattedFrom}</li>
+        <li><strong>End Date:</strong> ${formattedTo}</li>
+    </ul>
+    <p><strong>Schedule Breakdown:</strong></p>
+    <ul>
+        ${schedule.dates.map(d => `
+            <li>${moment(d.date).format('DD/MM/YYYY')} (${d.day}): ${d.startTime} to ${d.endTime}</li>
+        `).join('')}
+    </ul>
+`;
+
+            clientEmailContent = `
+    <h3>New Officer Schedule Assigned</h3>
+    <p>An officer has been scheduled for the following details:</p>
+    <ul>
+        <li><strong>Officer Name:</strong> ${officer.firstName} ${officer.lastName}</li>
+        <li><strong>Site Name:</strong> ${site.siteName}</li>
+        <li><strong>Start Date:</strong> ${formattedFrom}</li>
+        <li><strong>End Date:</strong> ${formattedTo}</li>
+    </ul>
+    <p><strong>Schedule Breakdown:</strong></p>
+    <ul>
+        ${schedule.dates.map(d => `
+            <li>${moment(d.date).format('DD/MM/YYYY')} (${d.day}): ${d.startTime} to ${d.endTime}</li>
+        `).join('')}
+    </ul>
+`;
+            await Promise.all([
+                sendEmail(officerEmail, 'New Schedule Assigned', officerEmailContent),
+                sendEmail(clientEmail, 'New Officer Schedule', clientEmailContent)
+            ]);
+
+        } catch (emailErr) {
+            console.error("Error sending emails:", emailErr);
+        }
     } catch (err) {
         console.error(err);
         return res.status(500).json({

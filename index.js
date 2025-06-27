@@ -25,7 +25,8 @@ processReports();
 
 app.get('/run-cron', async (req, res) => {
     try {
-        await sendExpiryReminders(true);
+       const silent = req.query.silent === 'true';
+        await sendExpiryReminders(silent);
         res.status(200).end();
     } catch (err) {
         console.error('Cron error:', err.message);
