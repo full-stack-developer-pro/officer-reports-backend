@@ -108,7 +108,7 @@ module.exports.officerUpdate = async (req, res) => {
     try {
         const { _id } = req.params;
         const {
-            firstName, lastName, employeeNumber, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2,
+            firstName, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2,
             city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
             apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName
         } = req.body;
@@ -126,26 +126,6 @@ module.exports.officerUpdate = async (req, res) => {
         const officer = await Officer.findById(_id);
         if (!officer) {
             return res.status(404).json({ success: false, message: 'Officer not found' });
-        }
-
-        const existingDocuments = officer.documentDetails || [];
-
-        const documentDetails = [];
-        const { documentName, documentNumber, startDate, expiryDate } = req.body;
-        const files = req.files?.['documentFile'] || [];
-
-        if (Array.isArray(documentName)) {
-            for (let i = 0; i < documentName.length; i++) {
-                const existingDoc = existingDocuments[i] || {};
-
-                documentDetails.push({
-                    documentName: documentName[i],
-                    documentNumber: documentNumber[i],
-                    documentFile: files[i] ? { url: files[i].path, public_id: files[i].filename } : existingDoc.documentFile || {},
-                    startDate: startDate[i],
-                    expiryDate: expiryDate[i]
-                });
-            }
         }
 
         const updateFields = {
@@ -176,8 +156,30 @@ module.exports.officerUpdate = async (req, res) => {
             payRateOvertime,
             payRateOvertime2,
             userName,
-            documentDetails
+            companyName
         };
+
+        const { documentName, documentNumber, startDate, expiryDate } = req.body;
+        const files = req.files?.['documentFile'] || [];
+
+        if (Array.isArray(documentName) && documentName.length > 0) {
+            const existingDocuments = officer.documentDetails || [];
+            const documentDetails = [];
+
+            for (let i = 0; i < documentName.length; i++) {
+                const existingDoc = existingDocuments[i] || {};
+
+                documentDetails.push({
+                    documentName: documentName[i],
+                    documentNumber: documentNumber[i],
+                    documentFile: files[i] ? { url: files[i].path, public_id: files[i].filename } : existingDoc.documentFile || {},
+                    startDate: startDate[i],
+                    expiryDate: expiryDate[i]
+                });
+            }
+
+            updateFields.documentDetails = documentDetails;
+        }
 
         const updatedData = await Officer.findByIdAndUpdate(_id, updateFields, { new: true });
 
