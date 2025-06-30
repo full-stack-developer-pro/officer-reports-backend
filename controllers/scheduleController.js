@@ -306,3 +306,28 @@ module.exports.scheduleDelete = async (req, res) => {
         res.status(500).json(response);
     }
 }
+
+module.exports.filter = async (req, res) => {
+    try {
+        const { siteId, officerId } = req.query;
+
+        const query = {};
+        if (siteId) query.siteId = siteId;
+        if (officerId) query.officerId = officerId;
+
+
+        const schedules = await Schedule.find(query)
+            .populate({
+                path: 'siteId',
+                select: 'siteName'
+            })
+            .populate({
+                path: 'officerId',
+                select: 'firstName emailAddress phoneNumber'
+            });
+
+        return res.status(200).json({ success: true, message: "Filtered Successfully.", data: schedules });
+    } catch (err) {
+        return res.status(500).json({success: false, message: 'Internal Server Error', data: null });
+    }
+};

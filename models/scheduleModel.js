@@ -4,12 +4,10 @@ const scheduleSchema = new mongoose.Schema({
     siteId: {
         type: mongoose.Schema.ObjectId,
         ref: "Site",
-        required: true
     },
     officerId: {
         type: mongoose.Schema.ObjectId,
         ref: "Officer",
-        required: true
     },
     from: {
         type: Date,
