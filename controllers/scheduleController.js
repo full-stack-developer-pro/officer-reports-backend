@@ -6,7 +6,7 @@ const response = require("../services/response");
 const { sendEmail } = require('../services/emailService');
 
 module.exports.createSchedule = async (req, res) => {
-    const { siteId, officerId, from, to, body, sameTimeForAllDays, differentTimeForDays, times } = req.body;
+    const { siteId, officerId, from, to, sameTimeForAllDays, differentTimeForDays, times } = req.body;
 
     const fromDate = new Date(from);
     const toDate = new Date(to);
@@ -59,7 +59,7 @@ module.exports.createSchedule = async (req, res) => {
                 const [endHours, endMinutes] = matchingTime.endTime.split(':').map(Number);
 
                 const shiftStart = moment(currentDate).utc().hours(startHours).minutes(startMinutes).seconds(0);
-                let shiftEnd = moment(currentDate).utc().hours(endHours).minutes(endMinutes).seconds(0)
+                let shiftEnd = moment(currentDate).utc().hours(endHours).minutes(endMinutes).seconds(0);
 
                 if (shiftEnd.isSameOrBefore(shiftStart)) {
                     shiftEnd.add(1, 'day');
@@ -89,7 +89,6 @@ module.exports.createSchedule = async (req, res) => {
             officerId,
             from: fromDate,
             to: toDate,
-            body,
             sameTimeForAllDays,
             differentTimeForDays,
             dates
@@ -153,188 +152,11 @@ module.exports.createSchedule = async (req, res) => {
         console.error(err);
         return res.status(500).json({
             success: false,
-            message: "An error occurred while creating the schedule.",
+            message: "Internal Server Error.",
             data: null
         });
     }
 };
-
-// module.exports.createSchedule = async (req, res) => {
-//     const { siteId, officerId, from, to, body, sameTimeForAllDays, differentTimeForDays, times } = req.body;
-
-//     const fromDate = new Date(from);
-//     const toDate = new Date(to);
-
-//     try {
-//         const overlappingSchedule = await Schedule.findOne({
-//             officerId,
-//             $or: [
-//                 { from: { $lt: toDate }, to: { $gt: fromDate } },
-//                 { from: { $gte: fromDate, $lt: toDate } },
-//                 { to: { $gt: fromDate, $lte: toDate } },
-//                 { from: { $lte: fromDate }, to: { $gte: toDate } }
-//             ]
-//         });
-
-
-//         if (overlappingSchedule) {
-//             return res.status(400).json({
-//                 success: false,
-//                 message: "This officer already has a schedule during the specified time period.",
-//                 data: null
-//             });
-//         }
-
-//         const dates = [];
-
-//         if (sameTimeForAllDays) {
-//             if (!Array.isArray(times) || times.length < 7) {
-//                 return res.status(400).json({
-//                     success: false,
-//                     message: "Please provide timing details for all 7 days.",
-//                     data: null
-//                 });
-//             }
-
-//             let currentDate = moment(fromDate);
-//             while (currentDate.isSameOrBefore(toDate, 'day')) {
-//                 const currentDay = currentDate.format('dddd');
-//                 const matchingTime = times.find(t => t.day.toLowerCase() === currentDay.toLowerCase());
-
-//                 if (!matchingTime) {
-//                     return res.status(400).json({
-//                         success: false,
-//                         message: `Timing for '${currentDay}' is missing in the 'times' array.`,
-//                         data: null
-//                     });
-//                 }
-
-//                 dates.push({
-//                     date: currentDate.toDate(),
-//                     day: currentDay,
-//                     startTime: matchingTime.startTime,
-//                     endTime: matchingTime.endTime
-//                 });
-
-//                 currentDate.add(1, 'days');
-//             }
-//         } else if (differentTimeForDays) {
-//             if (!Array.isArray(times) || times.length < 7) {
-//                 return res.status(400).json({
-//                     success: false,
-//                     message: "Please provide timing details for all 7 days.",
-//                     data: null
-//                 });
-//             }
-
-//             let currentDate = moment(fromDate);
-//             while (currentDate.isSameOrBefore(toDate, 'day')) {
-//                 const currentDay = currentDate.format('dddd');
-//                 const matchingTime = times.find(t => t.day.toLowerCase() === currentDay.toLowerCase());
-
-//                 if (!matchingTime) {
-//                     return res.status(400).json({
-//                         success: false,
-//                         message: `Timing for '${currentDay}' is missing in the 'times' array.`,
-//                         data: null
-//                     });
-//                 }
-
-//                 dates.push({
-//                     date: currentDate.toDate(),
-//                     day: currentDay,
-//                     startTime: matchingTime.startTime,
-//                     endTime: matchingTime.endTime
-//                 });
-
-//                 currentDate.add(1, 'days');
-//             }
-//         }
-//         else {
-//             return res.status(400).json({
-//                 success: false,
-//                 message: "Please specify either 'Same Time For All Days' or 'Different Time For Days'.",
-//                 data: null
-//             });
-//         }
-
-//         const schedule = new Schedule({
-//             siteId,
-//             officerId,
-//             from: fromDate,
-//             to: toDate,
-//             body,
-//             sameTimeForAllDays,
-//             differentTimeForDays,
-//             dates
-//         });
-
-//         await schedule.save();
-
-//         res.status(201).json({
-//             success: true,
-//             message: "Schedule created successfully",
-//             data: schedule
-//         });
-
-//         try {
-//             const officer = await Officer.findById(officerId).populate("clientId");
-//             const site = await Site.findById(siteId);
-
-//             const officerEmail = officer.emailAddress;
-//             const clientEmail = officer.clientId.emailAddress;
-
-//             const formattedFrom = moment(schedule.from).format('DD/MM/YYYY');
-//             const formattedTo = moment(schedule.to).format('DD/MM/YYYY');
-
-//             officerEmailContent = `
-//     <h3>Hello ${officer.firstName}</h3>
-//     <p>You have been assigned a new schedule at <strong>${site.siteName}</strong>.</p>
-//     <ul>
-//         <li><strong>Start Date:</strong> ${formattedFrom}</li>
-//         <li><strong>End Date:</strong> ${formattedTo}</li>
-//     </ul>
-//     <p><strong>Schedule Breakdown:</strong></p>
-//     <ul>
-//         ${schedule.dates.map(d => `
-//             <li>${moment(d.date).format('DD/MM/YYYY')} (${d.day}): ${d.startTime} to ${d.endTime}</li>
-//         `).join('')}
-//     </ul>
-// `;
-
-//             clientEmailContent = `
-//     <h3>New Officer Schedule Assigned</h3>
-//     <p>An officer has been scheduled for the following details:</p>
-//     <ul>
-//         <li><strong>Officer Name:</strong> ${officer.firstName} ${officer.lastName}</li>
-//         <li><strong>Site Name:</strong> ${site.siteName}</li>
-//         <li><strong>Start Date:</strong> ${formattedFrom}</li>
-//         <li><strong>End Date:</strong> ${formattedTo}</li>
-//     </ul>
-//     <p><strong>Schedule Breakdown:</strong></p>
-//     <ul>
-//         ${schedule.dates.map(d => `
-//             <li>${moment(d.date).format('DD/MM/YYYY')} (${d.day}): ${d.startTime} to ${d.endTime}</li>
-//         `).join('')}
-//     </ul>
-// `;
-//             await Promise.all([
-//                 sendEmail(officerEmail, 'New Schedule Assigned', officerEmailContent),
-//                 sendEmail(clientEmail, 'New Officer Schedule', clientEmailContent)
-//             ]);
-
-//         } catch (emailErr) {
-//             console.error("Error sending emails:", emailErr);
-//         }
-//     } catch (err) {
-//         console.error(err);
-//         return res.status(500).json({
-//             success: false,
-//             message: "An error occurred while creating the schedule.",
-//             data: null
-//         });
-//     }
-// };
 
 module.exports.scheduleGetById = async (req, res) => {
     try {
