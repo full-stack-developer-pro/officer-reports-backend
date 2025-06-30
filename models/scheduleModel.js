@@ -15,9 +15,6 @@ const scheduleSchema = new mongoose.Schema({
     to: {
         type: Date,
     },
-    body: {
-        type: String,
-    },
     sameTimeForAllDays: {
         type: Boolean,
     },
@@ -28,8 +25,8 @@ const scheduleSchema = new mongoose.Schema({
         {
             date: { type: Date },
             day: { type: String },
-            startTime: { type: String },
-            endTime: { type: String },
+            startDateTime: { type: Date },
+            endDateTime: { type: Date }
         },
     ],
 },
