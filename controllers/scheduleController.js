@@ -195,17 +195,10 @@ module.exports.getAllSchedule = async (req, res) => {
                 select: 'firstName emailAddress phoneNumber'
             });
 
-        if (!getData || getData.length === 0) {
-            response.success = false;
-            response.message = "Schedule Not Found.";
-            response.data = null;
-            res.status(404).json(response);
-        } else {
             response.success = true;
             response.message = "Schedule Get Successfully.";
             response.data = getData;
             res.status(200).json(response);
-        }
     } catch (error) {
         response.success = false;
         response.message = "Internal Server Error";
@@ -226,13 +219,6 @@ module.exports.getAllScheduleByUserId = async (req, res) => {
                 path: 'officerId',
                 select: 'firstName emailAddress phoneNumber'
             });
-
-        if (!getData || getData.length === 0) {
-            response.success = false;
-            response.message = "Schedule Not Found.";
-            response.data = null;
-            res.status(404).json(response);
-        }
 
         const updatedData = getData.map(schedule => {
             const siteName = schedule.siteId.siteName;

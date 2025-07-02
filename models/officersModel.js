@@ -14,6 +14,7 @@ const officersSchema = new mongoose.Schema({
   country: { type: String, },
   employeeNumber: { type: String },
   phoneNumber: { type: String },
+  profileImage: { type: Object },
   documentDetails: [{
     documentName: { type: String },
     documentNumber: { type: String },

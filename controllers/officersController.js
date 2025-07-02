@@ -37,6 +37,8 @@ module.exports.officerCreate = async (req, res) => {
 
         const hashedPassword = await bcryptService.hashPassword(password);
 
+        const profileImageFile = req.files.find(file => file.fieldname === 'profileImage');
+
         const files = req.files.filter(file => file.fieldname.startsWith('documentFile['));
 
         const documentDetails = [];
@@ -92,7 +94,8 @@ module.exports.officerCreate = async (req, res) => {
             payRateOvertime,
             payRateOvertime2,
             role,
-            documentDetails
+            documentDetails,
+            profileImage: profileImageFile
         });
 
         const savedUser = await newUser.save();
@@ -104,107 +107,6 @@ module.exports.officerCreate = async (req, res) => {
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
     }
 };
-
-// module.exports.officerCreate = async (req, res) => {
-//     try {
-//         const { clientId, employeeNumber, assignSiteIds, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
-//             state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword,
-//             timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily, role,
-//             apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2 } = req.body;
-
-//         if (password !== confirmPassword) {
-//             return res.status(400).json({ success: false, message: "Passwords do not match", data: null });
-//         }
-//         const userData = req.info;
-
-//         const existingUser = await Officer.findOne({ userName });
-//         if (existingUser) {
-//             response.success = false;
-//             response.message = "UserName already exists";
-//             response.data = null;
-//             return res.status(409).send(response);
-//         }
-
-//         const existingUserEmail = await Officer.findOne({ emailAddress });
-//         if (existingUserEmail) {
-//             response.success = false;
-//             response.message = "Email address already exists";
-//             response.data = null;
-//             return res.status(409).send(response);
-//         }
-
-//         if (role === "admin") {
-//             const existingAdmin = await Officer.findOne({ role: { $in: ["admin"] } });
-//             if (existingAdmin) {
-//                 response.success = false;
-//                 response.message = `Bad request : You can not register with ${role}.`;
-//                 response.data = null;
-//                 return res.status(401).send(response);
-//             }
-//         }
-
-//         const hashedPassword = await bcryptService.hashPassword(password);
-
-//         const documentDetails = [];
-//         const { documentName, documentNumber, startDate, expiryDate } = req.body;
-//         const files = req.files['documentFile'] || [];
-
-//         if (Array.isArray(documentName)) {
-//             for (let i = 0; i < documentName.length; i++) {
-//                 documentDetails.push({
-//                     documentName: documentName[i],
-//                     documentNumber: documentNumber[i],
-//                     documentFile: files[i] ? { url: files[i].path, public_id: files[i].filename } : {},
-//                     startDate: startDate[i],
-//                     expiryDate: expiryDate[i]
-//                 });
-//             }
-//         }
-
-//         const newUser = new Officer({
-//             clientId: clientId,
-//             adminId: userData._id,
-//             employeeNumber: employeeNumber,
-//             assignSiteIds: assignSiteIds,
-//             isSupervisor: isSupervisor,
-//             firstName: firstName,
-//             lastName: lastName,
-//             emailAddress: emailAddress,
-//             phoneNumber: phoneNumber,
-//             companyName: companyName,
-//             address1: address1,
-//             address2: address2,
-//             city: city,
-//             state: state,
-//             postalCode: postalCode,
-//             pushoverKey: pushoverKey,
-//             country: country,
-//             customerSourceId: customerSourceId,
-//             userName: userName,
-//             password: hashedPassword,
-//             timeZoneId: timeZoneId,
-//             payrollEmployeeNumber: payrollEmployeeNumber,
-//             overtimePaidWeekly: overtimePaidWeekly,
-//             overtimePaidDaily: overtimePaidDaily,
-//             overtime2PaidDaily: overtime2PaidDaily,
-//             apply7ConsecDayRule: apply7ConsecDayRule,
-//             overtimeWeeklyAfterHrs: overtimeWeeklyAfterHrs,
-//             overtimeDailyAfterHrs: overtimeDailyAfterHrs,
-//             overtime2DailyAfterHrs: overtime2DailyAfterHrs,
-//             payRate: payRate,
-//             payRateOvertime: payRateOvertime,
-//             payRateOvertime2: payRateOvertime2,
-//             role: role,
-//             documentDetails
-//         });
-//         const savedUser = await newUser.save();
-
-//         return res.status(201).json({ success: true, message: "Officer Add successfully", data: savedUser });
-//     } catch (error) {
-//         console.error(error);
-//         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
-//     }
-// };
 
 module.exports.officerUpdate = async (req, res) => {
     try {
@@ -260,6 +162,13 @@ module.exports.officerUpdate = async (req, res) => {
             userName,
             companyName
         };
+
+        const profileImageFile = req.files.find(file => file.fieldname === 'profileImage');
+        if (profileImageFile) {
+            updateFields.profileImage = profileImageFile;
+        } else {
+            updateFields.profileImage = officer.profileImage;
+        }
 
         if (req.body.documentName || req.body.documentNumber) {
 
