@@ -28,14 +28,14 @@ const storage = new CloudinaryStorage({
       resourceType = 'video';
     } else if (allowedFileFormats.includes(fileExtension)) {
       resourceType = 'raw';
-      format = undefined;
+      format = fileExtension;
     }
 
     return {
       folder: 'uploads',
       resource_type: resourceType,
       public_id: `${Date.now()}_${file.originalname.split('.')[0]}`,
-      format: resourceType === 'raw' ? undefined : format,
+      format: format,
     };
   },
 });

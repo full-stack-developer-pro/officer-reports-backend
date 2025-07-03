@@ -1,0 +1,91 @@
+const TimeSheet = require("../models/timesheetModel");
+
+module.exports.createTimeSheet = async (req, res) => {
+    try {
+        const { userId, clientSiteId, comment, timeDetails } = req.body;
+
+        const sheetData = await TimeSheet.create({
+            userId, clientSiteId, comment, timeDetails
+        });
+
+        const saveddata = await sheetData.save();
+
+        return res.status(201).json({ success: true, message: "Data Added Successfully.", data: saveddata })
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: "Internal Server Error.", data: null })
+    }
+}
+
+module.exports.updateTimeSheet = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { userId, clientSiteId, comment, timeDetails } = req.body;
+
+        const timeSheetData = await TimeSheet.findByIdAndUpdate(id, {
+            userId, clientSiteId, comment, timeDetails
+        }, { new: true });
+
+        if (!timeSheetData) {
+            return res.status(404).json({ success: false, message: "Sheet not found", data: null });
+        }
+
+        return res.status(200).json({ success: true, message: "Data Updated Successfully", data: timeSheetData });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: "Internal Server Error", data: null });
+    }
+}
+
+module.exports.getById = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const sheetData = await TimeSheet.findById(id)
+            .populate({ path: "clientSiteId", select: "siteName" })
+            .populate({ path: "userId", select: "firstName lastName emailAddress phoneNumber" });
+
+        if (!sheetData) {
+            return res.status(404).json({ success: false, message: "Data Not Found", data: null });
+        }
+
+        return res.status(200).json({ success: true, message: "Get Successfully.", data: sheetData });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: "Internal Server Error", data: null });
+    }
+}
+
+module.exports.getAll = async (req, res) => {
+    try {
+        const sheetData = await TimeSheet.find()
+            .sort("-createdAt")
+            .populate({ path: "clientSiteId", select: "siteName" })
+            .populate({ path: "userId", select: "firstName lastName emailAddress phoneNumber" });
+
+        return res.status(200).json({ success: true, message: "All Data Get Successfully.", data: sheetData });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
+    }
+}
+
+module.exports.deleteTimeSheet = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const timeSheetData = await TimeSheet.findByIdAndDelete(id);
+
+        if (!timeSheetData) {
+            return res.status(404).json({ success: false, message: "Data Not Found", data: null });
+        }
+
+        return res.status(200).json({ success: true, message: "Time Sheet Deleted Successfully.", data: timeSheetData });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
+    }
+}

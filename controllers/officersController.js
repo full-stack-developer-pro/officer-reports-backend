@@ -112,9 +112,10 @@ module.exports.officerUpdate = async (req, res) => {
     try {
         const { _id } = req.params;
         const {
-            firstName, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2,
+            firstName, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2, isHandbookSigned,
             city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
-            apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName
+            apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName,
+            officerSign, officerSignDate
         } = req.body;
 
         const existingUserName = await Officer.findOne({ userName, _id: { $ne: _id } });
@@ -160,7 +161,10 @@ module.exports.officerUpdate = async (req, res) => {
             payRateOvertime,
             payRateOvertime2,
             userName,
-            companyName
+            companyName,
+            isHandbookSigned,
+            officerSign,
+            officerSignDate
         };
 
         const profileImageFile = req.files.find(file => file.fieldname === 'profileImage');
