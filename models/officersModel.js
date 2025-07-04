@@ -22,9 +22,18 @@ const officersSchema = new mongoose.Schema({
     startDate: { type: Date },
     expiryDate: { type: Date },
   }],
-  officerSign: { type: String },
-  isHandbookSigned: { type: Boolean },
-  officerSignDate: { type: String },
+  officerSign: {
+    type: String,
+    default: ""
+  },
+  isHandbookSigned: {
+    type: Boolean,
+    default: false
+  },
+  officerSignDate: {
+    type: String,
+    default: ""
+  },
   pushoverKey: { type: String },
   emailAddress: { type: String },
   websiteURL: { type: String, default: null },
