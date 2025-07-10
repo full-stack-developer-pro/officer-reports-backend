@@ -5,7 +5,8 @@ const toolSchema = new mongoose.Schema({
         type: String,
     },
     planDuration: {
-        type: String,
+        type: [String],
+        default: ["Monthly", "Yearly", "Quaterly"]
     },
     startDate: {
         type: Date,
@@ -29,7 +30,7 @@ const toolSchema = new mongoose.Schema({
         type: String,
     },
     password: {
-       type: String,
+        type: String,
     },
     accountNumber: {
         type: String

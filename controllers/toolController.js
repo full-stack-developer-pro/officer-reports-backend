@@ -1,8 +1,12 @@
 const Tool = require("../models/toolModel");
 
+const DEFAULT_DURATIONS = ["Monthly", "Yearly", "Quaterly"];
+
 module.exports.addTool = async (req, res) => {
     try {
         const { toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber } = req.body;
+
+        planDuration.filter(val => !DEFAULT_DURATIONS.includes(val));
 
         const toolData = await Tool.create({
             toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber
@@ -13,6 +17,7 @@ module.exports.addTool = async (req, res) => {
         return res.status(201).json({ success: true, message: "Tool Added Successfully.", data: savedData });
 
     } catch (error) {
+        console.error(error);
         return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
     }
 }
@@ -22,6 +27,8 @@ module.exports.updateTool = async (req, res) => {
         const { id } = req.params;
         const { toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber } = req.body;
 
+        planDuration.filter((val) => !DEFAULT_DURATIONS.includes(val));
+
         const updateData = await Tool.findByIdAndUpdate(id, {
             toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber
         }, { new: true });
@@ -29,6 +36,7 @@ module.exports.updateTool = async (req, res) => {
         return res.status(200).json({ success: true, message: "Tool Updated Successfully.", data: updateData });
 
     } catch (error) {
+        console.error(error);
         return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
     }
 }
