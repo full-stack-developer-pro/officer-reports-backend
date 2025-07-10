@@ -85,3 +85,28 @@ module.exports.deleteTool = async (req, res) => {
         return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
     }
 }
+
+module.exports.addDuration = async (req, res) => {
+    try {
+        const { id } = req.params;
+        let { planDuration } = req.body;
+
+        if (typeof planDuration === "string") {
+            planDuration = [planDuration];
+        }
+
+         const updatedTool = await Tool.findByIdAndUpdate(
+      id,
+      { $addToSet: { planDuration: { $each: planDuration } } },
+      { new: true }
+    );
+
+        const savedData = await updatedTool.save();
+
+        return res.status(200).json({ success: true, message: "Duration Added Successfully.", data: savedData });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
+    }
+}
