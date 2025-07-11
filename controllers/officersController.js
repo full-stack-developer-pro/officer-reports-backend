@@ -23,9 +23,11 @@ module.exports.officerCreate = async (req, res) => {
             return res.status(409).json({ success: false, message: "UserName already exists", data: null });
         }
 
-        const existingUserEmail = await Officer.findOne({ emailAddress });
-        if (existingUserEmail) {
-            return res.status(409).json({ success: false, message: "Email address already exists", data: null });
+        if (emailAddress && emailAddress.trim() !== "") {
+            const existingUserEmail = await Officer.findOne({ emailAddress });
+            if (existingUserEmail) {
+                return res.status(409).json({ success: false, message: "Email address already exists", data: null });
+            }
         }
 
         if (role === "admin") {
@@ -115,7 +117,7 @@ module.exports.officerUpdate = async (req, res) => {
             firstName, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2, isHandbookSigned,
             city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
             apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName,
-            officerSign, officerSignDate
+            officerSign, officerSignDate, keepExistingDocuments 
         } = req.body;
 
         const existingUserName = await Officer.findOne({ userName, _id: { $ne: _id } });
@@ -123,9 +125,11 @@ module.exports.officerUpdate = async (req, res) => {
             return res.status(400).json({ success: false, message: 'UserName already exists.' });
         }
 
-        const existingEmail = await Officer.findOne({ emailAddress, _id: { $ne: _id } });
-        if (existingEmail) {
-            return res.status(400).json({ success: false, message: 'Email Address already exists.' });
+        if (emailAddress) {
+            const existingEmail = await Officer.findOne({ emailAddress, _id: { $ne: _id } });
+            if (existingEmail) {
+                return res.status(400).json({ success: false, message: 'Email Address already exists.' });
+            }
         }
 
         const officer = await Officer.findById(_id);
@@ -174,8 +178,9 @@ module.exports.officerUpdate = async (req, res) => {
             updateFields.profileImage = officer.profileImage;
         }
 
-        if (req.body.documentName || req.body.documentNumber) {
-
+        if (keepExistingDocuments === 'true') {
+            updateFields.documentDetails = officer.documentDetails;
+        } else if (req.body.documentName || req.body.documentNumber) {
             const files = req.files.filter(file => file.fieldname.startsWith('documentFile['));
             const fileMap = {};
 
@@ -202,11 +207,13 @@ module.exports.officerUpdate = async (req, res) => {
                     documentNumber: Array.isArray(docNumbers) ? docNumbers[i] : docNumbers,
                     startDate: Array.isArray(startDates) ? startDates[i] : startDates,
                     expiryDate: Array.isArray(expiryDates) ? expiryDates[i] : expiryDates,
-                    documentFile: fileMap[i] ? fileMap[i] : (officer.documentDetails[i] ? officer.documentDetails[i].documentFile : null)
+                    documentFile: fileMap[i] ? fileMap[i] : null
                 });
             }
 
             updateFields.documentDetails = documentDetails;
+        } else {
+            updateFields.documentDetails = [];
         }
 
         const updatedData = await Officer.findByIdAndUpdate(_id, updateFields, { new: true });
