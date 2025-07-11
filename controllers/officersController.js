@@ -117,7 +117,7 @@ module.exports.officerUpdate = async (req, res) => {
             firstName, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2, isHandbookSigned,
             city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
             apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName,
-            officerSign, officerSignDate, keepExistingDocuments 
+            officerSign, officerSignDate, keepExistingDocuments
         } = req.body;
 
         const existingUserName = await Officer.findOne({ userName, _id: { $ne: _id } });
@@ -202,13 +202,15 @@ module.exports.officerUpdate = async (req, res) => {
             const totalDocs = Array.isArray(docNames) ? docNames.length : (docNames ? 1 : 0);
 
             for (let i = 0; i < totalDocs; i++) {
-                documentDetails.push({
+                const doc = {
                     documentName: Array.isArray(docNames) ? docNames[i] : docNames,
-                    documentNumber: Array.isArray(docNumbers) ? docNumbers[i] : docNumbers,
-                    startDate: Array.isArray(startDates) ? startDates[i] : startDates,
-                    expiryDate: Array.isArray(expiryDates) ? expiryDates[i] : expiryDates,
-                    documentFile: fileMap[i] ? fileMap[i] : null
-                });
+                    documentNumber: Array.isArray(docNumbers) ? docNumbers[i] || null : docNumbers || null,
+                    startDate: Array.isArray(startDates) ? startDates[i] || null : startDates || null,
+                    expiryDate: Array.isArray(expiryDates) ? expiryDates[i] || null : expiryDates || null,
+                    documentFile: fileMap[i] || null
+                };
+
+                documentDetails.push(doc);
             }
 
             updateFields.documentDetails = documentDetails;

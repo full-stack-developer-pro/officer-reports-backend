@@ -17,10 +17,10 @@ const officersSchema = new mongoose.Schema({
   profileImage: { type: Object },
   documentDetails: [{
     documentName: { type: String },
-    documentNumber: { type: String },
+    documentNumber: { type: String, default: null },
     documentFile: { type: Object },
-    startDate: { type: Date },
-    expiryDate: { type: Date },
+    startDate: { type: Date, default: null },
+    expiryDate: { type: Date, default: null },
   }],
   officerSign: {
     type: String,
