@@ -117,7 +117,7 @@ module.exports.officerUpdate = async (req, res) => {
             firstName, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2, isHandbookSigned,
             city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
             apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName,
-            officerSign, officerSignDate, keepExistingDocuments
+            officerSign, officerSignDate
         } = req.body;
 
         const existingUserName = await Officer.findOne({ userName, _id: { $ne: _id } });
@@ -178,8 +178,8 @@ module.exports.officerUpdate = async (req, res) => {
             updateFields.profileImage = officer.profileImage;
         }
 
-        if (keepExistingDocuments === 'true') {
-            updateFields.documentDetails = officer.documentDetails;
+        if (req.body.documentDetails === '[]') {
+            updateFields.documentDetails = [];
         } else if (req.body.documentName || req.body.documentNumber) {
             const files = req.files.filter(file => file.fieldname.startsWith('documentFile['));
             const fileMap = {};
@@ -192,14 +192,13 @@ module.exports.officerUpdate = async (req, res) => {
                 }
             });
 
-            const documentDetails = [];
-
             const docNames = req.body.documentName || [];
             const docNumbers = req.body.documentNumber || [];
             const startDates = req.body.startDate || [];
             const expiryDates = req.body.expiryDate || [];
 
             const totalDocs = Array.isArray(docNames) ? docNames.length : (docNames ? 1 : 0);
+            const documentDetails = [];
 
             for (let i = 0; i < totalDocs; i++) {
                 const doc = {
@@ -209,13 +208,12 @@ module.exports.officerUpdate = async (req, res) => {
                     expiryDate: Array.isArray(expiryDates) ? expiryDates[i] || null : expiryDates || null,
                     documentFile: fileMap[i] || null
                 };
-
                 documentDetails.push(doc);
             }
 
             updateFields.documentDetails = documentDetails;
         } else {
-            updateFields.documentDetails = [];
+            updateFields.documentDetails = officer.documentDetails;
         }
 
         const updatedData = await Officer.findByIdAndUpdate(_id, updateFields, { new: true });
