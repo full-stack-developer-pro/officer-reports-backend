@@ -8,6 +8,7 @@ const auth = require("../services/roleService");
 
 app.post('/create', checkUserAuth, validator.body(timeSheetValidator.timeSheetValidationSchema), Controller.createTimeSheet);  
 app.get("/get/:id", checkUserAuth, Controller.getById);
+app.get("/getByUser/:userId", checkUserAuth, Controller.getByUserId);
 app.put("/update/:id", checkUserAuth, Controller.updateTimeSheet);
 app.get("/getAll", checkUserAuth, Controller.getAll);
 app.delete("/delete/:id", checkUserAuth, Controller.deleteTimeSheet);

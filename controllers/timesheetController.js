@@ -59,6 +59,22 @@ module.exports.getById = async (req, res) => {
     }
 }
 
+module.exports.getByUserId = async (req, res) => {
+    try {
+        const { userId } = req.params;
+
+        const sheetData = await TimeSheet.find({ userId })
+            .populate({ path: "clientSiteId", select: "siteName" })
+            .populate({ path: "userId", select: "firstName lastName emailAddress phoneNumber" });
+
+        return res.status(200).json({ success: true, message: "Get Successfully.", data: sheetData });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: "Internal Server Error", data: null });
+    }
+}
+
 module.exports.getAll = async (req, res) => {
     try {
         const sheetData = await TimeSheet.find()
