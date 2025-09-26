@@ -15,12 +15,6 @@ const scheduleSchema = new mongoose.Schema({
     to: {
         type: Date,
     },
-    sameTimeForAllDays: {
-        type: Boolean,
-    },
-    differentTimeForDays: {
-        type: Boolean,
-    },
     dates: [
         {
             date: { type: Date },
