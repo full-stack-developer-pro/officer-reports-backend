@@ -7,59 +7,6 @@ const { sitesAddSchema, sitesUpdateSchema } = require('../validatorModels/sitesV
 //const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY"   //"AIzaSyCob0UDjFOPJJpt3LdlzINkUCEyK3UlMWA"  //process.env.GOOGLE_API_KEY;
 const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY" 
 
-// module.exports.addSite = async (req, res) => {
-//     const { error, value } = sitesAddSchema.validate(req.body);
-
-//     if (error) {
-//         return res.status(400).json({
-//             success: false,
-//             message: error.details[0].message,
-//             data: null
-//         });
-//     }
-
-//     try {
-//         if (value.startingAddress) {
-//             const address = value.startingAddress;
-//             const geoCodeUrl = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${GOOGLE_API_KEY}`;
-            
-//             const geoResponse = await axios.get(geoCodeUrl);
-//             console.log("geoResponse:", geoResponse)
-//             const geoData = geoResponse.data;
-//             console.log("geoData:", geoData)
-
-//             if (geoData.status === 'OK') {
-//                 const location = geoData.results[0].geometry.location;
-//                 value.siteLatitude = location.lat;
-//                 value.siteLongitude = location.lng;
-//             } else {
-//                 return res.status(400).json({
-//                     success: false,
-//                     message: 'Unable to fetch geolocation for the provided address.',
-//                     data: null
-//                 });
-//             }
-//         }
-
-//         const newSite = new Sites(value);
-
-//         await newSite.save();
-
-//         res.status(201).json({
-//             success: true,
-//             message: 'Site added successfully.',
-//             data: newSite
-//         });
-//     } catch (err) {
-//         res.status(500).json({
-//             success: false,
-//             message: 'Internal Server Error.',
-//             error: err.message
-//         });
-//     }
-// };
-
-
 module.exports.getMaps = async (req, res) => {
     try {
         const { location, radius } = req.query;
@@ -122,24 +69,47 @@ module.exports.getMaps = async (req, res) => {
 
 module.exports.addSite = async (req, res) => {
     try {
+        const { geofenceCenter } = req.body;
+
+        if (geofenceCenter?.latitude && geofenceCenter?.longitude) {
+            const apiKey = GOOGLE_API_KEY;
+            const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${geofenceCenter.latitude},${geofenceCenter.longitude}&key=${apiKey}`;
+
+            const response = await axios.get(url);
+
+            if (response.data.status === "OK" && response.data.results.length > 0) {
+                const result = response.data.results[0];
+
+                req.body.address1 = result.formatted_address || null;
+                req.body.city = getAddressComponent(result, "locality");
+                req.body.state = getAddressComponent(result, "administrative_area_level_1");
+                req.body.postalCode = getAddressComponent(result, "postal_code");
+            }
+        }
+
         const newSite = new Sites(req.body);
 
         await newSite.save();
 
         res.status(201).json({
             success: true,
-            message: 'Site added successfully.',
-            data: newSite
+            message: "Site added successfully.",
+            data: newSite,
         });
     } catch (error) {
-        console.log(error)
+        console.error(error);
         res.status(500).json({
             success: false,
-            message: 'Internal Server Error.',
-            error: error.message
+            message: "Internal Server Error.",
+            error: error.message,
         });
     }
 };
+
+function getAddressComponent(place, type) {
+    const component = place.address_components.find(c => c.types.includes(type));
+    return component ? component.long_name : null;
+}
 
 module.exports.updateSite = async (req, res) => {
     try {
