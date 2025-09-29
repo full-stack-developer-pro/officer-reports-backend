@@ -5,7 +5,7 @@ const haversine = require('haversine');
 const { sitesAddSchema, sitesUpdateSchema } = require('../validatorModels/sitesValidator');
 
 //const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY"   //"AIzaSyCob0UDjFOPJJpt3LdlzINkUCEyK3UlMWA"  //process.env.GOOGLE_API_KEY;
-const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY" 
+const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY"
 
 module.exports.getMaps = async (req, res) => {
     try {
@@ -79,8 +79,10 @@ module.exports.addSite = async (req, res) => {
 
             if (response.data.status === "OK" && response.data.results.length > 0) {
                 const result = response.data.results[0];
+                const streetNumber = getAddressComponent(result, "street_number");
+                const route = getAddressComponent(result, "route");
 
-                req.body.address1 = result.formatted_address || null;
+                req.body.address1 = [streetNumber, route].filter(Boolean).join(" ") || null;
                 req.body.city = getAddressComponent(result, "locality");
                 req.body.state = getAddressComponent(result, "administrative_area_level_1");
                 req.body.postalCode = getAddressComponent(result, "postal_code");
@@ -113,37 +115,38 @@ function getAddressComponent(place, type) {
 
 module.exports.updateSite = async (req, res) => {
     try {
-    const { siteId } = req.params;
+        const { siteId } = req.params;
 
-    const { 
-        tourTrackingEnabled, restrictSignInGeo, restrictSignInGeoMobile, DARApprovalRequired, DAREditable, 
-        DAREmail, displayName, geofenceDefinition, geofenceTypeId, IRApprovalRequired, 
-        IREditable, payrollEnabled, incidentEnabled, incidentEditable, dailyActivityEnabled, 
-        dailyActivityEditable, dailyActivityEmail, fieldInspectionEnabled, tourStopScansEmail, 
-        tourException, landlineOnly, checkTourTrackerScanActivity, checkForClockIn, 
-        checkForClockOut, assignedSupervisor, incidentTypeListId, maintenanceTypeListId, 
-        equipmentTypeListId, OTTEnabled, observationTypeListId, parkingViolationTypeListId, 
-        visitorIdTypeListId, QBCustomerID, QBModified, geofenceRadius, geofenceCenter, 
-        reportingEnabled, schedulingEnabled, HIPAACompliant, siteRequireHIPAACompliance, 
-        SRApprovalRequired, SREditable, siteName, startingAddress, timeZoneId, timeZoneName, 
-        tourStopTimeToSendDaily, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter, 
-        clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned, 
-        landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert} = req.body;
+        const {
+            tourTrackingEnabled, restrictSignInGeo, restrictSignInGeoMobile, DARApprovalRequired, DAREditable,
+            DAREmail, displayName, geofenceDefinition, geofenceTypeId, IRApprovalRequired,
+            IREditable, payrollEnabled, incidentEnabled, incidentEditable, dailyActivityEnabled,
+            dailyActivityEditable, dailyActivityEmail, fieldInspectionEnabled, tourStopScansEmail,
+            tourException, landlineOnly, checkTourTrackerScanActivity, checkForClockIn,
+            checkForClockOut, assignedSupervisor, incidentTypeListId, maintenanceTypeListId,
+            equipmentTypeListId, OTTEnabled, observationTypeListId, parkingViolationTypeListId,
+            visitorIdTypeListId, QBCustomerID, QBModified, geofenceRadius, geofenceCenter,
+            reportingEnabled, schedulingEnabled, HIPAACompliant, siteRequireHIPAACompliance,
+            SRApprovalRequired, SREditable, siteName, startingAddress, timeZoneId, timeZoneName,
+            tourStopTimeToSendDaily, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter,
+            clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned,
+            landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert } = req.body;
 
-        const updatedSite = await Sites.findByIdAndUpdate(siteId, { 
-            tourTrackingEnabled, restrictSignInGeo, restrictSignInGeoMobile, DARApprovalRequired, DAREditable, 
-            DAREmail, displayName, geofenceDefinition, geofenceTypeId, IRApprovalRequired, 
-            IREditable, payrollEnabled, incidentEnabled, incidentEditable, dailyActivityEnabled, 
-            dailyActivityEditable, dailyActivityEmail, fieldInspectionEnabled, tourStopScansEmail, 
-            tourException, landlineOnly, checkTourTrackerScanActivity, checkForClockIn, 
-            checkForClockOut, assignedSupervisor, incidentTypeListId, maintenanceTypeListId, 
-            equipmentTypeListId, OTTEnabled, observationTypeListId, parkingViolationTypeListId, 
-            visitorIdTypeListId, QBCustomerID, QBModified, geofenceRadius, geofenceCenter, 
-            reportingEnabled, schedulingEnabled, HIPAACompliant, siteRequireHIPAACompliance, 
-            SRApprovalRequired, SREditable, siteName, startingAddress, timeZoneId, timeZoneName, 
-            tourStopTimeToSendDaily, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter, 
-            clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned, 
-            landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert} , { new: true });
+        const updatedSite = await Sites.findByIdAndUpdate(siteId, {
+            tourTrackingEnabled, restrictSignInGeo, restrictSignInGeoMobile, DARApprovalRequired, DAREditable,
+            DAREmail, displayName, geofenceDefinition, geofenceTypeId, IRApprovalRequired,
+            IREditable, payrollEnabled, incidentEnabled, incidentEditable, dailyActivityEnabled,
+            dailyActivityEditable, dailyActivityEmail, fieldInspectionEnabled, tourStopScansEmail,
+            tourException, landlineOnly, checkTourTrackerScanActivity, checkForClockIn,
+            checkForClockOut, assignedSupervisor, incidentTypeListId, maintenanceTypeListId,
+            equipmentTypeListId, OTTEnabled, observationTypeListId, parkingViolationTypeListId,
+            visitorIdTypeListId, QBCustomerID, QBModified, geofenceRadius, geofenceCenter,
+            reportingEnabled, schedulingEnabled, HIPAACompliant, siteRequireHIPAACompliance,
+            SRApprovalRequired, SREditable, siteName, startingAddress, timeZoneId, timeZoneName,
+            tourStopTimeToSendDaily, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter,
+            clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned,
+            landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert
+        }, { new: true });
 
         if (!updatedSite) {
             return res.status(404).json({
@@ -195,10 +198,10 @@ module.exports.siteGetById = async (req, res) => {
 module.exports.getAllSites = async (req, res) => {
     try {
         const getData = await Sites.find()
-        .populate({
-            path: 'clientId',
-            select: 'companyName'
-        });
+            .populate({
+                path: 'clientId',
+                select: 'companyName'
+            });
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -223,7 +226,7 @@ module.exports.siteGetByClientId = async (req, res) => {
     try {
         const { clientId } = req.params;
 
-        const getData = await Sites.find({clientId});
+        const getData = await Sites.find({ clientId });
 
         if (!getData || getData.length === 0) {
             response.success = true;
@@ -271,9 +274,9 @@ module.exports.siteDelete = async (req, res) => {
 
 module.exports.siteAndUserLocationCheck = async (req, res) => {
     try {
-        const { latitude, longitude } = req.query; 
+        const { latitude, longitude } = req.query;
 
-        const { _id } = req.params; 
+        const { _id } = req.params;
         const getData = await Sites.findById(_id);
 
         if (!getData) {
@@ -286,7 +289,7 @@ module.exports.siteAndUserLocationCheck = async (req, res) => {
 
         const siteLatitude = getData.geofenceCenter.latitude;
         const siteLongitude = getData.geofenceCenter.longitude;
-        const geofenceRadius = getData.geofenceRadius; 
+        const geofenceRadius = getData.geofenceRadius;
 
         if (!latitude || !longitude) {
             return res.status(400).json({
