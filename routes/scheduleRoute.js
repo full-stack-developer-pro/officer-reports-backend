@@ -10,7 +10,7 @@ const auth = require("../services/roleService")
 app.post('/create', checkUserAuth, auth.admin, Controller.createSchedule); 
 app.get("/get/:_id", checkUserAuth, auth.adminOrOfficer, Controller.scheduleGetById);
 app.get("/getAll", checkUserAuth, auth.adminOrOfficer, Controller.getAllSchedule);
-app.get("/getByUserId/:userId", checkUserAuth, auth.officer, Controller.getAllScheduleByUserId);
+app.get("/getByUserId/:userId", checkUserAuth,  Controller.getAllScheduleByUserId);
 app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.scheduleDelete);
 app.get("/filter", checkUserAuth, auth.admin, Controller.filter);
 

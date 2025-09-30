@@ -4,9 +4,10 @@ const Officer = require('../models/officersModel');
 const Site = require('../models/sitesModel');
 const response = require("../services/response");
 const { sendEmail } = require('../services/emailService');
+const mongoose = require("mongoose");
 
 module.exports.createSchedule = async (req, res) => {
-    const { siteId, officerId, from, to, times } = req.body;
+    const { clientId, siteId, officerId, from, to, times } = req.body;
 
     const fromDate = new Date(from);
     const toDate = new Date(to);
@@ -84,6 +85,7 @@ module.exports.createSchedule = async (req, res) => {
         }
 
         const schedule = new Schedule({
+            clientId,
             siteId,
             officerId,
             from: fromDate,
@@ -182,19 +184,42 @@ module.exports.scheduleGetById = async (req, res) => {
 
 module.exports.getAllSchedule = async (req, res) => {
     try {
-        const getData = await Schedule.find()
-            .populate({
-                path: 'siteId',
-                select: 'siteName siteName address1 city state postalCode clientId',
-                 populate: {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const getData = await Schedule.aggregate([
+            {
+                $match: {
+                    "dates.date": { $gte: today }
+                }
+            },
+            {
+                $addFields: {
+                    dates: {
+                        $filter: {
+                            input: "$dates",
+                            as: "d",
+                            cond: { $gte: ["$$d.date", today] }
+                        }
+                    }
+                }
+            }
+        ]);
+
+        await Schedule.populate(getData, [
+            {
+                path: "siteId",
+                select: "siteName address1 city state postalCode clientId",
+                populate: {
                     path: "clientId",
                     select: "companyName emailAddress phoneNumber"
                 }
-            })
-            .populate({
-                path: 'officerId',
-                select: 'firstName emailAddress phoneNumber address1 city state postalCode country'
-            });
+            },
+            {
+                path: "officerId",
+                select: "firstName emailAddress phoneNumber address1 city state postalCode country"
+            }
+        ]);
 
         response.success = true;
         response.message = "Schedule Get Successfully.";
@@ -206,48 +231,93 @@ module.exports.getAllSchedule = async (req, res) => {
         response.data = null;
         res.status(500).json(response);
     }
-}
+};
 
 module.exports.getAllScheduleByUserId = async (req, res) => {
     try {
         const { userId } = req.params;
-        const getData = await Schedule.find({ officerId: userId })
-            .populate({
-                path: 'siteId',
-                select: 'siteName address1 city state postalCode clientId',
-                 populate: {
+        const { last7days } = req.query;
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        let matchCondition = { officerId: new mongoose.Types.ObjectId(userId) };
+        let dateFilterCondition;
+
+        if (last7days === "true") {
+            const sevenDaysAgo = new Date(today);
+            sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+            matchCondition["dates.date"] = { $gte: sevenDaysAgo, $lt: today };
+
+            dateFilterCondition = {
+                $and: [
+                    { $gte: ["$$d.date", sevenDaysAgo] },
+                    { $lt: ["$$d.date", today] }
+                ]
+            };
+        } else {
+            matchCondition["dates.date"] = { $gte: today };
+
+            dateFilterCondition = { $gte: ["$$d.date", today] };
+        }
+
+        const getData = await Schedule.aggregate([
+            { $match: matchCondition },
+            {
+                $addFields: {
+                    dates: {
+                        $filter: {
+                            input: "$dates",
+                            as: "d",
+                            cond: dateFilterCondition
+                        }
+                    }
+                }
+            }
+        ]);
+
+        await Schedule.populate(getData, [
+            {
+                path: "siteId",
+                select: "siteName address1 city state postalCode clientId",
+                populate: {
                     path: "clientId",
                     select: "companyName emailAddress phoneNumber"
                 }
-            })
-            .populate({
-                path: 'officerId',
-                select: 'firstName emailAddress phoneNumber address1 city state postalCode country'
-            });
+            },
+            {
+                path: "officerId",
+                select: "firstName emailAddress phoneNumber address1 city state postalCode country"
+            }
+        ]);
 
         const updatedData = getData.map(schedule => {
-            const siteName = schedule.siteId.siteName;
+            const siteName = schedule.siteId?.siteName || "";
             const updatedDates = schedule.dates.map(date => ({
-                ...date.toObject(),
+                ...date,
                 siteName
             }));
             return {
-                ...schedule.toObject(),
+                ...schedule,
                 dates: updatedDates
             };
         });
 
         response.success = true;
-        response.message = "Schedule Get Successfully.";
+        response.message = last7days === "true"
+            ? "Past 7 Days Schedule fetched successfully."
+            : "Schedule fetched successfully.";
         response.data = updatedData;
         res.status(200).json(response);
     } catch (error) {
+        console.error("getAllScheduleByUserId error:", error);
         response.success = false;
         response.message = "Internal Server Error";
         response.data = null;
         res.status(500).json(response);
     }
-}
+};
 
 module.exports.scheduleDelete = async (req, res) => {
     try {

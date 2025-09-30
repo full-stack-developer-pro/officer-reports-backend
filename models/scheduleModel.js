@@ -1,6 +1,10 @@
 const mongoose = require('mongoose');
 
 const scheduleSchema = new mongoose.Schema({
+    clientId: {
+        type: mongoose.Schema.ObjectId,
+        ref: "Client",
+    },
     siteId: {
         type: mongoose.Schema.ObjectId,
         ref: "Site",
