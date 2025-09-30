@@ -236,12 +236,15 @@ module.exports.getAllSchedule = async (req, res) => {
 module.exports.getAllScheduleByUserId = async (req, res) => {
     try {
         const { userId } = req.params;
-        const { last7days } = req.query;
+        const { last7days, siteId } = req.query;
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
         let matchCondition = { officerId: new mongoose.Types.ObjectId(userId) };
+         if (siteId) {
+            matchCondition.siteId = new mongoose.Types.ObjectId(siteId);
+        }
         let dateFilterCondition;
 
         if (last7days === "true") {
@@ -351,23 +354,47 @@ module.exports.filter = async (req, res) => {
     try {
         const { siteId, officerId } = req.query;
 
-        const query = {};
-        if (siteId) query.siteId = siteId;
-        if (officerId) query.officerId = officerId;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
 
+        const matchCondition = {};
+        if (siteId) matchCondition.siteId = new mongoose.Types.ObjectId(siteId);
+        if (officerId) matchCondition.officerId = new mongoose.Types.ObjectId(officerId);
+        matchCondition["dates.date"] = { $gte: today };
 
-        const schedules = await Schedule.find(query)
-            .populate({
-                path: 'siteId',
-                select: 'siteName'
-            })
-            .populate({
-                path: 'officerId',
-                select: 'firstName emailAddress phoneNumber'
-            });
+        const schedules = await Schedule.aggregate([
+            { $match: matchCondition },
+            {
+                $addFields: {
+                    dates: {
+                        $filter: {
+                            input: "$dates",
+                            as: "d",
+                            cond: { $gte: ["$$d.date", today] }
+                        }
+                    }
+                }
+            }
+        ]);
+
+        await Schedule.populate(schedules, [
+            {
+                path: "siteId",
+                select: "siteName address1 city state postalCode clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName emailAddress phoneNumber"
+                }
+            },
+            {
+                path: "officerId",
+                select: "firstName emailAddress phoneNumber address1 city state postalCode country"
+            }
+        ]);
 
         return res.status(200).json({ success: true, message: "Filtered Successfully.", data: schedules });
     } catch (err) {
+        console.error(err);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
     }
 };

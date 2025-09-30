@@ -18,20 +18,6 @@ module.exports.startShift = async (req, res) => {
 
         const day = localTime.format('dddd');
 
-        const existingShift = await ClockInOut.findOne({
-            userId,
-            isComplete: false,
-            clientSiteId: { $ne: clientSiteId }
-        });
-
-        if (existingShift) {
-            return res.status(400).json({
-                success: true,
-                message: "You already have an ongoing shift at a different site. Complete it before starting a new shift.",
-                data: null
-            });
-        }
-
         const siteData = await Site.findById(clientSiteId);
         if (!siteData) {
             return res.status(404).json({
@@ -39,6 +25,27 @@ module.exports.startShift = async (req, res) => {
                 message: "Site not found.",
                 data: null
             });
+        }
+
+        const existingShift = await ClockInOut.findOne({
+            userId,
+            isComplete: false
+        });
+
+        if (existingShift) {
+            if (existingShift.clientSiteId.toString() === clientSiteId) {
+                return res.status(400).json({
+                    success: false,
+                    message: "You have already started a shift at this site.",
+                    data: null
+                });
+            } else {
+                return res.status(400).json({
+                    success: false,
+                    message: "You already have an ongoing shift at a different site. Complete it before starting a new shift.",
+                    data: null
+                });
+            }
         }
 
         const siteLatitude = siteData.geofenceCenter.latitude;
