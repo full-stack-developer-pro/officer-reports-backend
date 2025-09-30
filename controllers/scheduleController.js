@@ -248,12 +248,15 @@ module.exports.getAllScheduleByUserId = async (req, res) => {
             const sevenDaysAgo = new Date(today);
             sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-            matchCondition["dates.date"] = { $gte: sevenDaysAgo, $lt: today };
+            const endOfToday = new Date(today);
+            endOfToday.setHours(23, 59, 59, 999);
+
+            matchCondition["dates.date"] = { $gte: sevenDaysAgo, $lte: endOfToday };
 
             dateFilterCondition = {
                 $and: [
                     { $gte: ["$$d.date", sevenDaysAgo] },
-                    { $lt: ["$$d.date", today] }
+                    { $lte: ["$$d.date", endOfToday] }
                 ]
             };
         } else {
