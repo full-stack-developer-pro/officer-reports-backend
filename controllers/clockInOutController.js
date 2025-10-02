@@ -11,10 +11,9 @@ const moment = require('moment-timezone');
 module.exports.startShift = async (req, res) => {
     const { userId, clientSiteId, clockInType, latitude, longitude, deviceType, timezone } = req.body;
     try {
-        const now = new Date();
-        const localTime = timezone
-            ? moment.tz(now, timezone)
-            : moment(now);
+        const nowUtc = new Date();
+
+        const localTime = moment.tz(nowUtc, "America/Los_Angeles");
 
         const day = localTime.format('dddd');
 
@@ -146,14 +145,12 @@ module.exports.endShift = async (req, res) => {
             });
         }
 
-        const outDate = new Date();
-        currentShift.outDate = outDate.toISOString();
-        const localTime = timezone
-            ? moment.tz(outDate, timezone)
-            : moment(outDate);
-        currentShift.outDateLocal = localTime.format(),
-            //currentShift.outDateLocal = outDate.toLocaleString();
-            currentShift.isComplete = true;
+        const nowUtc = new Date();
+        const localTime = moment.tz(nowUtc, "America/Los_Angeles");
+
+        currentShift.outDate = nowUtc.toISOString();
+        currentShift.outDateLocal = localTime.format();
+        currentShift.isComplete = true;
         currentShift.clockOutType = clockOutType;
         currentShift.outLatitude = outLatitude;
         currentShift.outLongitude = outLongitude;
@@ -161,7 +158,7 @@ module.exports.endShift = async (req, res) => {
         currentShift.locationRatingOut = locationRatingOut;
 
         const inDate = new Date(currentShift.inDate);
-        const minutesBetween = Math.floor((outDate - inDate) / 60000);
+        const minutesBetween = Math.floor((nowUtc - inDate) / 60000);
         const hoursBetween = (minutesBetween / 60).toFixed(2);
 
         currentShift.minutesBetween = minutesBetween;
@@ -177,9 +174,10 @@ module.exports.endShift = async (req, res) => {
 
 module.exports.getClockInOut = async (req, res) => {
     try {
+        const userId = req.info._id;
         const { clientSiteId } = req.params;
 
-        const getData = await ClockInOut.find({ clientSiteId: clientSiteId });
+        const getData = await ClockInOut.find({ clientSiteId: clientSiteId, userId });
 
         if (!getData || getData.length === 0) {
             response.success = true;
@@ -193,6 +191,7 @@ module.exports.getClockInOut = async (req, res) => {
             return res.status(200).json(response);
         }
     } catch (error) {
+        console.log(error)
         const response = {
             success: false,
             message: "Internal Server Error",
