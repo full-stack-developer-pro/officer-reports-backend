@@ -95,6 +95,12 @@ module.exports.createSchedule = async (req, res) => {
 
         await schedule.save();
 
+        await Officer.findByIdAndUpdate(
+            officerId,
+            { $addToSet: { assignSiteIds: siteId } },
+            { new: true }
+        );
+
         res.status(201).json({
             success: true,
             message: "Schedule created successfully",
@@ -242,7 +248,7 @@ module.exports.getAllScheduleByUserId = async (req, res) => {
         today.setHours(0, 0, 0, 0);
 
         let matchCondition = { officerId: new mongoose.Types.ObjectId(userId) };
-         if (siteId) {
+        if (siteId) {
             matchCondition.siteId = new mongoose.Types.ObjectId(siteId);
         }
         let dateFilterCondition;
