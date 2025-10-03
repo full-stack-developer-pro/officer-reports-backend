@@ -187,7 +187,8 @@ module.exports.getTourCheckIn = async (req, res) => {
 module.exports.getAllUserTourCheckIn = async (req, res) => {
     try {
         const userId = req.info._id;
-        const getData = await TourStopScan.find({userId})
+        const siteId = req.params.siteId;
+        const getData = await TourStopScan.find({ userId, clientSiteId: siteId })
         .sort({ createdAt: -1 })
         .populate({
             path: "userId",
