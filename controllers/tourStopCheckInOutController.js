@@ -1,11 +1,11 @@
- const TourStopScan = require("../models/tourStopCheckInOutModel");
- const TourStop = require("../models/officerTourStopModel");
- const Site = require("../models/sitesModel");
- const mongoose = require("mongoose");
+const TourStopScan = require("../models/tourStopCheckInOutModel");
+const TourStop = require("../models/officerTourStopModel");
+const Site = require("../models/sitesModel");
+const mongoose = require("mongoose");
 
- function haversineDistance(lat1, lon1, lat2, lon2) {
+function haversineDistance(lat1, lon1, lat2, lon2) {
     const toRad = angle => (angle * Math.PI) / 180;
-    const R = 6371; 
+    const R = 6371;
 
     const dLat = toRad(lat2 - lat1);
     const dLon = toRad(lon2 - lon1);
@@ -63,6 +63,14 @@ module.exports.checkInScan = async (req, res) => {
 
         const locationDistance = haversineDistance(latitude, longitude, centerLat, centerLon);
 
+        if (siteData.geofenceRadius && locationDistance > siteData.geofenceRadius) {
+            return res.status(400).json({
+                success: false,
+                message: `You can not check in from this location. Please check in at the site location.`,
+                data: null
+            });
+        }
+
         let locationRating;
         if (locationDistance <= 50) {
             locationRating = "VeryGood";
@@ -75,11 +83,11 @@ module.exports.checkInScan = async (req, res) => {
         }
 
         const reportData = new TourStopScan({
-            userId, 
-            clientSiteId, 
-            tourStopId, 
-            latitude, 
-            longitude, 
+            userId,
+            clientSiteId,
+            tourStopId,
+            latitude,
+            longitude,
             locationDistance,
             locationRating,
             locationAccuracy,
@@ -98,23 +106,23 @@ module.exports.checkInScan = async (req, res) => {
 module.exports.getAllTourCheckIn = async (req, res) => {
     try {
         const getData = await TourStopScan.find()
-        .sort({ createdAt: -1 })
-        .populate({
-            path: "userId",
-            select: "firstName lastName"
-        })
-        .populate({
-            path: "tourStopId",
-            select: "tourStopName typeName"
-        })
-        .populate({
-            path: "clientSiteId",
-            select: "siteName clientId",
-            populate: {
-                path: "clientId",
-                select: "companyName"
-            }
-        });
+            .sort({ createdAt: -1 })
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "tourStopId",
+                select: "tourStopName typeName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            });
 
         const totalRecords = getData.length;
 
@@ -145,22 +153,22 @@ module.exports.getTourCheckIn = async (req, res) => {
     try {
         const { id } = req.params;
         const getData = await TourStopScan.findById(id)
-        .populate({
-            path: "userId",
-            select: "firstName lastName"
-        })
-        .populate({
-            path: "tourStopId",
-            select: "tourStopName typeName"
-        })
-        .populate({
-            path: "clientSiteId",
-            select: "siteName clientId",
-            populate: {
-                path: "clientId",
-                select: "companyName"
-            }
-        });
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "tourStopId",
+                select: "tourStopName typeName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            });
 
         if (!getData || getData.length === 0) {
             return res.status(200).json({
@@ -189,23 +197,23 @@ module.exports.getAllUserTourCheckIn = async (req, res) => {
         const userId = req.info._id;
         const siteId = req.params.siteId;
         const getData = await TourStopScan.find({ userId, clientSiteId: siteId })
-        .sort({ createdAt: -1 })
-        .populate({
-            path: "userId",
-            select: "firstName lastName"
-        })
-        .populate({
-            path: "tourStopId",
-            select: "tourStopName typeName"
-        })
-        .populate({
-            path: "clientSiteId",
-            select: "siteName clientId",
-            populate: {
-                path: "clientId",
-                select: "companyName"
-            }
-        });
+            .sort({ createdAt: -1 })
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "tourStopId",
+                select: "tourStopName typeName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            });
 
         const totalRecords = getData.length;
 
@@ -243,7 +251,7 @@ module.exports.filterTourCheckIn = async (req, res) => {
         if (userId) {
             matchStage.userId = new mongoose.Types.ObjectId(userId);
         }
-        
+
         if (clientSiteId) {
             matchStage.clientSiteId = new mongoose.Types.ObjectId(clientSiteId);
         }
@@ -358,7 +366,7 @@ module.exports.filterTourCheckIn = async (req, res) => {
 
         const reportsCount = tourStopCheckInReports.length;
 
-        res.status(200).json({success: true, message: "filtered Successfully", data: {tourStopCheckInReports, reportsCount}});
+        res.status(200).json({ success: true, message: "filtered Successfully", data: { tourStopCheckInReports, reportsCount } });
     } catch (error) {
         console.error(error);
         res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
