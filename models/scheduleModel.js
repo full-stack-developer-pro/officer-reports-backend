@@ -24,7 +24,8 @@ const scheduleSchema = new mongoose.Schema({
             date: { type: Date },
             day: { type: String },
             startDateTime: { type: Date },
-            endDateTime: { type: Date }
+            endDateTime: { type: Date },
+            lateNotified: { type: Boolean, default: false }
         },
     ],
 },

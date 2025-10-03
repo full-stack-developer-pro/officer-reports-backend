@@ -274,3 +274,50 @@ const generateAdminMessage = (officer, reminder) => {
 cron.schedule('* 9 * * *', sendExpiryReminders);
 
 module.exports = sendExpiryReminders;
+
+// const Schedule = require("../models/scheduleModel");
+// const ClockInOut = require("../models/clockInOutModel");
+
+// cron.schedule("* * * * *", async () => {
+//   console.log("Checking late officers...");
+//   const now = new Date();
+//   try {
+//     const schedules = await Schedule.find({
+//       "dates.startDateTime": { $lte: new Date(now.getTime() - 5 * 60000) },
+//       "dates.lateNotified": false
+//     });
+
+//     for (let sch of schedules) {
+//       for (let d of sch.dates) {
+//         if (d.lateNotified || d.startDateTime > new Date(now.getTime() - 5 * 60000)) continue;
+
+//         const existingClockIn = await ClockInOut.findOne({
+//           userId: sch.officerId,
+//           clientSiteId: sch.siteId,
+//           inDate: {
+//             $gte: new Date(d.startDateTime.getTime() - 10 * 60000), 
+//             $lte: new Date(d.startDateTime.getTime() + 60 * 60000)
+//           }
+//         });
+
+//         if (!existingClockIn) {
+//           await emailService.transporter.sendMail({
+//             from: process.env.EMAIL_USER,
+//             to: ["mike@securitybasegroup.com", "musa@securitybasegroup.com"],
+//             subject: `Officer Late Notification`,
+//             text: `Officer ${sch.officerId} has not started shift scheduled at ${d.startDateTime.toLocaleString()} for site ${sch.siteId}.`
+//           });
+
+//           console.log(`Late notification sent for officer ${sch.officerId} (Date: ${d.date})`);
+
+//           await Schedule.updateOne(
+//             { _id: sch._id, "dates._id": d._id },
+//             { $set: { "dates.$.lateNotified": true } }
+//           );
+//         }
+//       }
+//     }
+//   } catch (err) {
+//     console.error("Error in late check:", err);
+//   }
+// });

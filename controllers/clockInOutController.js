@@ -1,5 +1,6 @@
 const response = require('../services/response');
 const ClockInOut = require("../models/clockInOutModel");
+const Schedule = require("../models/scheduleModel");
 const Site = require("../models/sitesModel");
 const haversine = require('haversine');
 const mongoose = require("mongoose");
@@ -9,7 +10,7 @@ const fs = require("fs");
 const moment = require('moment-timezone');
 
 module.exports.startShift = async (req, res) => {
-    const { userId, clientSiteId, clockInType, latitude, longitude, deviceType, timezone } = req.body;
+    const { userId, clientSiteId, clockInType, latitude, longitude, deviceType } = req.body;
     try {
         const nowUtc = new Date();
 
@@ -76,7 +77,7 @@ module.exports.startShift = async (req, res) => {
         const newClockIn = new ClockInOut({
             userId,
             clientSiteId,
-            inDate: now.toISOString(),
+            inDate: nowUtc.toISOString(),
             inDateLocal: localTime.format(),
             isComplete: false,
             minutesBetween: 0,
@@ -90,6 +91,31 @@ module.exports.startShift = async (req, res) => {
         });
 
         await newClockIn.save();
+
+        // const todayStart = localTime.clone().startOf("day").toDate();
+        // const todayEnd = localTime.clone().endOf("day").toDate();
+
+        // const schedule = await Schedule.findOne({
+        //     officerId: userId,
+        //     siteId: clientSiteId,
+        //     "dates.date": { $gte: todayStart, $lte: todayEnd }
+        // });
+
+        // if (schedule) {
+        //     const dateObj = schedule.dates.find(d =>
+        //         moment(d.date).isSame(localTime, "day")
+        //     );
+
+        //     if (dateObj) {
+        //         await Schedule.updateOne(
+        //             { _id: schedule._id, "dates._id": dateObj._id },
+        //             { $set: { "dates.$.lateNotified": true } }
+        //         );
+
+        //         console.log(`Marked lateNotified=true for officer ${userId} on ${dateObj.date}`);
+        //     }
+        // }
+
         res.status(201).json({ success: true, message: "Shift started.", data: newClockIn });
     } catch (error) {
         console.log(error)
@@ -98,7 +124,7 @@ module.exports.startShift = async (req, res) => {
 };
 
 module.exports.endShift = async (req, res) => {
-    const { userId, clockOutType, clientSiteId, outLatitude, outLongitude, timezone } = req.body;
+    const { userId, clockOutType, clientSiteId, outLatitude, outLongitude } = req.body;
 
     try {
         const currentShift = await ClockInOut.findOne({
