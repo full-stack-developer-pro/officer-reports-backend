@@ -8,7 +8,7 @@ const auth = require("../services/roleService")
 
 app.post('/check-in', checkUserAuth, auth.officer, Controller.checkInScan); 
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllTourCheckIn);
-app.get('/get/:id', checkUserAuth, auth.admin, Controller.getTourCheckIn);
+app.get('/get/:id', checkUserAuth, auth.adminOrOfficer, Controller.getTourCheckIn);
 app.post('/filter', checkUserAuth, auth.admin, Controller.filterTourCheckIn);
 app.get('/getByUser/:siteId', checkUserAuth, auth.officer, Controller.getAllUserTourCheckIn);
 
