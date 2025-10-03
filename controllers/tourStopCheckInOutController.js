@@ -20,7 +20,7 @@ function haversineDistance(lat1, lon1, lat2, lon2) {
 
 module.exports.checkInScan = async (req, res) => {
     try {
-        const { clientSiteId, tourStopId, latitude, longitude, timeZone, locationAccuracy } = req.body;
+        const { clientSiteId, tourStopId, latitude, longitude } = req.body;
         const userId = req.info._id;
 
         const codeData = await TourStop.findOne({ _id: tourStopId });
@@ -88,10 +88,8 @@ module.exports.checkInScan = async (req, res) => {
             tourStopId,
             latitude,
             longitude,
-            locationDistance,
-            locationRating,
-            locationAccuracy,
-            timeZone
+            locationDistance: Number(locationDistance.toFixed(2)),
+            locationRating
         });
 
         const savedData = await reportData.save();
