@@ -92,29 +92,27 @@ module.exports.startShift = async (req, res) => {
 
         await newClockIn.save();
 
-        // const todayStart = localTime.clone().startOf("day").toDate();
-        // const todayEnd = localTime.clone().endOf("day").toDate();
+        const todayStart = localTime.clone().startOf("day").toDate();
+        const todayEnd = localTime.clone().endOf("day").toDate();
 
-        // const schedule = await Schedule.findOne({
-        //     officerId: userId,
-        //     siteId: clientSiteId,
-        //     "dates.date": { $gte: todayStart, $lte: todayEnd }
-        // });
+        const schedule = await Schedule.findOne({
+            officerId: userId,
+            siteId: clientSiteId,
+            "dates.date": { $gte: todayStart, $lte: todayEnd }
+        });
 
-        // if (schedule) {
-        //     const dateObj = schedule.dates.find(d =>
-        //         moment(d.date).isSame(localTime, "day")
-        //     );
+        if (schedule) {
+            const dateObj = schedule.dates.find(d =>
+                moment(d.date).isSame(localTime, "day")
+            );
 
-        //     if (dateObj) {
-        //         await Schedule.updateOne(
-        //             { _id: schedule._id, "dates._id": dateObj._id },
-        //             { $set: { "dates.$.lateNotified": true } }
-        //         );
-
-        //         console.log(`Marked lateNotified=true for officer ${userId} on ${dateObj.date}`);
-        //     }
-        // }
+            if (dateObj) {
+                await Schedule.updateOne(
+                    { _id: schedule._id, "dates._id": dateObj._id },
+                    { $set: { "dates.$.lateNotified": true } }
+                );
+            }
+        }
 
         res.status(201).json({ success: true, message: "Shift started.", data: newClockIn });
     } catch (error) {

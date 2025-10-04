@@ -1,6 +1,9 @@
 const Officer = require('../models/officersModel');
 const Tool = require('../models/toolModel');
 const emailService = require('./emailService');
+const Schedule = require("../models/scheduleModel");
+const ClockInOut = require("../models/clockInOutModel");
+const moment = require("moment-timezone");
 const cron = require('node-cron');
 
 const sendExpiryReminders = async (silent = false) => {
@@ -275,49 +278,116 @@ cron.schedule('* 9 * * *', sendExpiryReminders);
 
 module.exports = sendExpiryReminders;
 
-// const Schedule = require("../models/scheduleModel");
-// const ClockInOut = require("../models/clockInOutModel");
+cron.schedule("* * * * *", async () => {
+  try {
+    const nowUTC = moment.utc();
+    //console.log(`Late check running at ${nowUTC.format("YYYY-MM-DD HH:mm")} UTC`);
+    const schedules = await Schedule.aggregate([
+      {
+        $unwind: "$dates"
+      },
+      {
+        $match: {
+          "dates.lateNotified": false,
+          "dates.startDateTime": {
+            $lte: new Date(nowUTC.clone().subtract(5, 'minutes').toISOString()),
+            $gte: new Date(nowUTC.clone().subtract(6, 'minutes').toISOString())
+          }
+        }
+      },
+      {
+        $lookup: {
+          from: "officers",
+          localField: "officerId",
+          foreignField: "_id",
+          as: "officer"
+        }
+      },
+      {
+        $lookup: {
+          from: "sites",
+          localField: "siteId",
+          foreignField: "_id",
+          as: "site"
+        }
+      },
+      {
+        $unwind: "$officer"
+      },
+      {
+        $unwind: "$site"
+      }
+    ]);
 
-// cron.schedule("* * * * *", async () => {
-//   console.log("Checking late officers...");
-//   const now = new Date();
-//   try {
-//     const schedules = await Schedule.find({
-//       "dates.startDateTime": { $lte: new Date(now.getTime() - 5 * 60000) },
-//       "dates.lateNotified": false
-//     });
+    for (let sch of schedules) {
+      const d = sch.dates;
+      
+      const existingClockIn = await ClockInOut.findOne({
+        userId: sch.officerId,
+        clientSiteId: sch.siteId,
+        inDate: {
+          $gte: moment.utc(d.startDateTime).subtract(10, "minutes").toDate(),
+          $lte: moment.utc(d.startDateTime).add(60, "minutes").toDate(),
+        },
+      });
 
-//     for (let sch of schedules) {
-//       for (let d of sch.dates) {
-//         if (d.lateNotified || d.startDateTime > new Date(now.getTime() - 5 * 60000)) continue;
+      if (!existingClockIn) {
+        const startTime = moment.utc(d.startDateTime);
+        const nowCA = moment().tz("America/Los_Angeles");
 
-//         const existingClockIn = await ClockInOut.findOne({
-//           userId: sch.officerId,
-//           clientSiteId: sch.siteId,
-//           inDate: {
-//             $gte: new Date(d.startDateTime.getTime() - 10 * 60000), 
-//             $lte: new Date(d.startDateTime.getTime() + 60 * 60000)
-//           }
-//         });
+        const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
+        const siteName = sch.site.siteName;
 
-//         if (!existingClockIn) {
-//           await emailService.transporter.sendMail({
-//             from: process.env.EMAIL_USER,
-//             to: ["mike@securitybasegroup.com", "musa@securitybasegroup.com"],
-//             subject: `Officer Late Notification`,
-//             text: `Officer ${sch.officerId} has not started shift scheduled at ${d.startDateTime.toLocaleString()} for site ${sch.siteId}.`
-//           });
+        await emailService.transporter.sendMail({
+          from: process.env.EMAIL_USER,
+          to: ["mike@securitybasegroup.com", "musa@securitybasegroup.com"],
+          subject: `🚨 Officer Late for Shift - Immediate Attention Required`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #d9534f;">Officer Late Notification</h2>
+              
+              <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; border-left: 4px solid #d9534f;">
+                <p><strong>Officer:</strong> ${officerName}</p>
+                <p><strong>Site:</strong> ${siteName}</p>
+                <p><strong>Scheduled Shift Start:</strong> ${startTime.format("dddd, MMMM D, YYYY")} at ${startTime.format("h:mm A")} (Pacific Time)</p>
+                <p><strong>Current Time:</strong> ${nowCA.format("h:mm A")} (Pacific Time)</p>
+                <p><strong>Status:</strong> <span style="color: #d9534f; font-weight: bold;">NOT CLOCKED IN</span></p>
+              </div>
 
-//           console.log(`Late notification sent for officer ${sch.officerId} (Date: ${d.date})`);
+              <div style="margin-top: 20px; padding: 15px; background-color: #fff3cd; border-radius: 5px;">
+                <p style="margin: 0; color: #856404;">
+                  <strong>Action Required:</strong> The officer has not clocked in for their scheduled shift. 
+                  Please contact the officer immediately to verify their status.
+                </p>
+              </div>
 
-//           await Schedule.updateOne(
-//             { _id: sch._id, "dates._id": d._id },
-//             { $set: { "dates.$.lateNotified": true } }
-//           );
-//         }
-//       }
-//     }
-//   } catch (err) {
-//     console.error("Error in late check:", err);
-//   }
-// });
+              <div style="margin-top: 20px; font-size: 12px; color: #6c757d;">
+                <p>This is an automated notification. The system detected that the officer did not clock in within 5 minutes of their scheduled start time.</p>
+              </div>
+            </div>
+          `,
+          text: `
+OFFICER LATE NOTIFICATION
+
+Officer: ${officerName}
+Site: ${siteName}
+Scheduled Shift Start: ${startTime.format("dddd, MMMM D, YYYY")} at ${startTime.format("h:mm A")} (Pacific Time)
+Current Time: ${nowCA.format("h:mm A")} (Pacific Time)
+Status: NOT CLOCKED IN
+
+ACTION REQUIRED: The officer has not clocked in for their scheduled shift. Please contact the officer immediately to verify their status.
+
+This is an automated notification. The system detected that the officer did not clock in within 5 minutes of their scheduled start time.
+          `
+        });
+
+        await Schedule.updateOne(
+          { _id: sch._id, "dates._id": d._id },
+          { $set: { "dates.$.lateNotified": true } }
+        );
+      }
+    }
+  } catch (err) {
+    console.error("Error in late check:", err);
+  }
+});
