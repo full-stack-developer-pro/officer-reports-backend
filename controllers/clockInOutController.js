@@ -1066,3 +1066,20 @@ module.exports.getOfficerLocationAlerts = async (req, res) => {
         res.status(500).json({ success: false, message: "Internal server error" });
     }
 };
+
+module.exports.getOfficersOnSite = async (req, res) => {
+    try {
+        const activeShifts = await ClockInOut.find({ isComplete: false })
+            .populate('userId', 'firstName lastName')
+            .populate('clientSiteId', 'siteName');
+
+        res.status(200).json({
+            success: true,
+            message: "Officers on site retrieved successfully.",
+            data: activeShifts
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, message: "Internal server error" });
+    }
+};

@@ -23,5 +23,6 @@ app.get('/get-data/:userId', checkUserAuth, auth.admin, Controller.getUserAttend
 app.post('/filtered-download', checkUserAuth, auth.admin, Controller.downloadFilteredOfficers);
 app.post('/check-location', checkUserAuth, Controller.checkOfficerLocation);
 app.get('/get-location-alerts', checkUserAuth, auth.admin, Controller.getOfficerLocationAlerts);
+app.get('/officers-on-site', checkUserAuth, Controller.getOfficersOnSite);
 
 module.exports = (app);
