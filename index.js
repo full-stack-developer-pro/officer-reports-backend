@@ -73,5 +73,3 @@ app.use((err, req, res, next) => {
 app.listen(port, (req, res) => {
     console.log('Server is listening on Port:', port)
 })
-
-

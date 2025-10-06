@@ -21,5 +21,7 @@ app.post('/download', checkUserAuth, auth.admin, Controller.downloadFileForEditC
 app.post('/officers-filter', checkUserAuth, auth.admin, validator.body(clockValidator.officersAttendanceFilter), Controller.officersAttendenceFilter);
 app.get('/get-data/:userId', checkUserAuth, auth.admin, Controller.getUserAttendance);
 app.post('/filtered-download', checkUserAuth, auth.admin, Controller.downloadFilteredOfficers);
+app.post('/check-location', checkUserAuth, Controller.checkOfficerLocation);
+app.get('/get-location-alerts', checkUserAuth, auth.admin, Controller.getOfficerLocationAlerts);
 
 module.exports = (app);

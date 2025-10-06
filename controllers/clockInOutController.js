@@ -2,12 +2,15 @@ const response = require('../services/response');
 const ClockInOut = require("../models/clockInOutModel");
 const Schedule = require("../models/scheduleModel");
 const Site = require("../models/sitesModel");
+const ShiftAlert = require("../models/shiftAlertModel");
+const Officer = require("../models/officersModel");
 const haversine = require('haversine');
 const mongoose = require("mongoose");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
 const moment = require('moment-timezone');
+const { sendOfficerLeftSiteEmail } = require('../services/emailService');
 
 module.exports.startShift = async (req, res) => {
     const { userId, clientSiteId, clockInType, latitude, longitude, deviceType } = req.body;
@@ -961,5 +964,105 @@ module.exports.downloadFilteredOfficers = async (req, res) => {
             message: "Internal Server Error.",
             data: null,
         });
+    }
+};
+
+function haversineDistance(lat1, lon1, lat2, lon2) {
+    const toRad = angle => (angle * Math.PI) / 180;
+    const R = 6371 * 1000;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) *
+        Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) ** 2;
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+}
+
+module.exports.checkOfficerLocation = async (req, res) => {
+    try {
+        const { userId, siteId, latitude, longitude } = req.body;
+
+        const activeShift = await ClockInOut.findOne({
+            userId,
+            clientSiteId: siteId,
+            isComplete: false
+        });
+
+        if (!activeShift)
+            return res.status(400).json({ success: false, message: "No active shift found." });
+
+        if (activeShift.clockInType === 2 || activeShift.clockInType === 3) {
+            return res.status(200).json({
+                success: true,
+                message: "Officer on lunch/break."
+            });
+        }
+
+        const site = await Site.findById(siteId);
+
+        const siteLat = site.geofenceCenter.latitude;
+        const siteLon = site.geofenceCenter.longitude;
+        const radius = site.geofenceRadius;
+
+        const distance = haversineDistance(latitude, longitude, siteLat, siteLon);
+        const date = new Date().toISOString();
+
+        if (distance > radius) {
+            const alert = await ShiftAlert.create({
+                clockId: activeShift._id,
+                officerId: userId,
+                siteId,
+                date,
+                distanceFromSite: distance.toFixed(1),
+                location: { latitude, longitude },
+                message: `Officer not at site (Distance: ${distance.toFixed(1)}m, Allowed: ${radius}m)`
+            });
+
+            const officer = await Officer.findById(userId);
+            const officerName = officer ? officer.firstName + (officer.lastName ? ` ${officer.lastName}` : '') : 'N/A';
+
+            await sendOfficerLeftSiteEmail({
+                officerName,
+                siteName: site.siteName || "N/A",
+                distance,
+                allowedRadius: radius,
+                timestamp: date,
+            });
+
+            return res.status(200).json({
+                success: true,
+                message: "Alert triggered: Officer not at site location.",
+                alert
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Officer within site radius."
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, message: "Internal server error" });
+    }
+};
+
+module.exports.getOfficerLocationAlerts = async (req, res) => {
+    try {
+        const alerts = await ShiftAlert.find()
+        .populate('officerId', 'firstName lastName')
+        .populate('siteId', 'siteName')
+        .sort({ createdAt: -1 });
+
+        res.status(200).json({
+            success: true,
+            message: "Officers location alerts retrieved successfully.",
+            data: alerts
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, message: "Internal server error" });
     }
 };
