@@ -183,6 +183,13 @@ const sitesSchema = new Schema({
     siteName: {
         type: String,
     },
+    siteVisited: {
+        type: Boolean,
+        default: false
+    },
+    lastSiteVisitDate: {
+        type: Date,
+    },
     startingAddress: {
         type: String,
     },

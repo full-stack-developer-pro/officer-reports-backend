@@ -89,7 +89,7 @@ module.exports.startShift = async (req, res) => {
             latitude,
             longitude,
             day,
-            distance,
+            distance: distance.toFixed(2),
             locationRatingIn
         });
 
@@ -181,7 +181,7 @@ module.exports.endShift = async (req, res) => {
         currentShift.clockOutType = clockOutType;
         currentShift.outLatitude = outLatitude;
         currentShift.outLongitude = outLongitude;
-        currentShift.distanceOutTime = distance;
+        currentShift.distanceOutTime = distance.toFixed(2);
         currentShift.locationRatingOut = locationRatingOut;
 
         const inDate = new Date(currentShift.inDate);
@@ -1016,9 +1016,9 @@ module.exports.checkOfficerLocation = async (req, res) => {
                 officerId: userId,
                 siteId,
                 date,
-                distanceFromSite: distance.toFixed(1),
+                distanceFromSite: distance.toFixed(2),
                 location: { latitude, longitude },
-                message: `Officer not at site (Distance: ${distance.toFixed(1)}m, Allowed: ${radius}m)`
+                message: `Officer not at site (Distance: ${distance.toFixed(2)}m, Allowed: ${radius}m)`
             });
 
             const officer = await Officer.findById(userId);

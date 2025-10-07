@@ -3,6 +3,7 @@ const Tool = require('../models/toolModel');
 const emailService = require('./emailService');
 const Schedule = require("../models/scheduleModel");
 const ClockInOut = require("../models/clockInOutModel");
+const Site = require("../models/sitesModel");
 const moment = require("moment-timezone");
 const cron = require('node-cron');
 
@@ -274,14 +275,47 @@ const generateAdminMessage = (officer, reminder) => {
     }
 };
 
-cron.schedule('* 9 * * *', sendExpiryReminders);
+const sendSiteVisitReminders = async () => {
+  try {
+    const today = new Date();
+    const oneMonthAgo = new Date();
+    oneMonthAgo.setMonth(today.getMonth() - 1);
 
-module.exports = sendExpiryReminders;
+    const startOfDay = new Date(oneMonthAgo.setHours(0, 0, 0, 0));
+    const endOfDay = new Date(oneMonthAgo.setHours(23, 59, 59, 999));
+
+    const sitesToRemind = await Site.find({
+      lastSiteVisitDate: { $gte: startOfDay, $lte: endOfDay },
+    });
+
+    if (!sitesToRemind.length) {
+      return;
+    }
+
+    for (const site of sitesToRemind) {
+      await emailService.sendSiteVisitReminderEmail(site);
+    }
+
+  } catch (error) {
+    console.error("Error in site visit reminder cron:", error.message);
+  }
+};
+
+cron.schedule("0 9 * * *", async () => {
+  console.log("Running daily cron jobs...");
+  try {
+    await sendExpiryReminders(true);
+
+    await sendSiteVisitReminders();
+  } catch (err) {
+    console.error("Error in combined cron execution:", err);
+  }
+});
 
 cron.schedule("* * * * *", async () => {
   try {
     const nowUTC = moment.utc();
-    //console.log(`Late check running at ${nowUTC.format("YYYY-MM-DD HH:mm")} UTC`);
+
     const schedules = await Schedule.aggregate([
       {
         $unwind: "$dates"

@@ -5,7 +5,7 @@ var bodyParser = require('body-parser');
 const cors = require("cors");
 const path = require("path");
 const processReports = require("./services/reportsEmailSchedulerService");
-const sendExpiryReminders = require("./services/cronService");
+require("./services/cronService");
 
 const port = process.env.PORT
 
@@ -21,16 +21,16 @@ app.set('views', path.join(__dirname, 'views'));
 processReports();
 //sendExpiryReminders();
 
-app.get('/run-cron', async (req, res) => {
-    try {
-       const silent = req.query.silent === 'true';
-        await sendExpiryReminders(silent);
-        res.status(200).end();
-    } catch (err) {
-        console.error('Cron error:', err.message);
-        res.status(500).end();
-    }
-});
+// app.get('/run-cron', async (req, res) => {
+//     try {
+//        const silent = req.query.silent === 'true';
+//         await sendExpiryReminders(silent);
+//         res.status(200).end();
+//     } catch (err) {
+//         console.error('Cron error:', err.message);
+//         res.status(500).end();
+//     }
+// });
 
 app.get('/', (req, res) => {
   const currentHour = new Date().getHours();

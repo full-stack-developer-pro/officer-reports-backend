@@ -64,8 +64,32 @@ async function sendOfficerLeftSiteEmail({
     }
 }
 
+const sendSiteVisitReminderEmail = async (site) => {
+  try {
+    const mailOptions = {
+      from: `"Site Visit Reminder" <${process.env.EMAIL_USER}>`,
+      to: ["mike@securitybasegroup.com", "musa@securitybasegroup.com"],
+      subject: `Reminder: Site visit overdue for ${site.siteName || "a site"}`,
+      html: `
+        <h3>Site Visit Reminder</h3>
+        <p>The following site has not been visited in the last 30 days:</p>
+        <ul>
+          <li><b>Site Name:</b> ${site.siteName || "N/A"}</li>
+          <li><b>Last Visit:</b> ${site.lastSiteVisitDate?.toDateString() || "N/A"}</li>
+        </ul>
+        <p>Please schedule a visit soon.</p>
+      `,
+    };
+
+    await transporter.sendMail(mailOptions);
+  } catch (error) {
+    console.error("Error sending site visit reminder email:", error.message);
+  }
+};
+
 module.exports = {
     sendEmail,
     sendOfficerLeftSiteEmail,
+    sendSiteVisitReminderEmail,
     transporter
 };

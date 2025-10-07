@@ -1,4 +1,5 @@
 const SiteVisitModel = require('../models/siteVisitModel');
+const Site = require('../models/sitesModel');
 
 module.exports.addSiteVisit = async (req, res) => {
     try {
@@ -12,6 +13,16 @@ module.exports.addSiteVisit = async (req, res) => {
             feedback
         });
         await newSiteVisit.save();
+
+          await Site.findByIdAndUpdate(
+            siteId,
+            {
+                siteVisited: true,
+                lastSiteVisitDate: visitDate,
+            },
+            { new: true }
+        );
+
         res.status(201).json({ success: true, message: "Site visit added successfully", data: newSiteVisit });
     } catch (error) {
         console.error("Error adding site visit:", error);
