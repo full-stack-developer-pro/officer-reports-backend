@@ -35,6 +35,7 @@ module.exports.set_routes = (app) => {
   const tourStopScan = require('../routes/tourStopScanRoute');
   const Tool = require('../routes/toolRoute');
   const TimeSheet = require('../routes/timeSheetRoute');
+  const siteVisit = require('../routes/siteVisitRoute');
 
   app.use('/api/admin', admin);
   app.use('/api/client', client);
@@ -72,4 +73,5 @@ module.exports.set_routes = (app) => {
   app.use('/api/tour-stop-scan', tourStopScan);
   app.use('/api/tool', Tool);
   app.use('/api/time-sheet', TimeSheet);
+  app.use('/api/site-visit', siteVisit);
 };
