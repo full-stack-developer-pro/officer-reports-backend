@@ -41,7 +41,7 @@ const passOnLogSchema = new mongoose.Schema({
     timeZoneName: {
         type: String
     },
-    timeZoneDisplayName: {  
+    timeZoneDisplayName: {
         type: String
     },
     logoSmall: {
@@ -75,7 +75,7 @@ const passOnLogSchema = new mongoose.Schema({
         }
     ],
     isRead: {
-        type : Boolean,
+        type: Boolean,
         default: false
     },
     activityType: {
@@ -85,7 +85,10 @@ const passOnLogSchema = new mongoose.Schema({
     emailSent: {
         type: Boolean,
         default: false
-    }
+    },
+    emailSendToClient: {
+        type: Boolean,
+    },
 }, { timestamps: true });
 
 const PassOnLog = mongoose.model('PassOnLog', passOnLogSchema);

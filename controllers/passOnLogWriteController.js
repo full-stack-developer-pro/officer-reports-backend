@@ -12,7 +12,7 @@ const moment = require("moment")
 
 module.exports.passOnLogCreate = async (req, res) => {
     try {
-        const { postShift, userId, description, clientSiteId, note, userName, officerFullName, siteName, clientName, adminId, clientId,
+        const { postShift, userId, description, clientSiteId, note, userName, officerFullName, siteName, clientName, adminId, clientId, emailSendToClient
         } = req.body;
 
         const attachments = req.files;
@@ -54,41 +54,11 @@ module.exports.passOnLogCreate = async (req, res) => {
             clientName,
             adminId,
             clientId,
-            attachments: attachmentsPaths
+            attachments: attachmentsPaths,
+            emailSendToClient
         });
 
         const savedData = await reportData.save();
-
-        const clientSite = await Site.findById(clientSiteId);
-        if (!clientSite) {
-            return res.status(404).json({
-                success: false,
-                message: "Client site not found.",
-                data: null,
-            });
-        }
-
-        const client = await Client.findById(clientSite.clientId).populate("adminId");
-
-        const clientEmail = client.emailAddress;
-        const adminEmail = client.adminId.emailAddress;
-
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: [clientEmail, adminEmail],
-            subject: "New Pass On Log Entry Report.",
-            html: `
-                <h3>New Pass On Log Entry Report Added By ${user.firstName}</h3>
-                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
-                <p>Site Name: ${site.siteName}</p>
-                <p>PostShift: ${postShift}</p>
-                <p>Notes: ${note}</p>
-            `
-        };
-        // try {
-        //      transporter.sendMail(mailOptions);
-        // } catch (emailError) {
-        // }
 
         return res.status(201).json({ success: true, message: "Pass On Log Create successfully", data: savedData });
     } catch (error) {

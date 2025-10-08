@@ -2,9 +2,7 @@ const TemperatureLog = require("../models/temperatureLogModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
-const Client = require("../models/clientModel");
 const Officer = require("../models/officersModel");
-const { transporter } = require("../services/emailService");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
@@ -13,7 +11,7 @@ const moment = require("moment")
 module.exports.temperatureLogCreate = async (req, res) => {
     try {
         const { equipmentTypeId, equipmentId, equipmentTypeName, adminId, clientId, userId, clientSiteId, temperature,
-            userName, officerFullName, siteName, clientName, fuelLevel, humidity, CO2Level } = req.body;
+            userName, officerFullName, siteName, clientName, fuelLevel, humidity, CO2Level, emailSendToClient } = req.body;
 
         const site = await Site.findById(clientSiteId).select('siteName');
         if (!site) {
@@ -47,40 +45,11 @@ module.exports.temperatureLogCreate = async (req, res) => {
             clientName,
             fuelLevel,
             humidity,
-            CO2Level
+            CO2Level,
+            emailSendToClient
         });
 
         const savedData = await reportData.save();
-
-        const clientSite = await Site.findById(clientSiteId);
-        if (!clientSite) {
-            return res.status(404).json({
-                success: false,
-                message: "Client site not found.",
-                data: null,
-            });
-        }
-
-        const client = await Client.findById(clientSite.clientId).populate("adminId");
-
-        const clientEmail = client.emailAddress;
-        const adminEmail = client.adminId.emailAddress;
-
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: [clientEmail, adminEmail],
-            subject: "New Temperature Log Entry Report.",
-            html: `
-                <h3>New Temperature Entry Report Added By ${user.firstName}</h3>
-                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
-                <p>Site Name: ${site.siteName}</p>
-                <p>Temperature: ${temperature}</p>
-            `
-        };
-        // try {
-        //      transporter.sendMail(mailOptions);
-        // } catch (emailError) {
-        // }
 
         return res.status(201).json({ success: true, message: "temperature log added successfully", data: savedData });
     } catch (error) {

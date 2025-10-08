@@ -2,9 +2,7 @@ const Visitor = require("../models/visitorModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
-const Client = require("../models/clientModel");
 const Officer = require("../models/officersModel");
-const { transporter } = require("../services/emailService");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
@@ -13,7 +11,7 @@ const moment = require("moment")
 module.exports.visitorLogCreate = async (req, res) => {
     try {
         const { LPNumber, badgeNumber, temperature, company, visitorName, userId, clientSiteId, visitorIdTypeId, destination, faceCovering,
-            inNotes, typeIfOther, description } = req.body;
+            inNotes, typeIfOther, description, emailSendToClient } = req.body;
 
         const attachments = req.files;
 
@@ -53,47 +51,15 @@ module.exports.visitorLogCreate = async (req, res) => {
             temperature,
             destination, 
             faceCovering,
-            inNotes, 
+            inNotes,
             typeIfOther,
             company,
             attachments: attachmentsPaths,
-            inDate: new Date
+            inDate: new Date,
+            emailSendToClient
         });
 
         const savedData = await reportData.save();
-
-        const clientSite = await Site.findById(clientSiteId);
-        if (!clientSite) {
-            return res.status(404).json({
-                success: false,
-                message: "Client site not found.",
-                data: null,
-            });
-        }
-
-        const client = await Client.findById(clientSite.clientId).populate("adminId");
-
-        const clientEmail = client.emailAddress;
-        const adminEmail = client.adminId.emailAddress;
-
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: [clientEmail, adminEmail],
-            subject: "New Visitor Check In Report.",
-            html: `
-                <h3>New Visitor Check In Report Added By ${user.firstName}</h3>
-                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
-                <p>Site Name: ${site.siteName}</p>
-                <p>Visitor Name: ${visitorName}</p>
-                <p>Destination: ${destination}</p>
-                <p>Company: ${company}</p>
-                <p>Entry Notes: ${inNotes}</p>
-            `
-        };
-        // try {
-        //      transporter.sendMail(mailOptions);
-        // } catch (emailError) {
-        // }
 
         return res.status(201).json({ success: true, message: "visitor log added successfully", data: savedData });
     } catch (error) {

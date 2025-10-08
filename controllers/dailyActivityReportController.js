@@ -1,6 +1,5 @@
 const DailyActivityReport = require("../models/dailyActivityReportModel");
 const Site = require("../models/sitesModel");
-const Client = require("../models/clientModel");
 const Officer = require("../models/officersModel");
 const { sendEmail, transporter } = require("../services/emailService");
 const response = require("../services/response");
@@ -12,7 +11,7 @@ const moment = require("moment")
 
 module.exports.addDailyActivityReport = async (req, res) => {
     try {
-        const { additionalNotes, userId, postItemsReceived, postShift, relievingOfficerFirstName, relievingOfficerLastName, specialInstructions, observations, clientSiteId } = req.body;
+        const { additionalNotes, userId, postItemsReceived, postShift, relievingOfficerFirstName, relievingOfficerLastName, specialInstructions, observations, clientSiteId, emailSendToClient } = req.body;
 
         const attachments = req.files;
 
@@ -45,19 +44,10 @@ module.exports.addDailyActivityReport = async (req, res) => {
             clientSiteId,
             attachments: attachmentsPaths,
             userId,
+            emailSendToClient
         });
 
         const savedData = await addData.save();
-
-        const populatedData = await DailyActivityReport.findById(savedData._id).populate({
-            path: "observations",
-            select: "comments",
-        });
-
-        const observationComments = populatedData.observations
-            .map((obs) => obs.comments)
-            .join(", ") || "No observations provided.";
-
 
         const clientSite = await Site.findById(clientSiteId);
         if (!clientSite) {
@@ -68,31 +58,6 @@ module.exports.addDailyActivityReport = async (req, res) => {
             });
         }
 
-        const client = await Client.findById(clientSite.clientId).populate("adminId");;
-
-        const clientEmail = client.emailAddress;
-        const adminEmail = client.adminId.emailAddress;
-
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: [clientEmail, adminEmail],  //clientEmail,
-            subject: "New Daily Activity Report",
-            html: `
-                <h3>New Daily Activity Report Added By ${user.firstName}</h3>
-                 <p>Officer Name: ${user.firstName} ${user.lastName}</p>
-                <p>Additional Notes: ${additionalNotes}</p>
-                <p>Post Items Received: ${postItemsReceived}</p>
-                <p>Post Shift: ${postShift}</p>
-                <p>Special Instructions: ${specialInstructions}</p>
-                <p>Observations: ${observationComments}</p>
-                <p>Relieving Officer: ${relievingOfficerFirstName} ${relievingOfficerLastName}</p>
-            `
-        };
-
-        // try { 
-        //      transporter.sendMail(mailOptions);
-        // } catch (emailError) {
-        // }
         return res.status(201).json({
             success: true,
             message: "Daily Activity Report added successfully.",
@@ -161,7 +126,6 @@ module.exports.updateDailyActivityReport = async (req, res) => {
     }
 };
 
-
 module.exports.dailyActivityReportGetById = async (req, res) => {
     try {
         const { _id } = req.params;
@@ -184,12 +148,8 @@ module.exports.dailyActivityReportGetById = async (req, res) => {
                 }
             })
             .populate({
-                path: "observations",
-                select: "observationTypeId comments observationDateDisplay",
-                populate: {
-                    path: "observationTypeId",
-                    select: "typeName"
-                }
+                path: "observations.observationTypeId",
+                select: "typeName"
             });
 
         if (!getData || getData.length === 0) {
@@ -228,12 +188,8 @@ module.exports.getAllDailyActivityReports = async (req, res) => {
                 }
             })
             .populate({
-                path: "observations",
-                select: "observationTypeId comments observationDateDisplay",
-                populate: {
-                    path: "observationTypeId",
-                    select: "typeName"
-                }
+                path: "observations.observationTypeId",
+                select: "typeName"
             });
 
         if (!getData || getData.length === 0) {
@@ -368,7 +324,7 @@ module.exports.sendReportEmail = async (req, res) => {
 
 module.exports.filterDailyActivityReports = async (req, res) => {
     try {
-        const { clientId, clientSiteId, userId, fromDate, toDate, observationTypeId, comments  } = req.body;
+        const { clientId, clientSiteId, userId, fromDate, toDate, observationTypeId, comments } = req.body;
 
         let pipeline = [];
 
@@ -433,28 +389,15 @@ module.exports.filterDailyActivityReports = async (req, res) => {
             });
         }
 
-        pipeline.push({
-            $lookup: {
-                from: 'observations',
-                localField: 'observations',
-                foreignField: '_id',
-                as: 'observationDetails'
+        if (observationTypeId || comments) {
+            const observationFilters = {};
+            if (observationTypeId) {
+                observationFilters["observations.observationTypeId"] = new mongoose.Types.ObjectId(observationTypeId);
             }
-        });
-
-        if (observationTypeId) {
-            pipeline.push({
-                $match: {
-                    'observationDetails.observationTypeId': new mongoose.Types.ObjectId(observationTypeId)
-                }
-            });
-        }
-        if (comments) {
-            pipeline.push({
-                $match: {
-                    'observationDetails.comments': { $regex: comments, $options: 'i' }
-                }
-            });
+            if (comments) {
+                observationFilters["observations.comment"] = { $regex: comments, $options: "i" };
+            }
+            pipeline.push({ $match: observationFilters });
         }
         pipeline.push({
             $lookup: {
@@ -508,22 +451,22 @@ module.exports.filterDailyActivityReports = async (req, res) => {
 module.exports.downloadFile = async (req, res) => {
     try {
         const dailyActivityReports = await DailyActivityReport.find()
-        .populate('clientSiteId userId') 
-        .populate({
-            path: 'userId',
-            select: 'firstName lastName clientId', 
-            populate: { path: 'clientId', select: 'companyName' }
-        });
+            .populate('clientSiteId userId')
+            .populate({
+                path: 'userId',
+                select: 'firstName lastName clientId',
+                populate: { path: 'clientId', select: 'companyName' }
+            });
 
         const DARData = dailyActivityReports.map((activity) => ({
             Date_Entered: moment(activity.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
             Client: activity.userId && activity.userId.clientId && activity.userId.clientId.companyName
-            ? activity.userId.clientId.companyName
-            : 'N/A',
+                ? activity.userId.clientId.companyName
+                : 'N/A',
             Site: activity.clientSiteId ? activity.clientSiteId.siteName : 'N/A',
             Officer_Name: activity.userId
-            ? `${activity.userId.firstName} ${activity.userId.lastName || ''}`.trim()
-            : 'N/A',
+                ? `${activity.userId.firstName} ${activity.userId.lastName || ''}`.trim()
+                : 'N/A',
             Shift: activity.postShift || 'N/A',
             Special_Instructions: activity.specialInstructions || 'N/A',
             Post_Items_Received: activity.postItemsReceived || 'N/A',

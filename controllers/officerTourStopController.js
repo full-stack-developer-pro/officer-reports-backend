@@ -5,14 +5,15 @@ const QRCode = require('qrcode');
 
 module.exports.addTourStop = async (req, res) => {
     try {
-        const { clientSiteId, tourStopName, officerMessage, placementInstructions, typeName } = req.body;
+        const { clientSiteId, tourStopName, officerMessage, placementInstructions, typeName, emailSendToClient } = req.body;
 
         const addData = new TourStop({
             clientSiteId,
             tourStopName,
             officerMessage,
             placementInstructions,
-            typeName
+            typeName,
+            emailSendToClient
         });
 
         const savedData = await addData.save();
@@ -104,7 +105,6 @@ module.exports.updateTourStop = async (req, res) => {
         });
     }
 };
-
 
 module.exports.tourStopGetById = async (req, res) => {
     try {

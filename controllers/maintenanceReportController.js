@@ -2,9 +2,7 @@ const MaintenanceReport = require("../models/maintenanceReportModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
-const Client = require("../models/clientModel");
 const Officer = require("../models/officersModel");
-const { transporter } = require("../services/emailService");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
@@ -12,7 +10,7 @@ const moment = require("moment")
 
 module.exports.maintenanceReportAdd = async (req, res) => {
     try {
-        const { afterTypeChange, clientSiteId, details, emailClient, maintenanceTypeId, notification, typeIfOther, userId } = req.body;
+        const { afterTypeChange, clientSiteId, details, emailClient, maintenanceTypeId, notification, typeIfOther, userId, emailSendToClient } = req.body;
 
         const attachments = req.files;
 
@@ -51,42 +49,11 @@ module.exports.maintenanceReportAdd = async (req, res) => {
             maintenanceTypeId,
             notification,
             typeIfOther,
-            userId
+            userId,
+            emailSendToClient
         });
 
         const savedData = await reportData.save();
-
-        const clientSite = await Site.findById(clientSiteId);
-        if (!clientSite) {
-            return res.status(404).json({
-                success: false,
-                message: "Client site not found.",
-                data: null,
-            });
-        }
-
-        const client = await Client.findById(clientSite.clientId).populate("adminId");
-
-        const clientEmail = client.emailAddress;
-        const adminEmail = client.adminId.emailAddress;
-
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: [clientEmail, adminEmail],
-            subject: "New Maintenance Report",
-            html: `
-                <h3>New Maintenance Report Added By ${user.firstName}</h3>
-                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
-                <p>Site Name: ${site.siteName}</p>
-                <p>Details: ${details}</p>
-                <p>Notification: ${notification}</p>
-            `
-        };
-
-        // try {
-        //      transporter.sendMail(mailOptions);
-        // } catch (emailError) {
-        // }
 
         return res.status(201).json({ success: true, message: "Maintenance Report Add successfully", data: savedData });
     } catch (error) {

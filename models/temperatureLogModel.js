@@ -110,6 +110,9 @@ const temperatureLogSchema = new mongoose.Schema({
     emailSent: {
         type: Boolean,
         default: false
+    },
+    emailSendToClient: {
+        type: Boolean,
     }
 }, { timestamps: true });
 

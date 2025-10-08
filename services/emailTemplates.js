@@ -6,13 +6,14 @@ const TourStop = require("../models/officerTourStopModel");
 
 async function dailyActivityTemplate(report) {
     const populated = await DailyActivityReport.findById(report._id)
-        .populate("observations", "comments")
         .populate("userId", "firstName lastName");
 
     const clientSite = await Site.findById(report.clientSiteId);
     const client = await Client.findById(clientSite.clientId).populate("adminId");
 
-    const observationComments = populated.observations.map(obs => obs.comments).join(", ") || "No observations provided.";
+    const observationComments = (populated.observations && populated.observations.length > 0)
+        ? populated.observations.map(obs => obs.comment || "").filter(Boolean).join(", ")
+        : "No observations provided.";
 
     return {
         to: [client.emailAddress, client.adminId.emailAddress],

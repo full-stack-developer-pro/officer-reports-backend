@@ -20,8 +20,13 @@ const dailyActivitySchema = new mongoose.Schema({
         type: String
     },
     observations: [{
-        type: mongoose.Schema.ObjectId,
-        ref: "Observation"
+        observationTypeId: {
+            type: mongoose.Schema.ObjectId,
+            ref: "Type"
+        },
+        comment: {
+            type: String
+        }
     }],
     clientSiteId: {
         type: mongoose.Schema.ObjectId,
@@ -56,9 +61,12 @@ const dailyActivitySchema = new mongoose.Schema({
     emailSent: {
         type: Boolean,
         default: false
+    },
+    emailSendToClient: {
+        type: Boolean,
     }
 },
-{timestamps:true},
+    { timestamps: true },
 );
 
 const DailyActivityReport = mongoose.model('ActivityReport', dailyActivitySchema);

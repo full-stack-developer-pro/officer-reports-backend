@@ -2,9 +2,7 @@ const TruckCheckIn = require("../models/truckCheckInModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
-const Client = require("../models/clientModel");
 const Officer = require("../models/officersModel");
-const { transporter } = require("../services/emailService");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
@@ -13,7 +11,7 @@ const moment = require("moment")
 module.exports.truckCheckInCreate = async (req, res) => {
     try {
         const { clientId, clientSiteId, company, inDate, inDriver, userId, LPNumber, tractorNumber,
-            VIN, inSealNumber, inTrailerNumber, dockBayNumber } = req.body;
+            VIN, inSealNumber, inTrailerNumber, dockBayNumber, emailSendToClient } = req.body;
 
         const attachments = req.files;
 
@@ -55,43 +53,11 @@ module.exports.truckCheckInCreate = async (req, res) => {
             inSealNumber,
             inTrailerNumber,
             dockBayNumber,
-            attachments: attachmentsPaths
+            attachments: attachmentsPaths,
+            emailSendToClient
         });
 
         const savedData = await reportData.save();
-
-        const clientSite = await Site.findById(clientSiteId);
-        if (!clientSite) {
-            return res.status(404).json({
-                success: false,
-                message: "Client site not found.",
-                data: null,
-            });
-        }
-
-        const client = await Client.findById(clientSite.clientId).populate("adminId");
-
-        const clientEmail = client.emailAddress;
-        const adminEmail = client.adminId.emailAddress;
-
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: [clientEmail, adminEmail],
-            subject: "New Truck Check In Report.",
-            html: `
-                <h3>New Truck Check In Report Added By ${user.firstName}</h3>
-                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
-                <p>Site Name: ${site.siteName}</p>
-                <p>LP Number: ${LPNumber}</p>
-                <p>Company: ${company}</p>
-                <p>Driver: ${inDriver}</p>
-                <p>Tractor Number: ${tractorNumber}</p>
-            `
-        };
-        // try {
-        //      transporter.sendMail(mailOptions);
-        // } catch (emailError) {
-        // }
 
         return res.status(201).json({ success: true, message: "truck check in detail added successfully", data: savedData });
     } catch (error) {

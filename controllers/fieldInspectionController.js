@@ -2,10 +2,8 @@ const FieldInspection = require("../models/fieldInspectionModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
-const Client = require("../models/clientModel");
 const uaParser = require('ua-parser-js');
 const userAgent = require('express-useragent');
-const { transporter } = require("../services/emailService");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
@@ -47,7 +45,7 @@ module.exports.fieldInspectionAdd = async (req, res) => {
         const { entityId, inspectedOfficerOther, additionalComments, adminQuestions, adminQuestionDetail, alert, alertDetail, clientSiteId, createdHasLocationInfo, createdLatitude, userId,
             createdLongitude, DARCompleted, DARCompletedDetail, deviceInfo, deviceType, distracted, distractedDetail, inspectedOfficer, knowPostOrders, knowPostOrdersDetail, meetClient, meetClientDetail,
             openedAccuracyFeet, openedDateUtc, openedDistanceFromSiteFeet, openedHasLocationInfo, openedLatitude, openedLongitude, properUniform, properUniformDetail, properlyGroomed, properlyGroomedDetail, validLicenses,
-            validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleDocsPresentDetail, vehicleGoodCondition, vehicleServiceRequired, vehicleServiceRequiredDetail } = req.body;
+            validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleDocsPresentDetail, vehicleGoodCondition, vehicleServiceRequired, vehicleServiceRequiredDetail, emailSendToClient } = req.body;
 
         const officerAttachments = req.files.officerAttachments || [];
         const vehicleAttachments = req.files.vehicleAttachments || [];
@@ -78,9 +76,6 @@ module.exports.fieldInspectionAdd = async (req, res) => {
         const createdDistanceFromSiteFeet = haversineDistance(
             siteLatitude, siteLongitude, createdLatitude, createdLongitude
         );
-
-        console.log(createdDistanceFromSiteFeet)
-
 
         const fieldInspectionData = new FieldInspection({
             entityId,
@@ -127,44 +122,11 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             vehicleServiceRequiredDetail,
             userId,
             inspectedOfficer,
-            inspectedOfficerOther
+            inspectedOfficerOther,
+            emailSendToClient
         });
 
         const savedData = await fieldInspectionData.save();
-
-        const userData = await FieldInspection.findById(savedData._id).populate({
-            path: "userId",
-            select: "firstName lastName",
-        });
-
-        const clientSite = await Site.findById(clientSiteId);
-        if (!clientSite) {
-            return res.status(404).json({
-                success: false,
-                message: "Client site not found.",
-                data: null,
-            });
-        }
-
-        const client = await Client.findById(clientSite.clientId).populate("adminId");
-
-        const clientEmail = client.emailAddress;
-        const adminEmail = client.adminId.emailAddress;
-
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: [clientEmail, adminEmail],  //clientEmail,
-            subject: "New Field Inspection Report",
-            html: `
-                <h3>New Field Inspection Report Added By  ${userData.userId.firstName}</h3>
-                <p>Officer Name: ${userData.userId.firstName} ${userData.userId.lastName}</p>
-                <p>Site Name: ${site.siteName}</p>
-            `
-        };
-        // try {
-        //      transporter.sendMail(mailOptions);
-        // } catch (emailError) {
-        // }
 
         return res.status(201).json({ success: true, message: "Field Inspection Add successfully", data: savedData });
     } catch (error) {

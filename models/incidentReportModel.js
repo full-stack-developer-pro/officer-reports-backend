@@ -67,7 +67,7 @@ const incidentReportSchema = new Schema({
         type: String
     },
     victimName: {
-        type : String,
+        type: String,
     },
     whyPoliceNotCalled: {
         type: String
@@ -99,6 +99,9 @@ const incidentReportSchema = new Schema({
     emailSent: {
         type: Boolean,
         default: false
+    },
+    emailSendToClient: {
+        type: Boolean,
     }
 }, {
     timestamps: true

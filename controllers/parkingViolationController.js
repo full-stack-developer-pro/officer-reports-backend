@@ -2,9 +2,7 @@ const ParkingViolation = require("../models/parkingViolationModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
-const Client = require("../models/clientModel");
 const Officer = require("../models/officersModel");
-const { transporter } = require("../services/emailService");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
@@ -13,7 +11,7 @@ const moment = require("moment");
 module.exports.parkingViolationReportAdd = async (req, res) => {
     try {
         const { afterTypeChange, clientSiteId, detail, fine, licensePlateNumber, location, parkingViolationTypeId, typeIfOther, userId, vehicleColor, vehicleMake, vehicleModel, vehicleTowed, vin,
-            violationNumber, violatorFirstName, violatorLastName
+            violationNumber, violatorFirstName, violatorLastName, emailSendToClient
         } = req.body;
 
         const attachments = req.files;
@@ -62,43 +60,12 @@ module.exports.parkingViolationReportAdd = async (req, res) => {
             violationNumber,
             violatorFirstName,
             violatorLastName,
-            attachments: attachmentsPaths
+            attachments: attachmentsPaths,
+            emailSendToClient
         });
 
         const savedData = await reportData.save();
 
-        const clientSite = await Site.findById(clientSiteId);
-        if (!clientSite) {
-            return res.status(404).json({
-                success: false,
-                message: "Client site not found.",
-                data: null,
-            });
-        }
-
-        const client = await Client.findById(clientSite.clientId).populate("adminId");
-
-        const clientEmail = client.emailAddress;
-        const adminEmail = client.adminId.emailAddress;
-
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: [clientEmail, adminEmail],
-            subject: "New Parking Violation Report",
-            html: `
-                <h3>New Parking Violation Report Added By ${user.firstName}</h3>
-                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
-                <p>Site Name: ${site.siteName}</p>
-                <p>Violator Name: ${violatorFirstName} ${violatorLastName}</p>
-                <p>Detail: ${detail}</p>
-                <p>Location: ${location}</p>
-                <p>LP Number: ${licensePlateNumber}</p>
-            `
-        };
-        // try {
-        //      transporter.sendMail(mailOptions);
-        // } catch (emailError) {
-        // }
         return res.status(201).json({ success: true, message: "Parking Violation Report Add successfully", data: savedData });
     } catch (error) {
         console.error(error);

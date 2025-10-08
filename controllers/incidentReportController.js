@@ -2,9 +2,7 @@ const IncidentReport = require("../models/incidentReportModel");
 const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
-const Client = require("../models/clientModel");
 const Officer = require("../models/officersModel");
-const { transporter } = require("../services/emailService");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
@@ -14,7 +12,7 @@ module.exports.incidentReportAdd = async (req, res) => {
     try {
         const { clientSiteId, clientId, afterTypeChange, fireTruckNumber, fromMain, incidentDate, incidentDetails, incidentLocation, incidentOtherType, incidentReportNumber,
             incidentSummary, incidentTypeId, officerActions, policeCalled, policeInfo, suspectContactInfo, suspectNames, userId, victimContactInfo, victimName, whyPoliceNotCalled, witnessContactInfo,
-            witnessNames, ambulanceNumber} = req.body;
+            witnessNames, ambulanceNumber, emailSendToClient} = req.body;
 
         const attachments = req.files;
     
@@ -68,40 +66,11 @@ module.exports.incidentReportAdd = async (req, res) => {
             whyPoliceNotCalled, 
             witnessContactInfo,
             witnessNames,
-            ambulanceNumber
+            ambulanceNumber,
+            emailSendToClient
         });
 
         const savedData = await incedentReportData.save();
-        
-        const clientSite = await Site.findById(clientSiteId);
-        if (!clientSite) {
-            return res.status(404).json({
-                success: false,
-                message: "Client site not found.",
-                data: null,
-            });
-        }
-
-        const client = await Client.findById(clientSite.clientId).populate("adminId");
-
-        const clientEmail = client.emailAddress;
-        const adminEmail = client.adminId.emailAddress;
-
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: [clientEmail, adminEmail],
-            subject: "New Incident Report",
-            html: `
-                <h3>New Incident Report Added By ${user.firstName}</h3>
-                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
-                <p>Site Name: ${site.siteName}</p>
-            `
-        };
-
-        // try { 
-        //      transporter.sendMail(mailOptions);
-        // } catch (emailError) {
-        // }
 
         return res.status(201).json({ success: true, message: "Incedent Report Add successfully", data: savedData });
     } catch (error) {
