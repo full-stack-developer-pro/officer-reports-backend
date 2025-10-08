@@ -89,8 +89,6 @@ async function sendEmail(emailData) {
 
 async function processReports() {
     try {
-       // console.log('Checking for unsent reports...');
-
         for (const reportType of reportModels) {
             const unsentReports = await reportType.model.find({
                 emailSent: false,
@@ -98,8 +96,6 @@ async function processReports() {
             }).lean();
 
             for (const report of unsentReports) {
-                let processingError = null;
-                
                 try {
                     const clientSite = await Site.findById(report.clientSiteId)
                         .select('emailSendingDuration').lean();
@@ -128,44 +124,49 @@ async function processReports() {
 
                     if (moment().isSameOrAfter(sendTime)) {
                         const emailData = await reportType.templateFn(report);
-                        
+
                         if (!emailData.to || emailData.to.length < 2) {
                             throw new Error(`Missing recipient emails for report ${report._id}`);
                         }
 
-                        const clientEmail = {
-                            ...emailData,
-                            to: [emailData.to[0]]
-                        };
-                        const clientSent = await sendEmail(clientEmail);
-                        
+                        let clientSent = false;
+                        let adminSent = false;
+
                         const adminEmail = {
                             ...emailData,
                             to: [emailData.to[1]]
                         };
-                        const adminSent = await sendEmail(adminEmail);
+                        adminSent = await sendEmail(adminEmail);
 
-                        if (clientSent && adminSent) {
-                            await reportType.model.updateOne( 
+                        if (report.emailSendToClient === true) {
+                            const clientEmail = {
+                                ...emailData,
+                                to: [emailData.to[0]]
+                            };
+                            clientSent = await sendEmail(clientEmail);
+                        } else {
+                            console.log(`Skipping client email`);
+                            clientSent = true;
+                        }
+
+                        if (adminSent && clientSent) {
+                            await reportType.model.updateOne(
                                 { _id: report._id },
                                 { $set: { emailSent: true } }
                             );
                         } else {
-                            throw new Error(`Failed to send emails for report ${report._id}`);
+                            throw new Error(`Email sending failed for report ${report._id}`);
                         }
                     }
-                } catch (err) {
-                    console.error(`Error processing report ${report._id}:`, err);
-                }
-                if (processingError) {
-                    continue;
+                } catch (error) {
+                    console.error(`Error processing report ${report._id}:`, error);
                 }
             }
         }
     } catch (error) {
         console.error('Error in report processing:', error);
     }
-}
+};
 
 cron.schedule('* * * * *', processReports);
 

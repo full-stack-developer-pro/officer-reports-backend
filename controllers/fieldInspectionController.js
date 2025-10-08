@@ -85,7 +85,7 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             alert,
             alertDetail,
             clientSiteId,
-            createdDistanceFromSiteFeet,
+            createdDistanceFromSiteFeet: createdDistanceFromSiteFeet.toFixed(2),
             createdHasLocationInfo,
             createdLatitude,
             createdLongitude,
