@@ -83,6 +83,9 @@ const sitesSchema = new Schema({
     VCREmailEnabled: { // Visitor Check In Report
         type: Boolean,
     },
+    POLREmailEnabled: { // Pass On Log Report
+        type: Boolean,
+    },
     tourStopScansEmail: {
         type: Boolean,
     },

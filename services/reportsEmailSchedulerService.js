@@ -17,46 +17,55 @@ const reportModels = [
         name: 'DailyActivityReport',
         model: require('../models/dailyActivityReportModel'),
         templateFn: dailyActivityTemplate,
+        emailField: 'DAREmailEnabled'
     },
     {
         name: 'IncidentReport',
         model: require('../models/incidentReportModel'),
         templateFn: incidentReportTemplate,
+        emailField: 'IREmailEnabled'
     },
     {
         name: 'MaintenanceReport',
         model: require('../models/maintenanceReportModel'),
         templateFn: maintenanceReportTemplate,
+        emailField: 'MREmailEnabled'
     },
     {
         name: 'ParkingViolationReport',
         model: require('../models/parkingViolationModel'),
         templateFn: parkingViolationReportTemplate,
+        emailField: 'PVREmailEnabled'
     },
     {
         name: 'PassOnLogReport',
         model: require('../models/passOnLogWriteModel'),
         templateFn: passOnLogReportTemplate,
+        emailField: 'POLREmailEnabled'
     },
     {
         name: 'TemperatureLogReport',
         model: require('../models/temperatureLogModel'),
         templateFn: temperatureLogReportTemplate,
+        emailField: 'TCREmailEnabled'
     },
     {
         name: 'TourStopReport',
         model: require('../models/tourStopCheckInOutModel'),
         templateFn: tourStopCheckInOutReportTemplate,
+        emailField: 'TSREmailEnabled'
     },
     {
         name: 'TruckCheckInOutReport',
         model: require('../models/truckCheckInModel'),
         templateFn: truckCheckInOutReportTemplate,
+        emailField: 'TLREmailEnabled'
     },
     {
         name: 'VisitorLogReport',
         model: require('../models/visitorModel'),
         templateFn: visitorLogTemplate,
+        emailField: 'VCREmailEnabled'
     },
 ];
 
@@ -89,6 +98,7 @@ async function sendEmail(emailData) {
 
 async function processReports() {
     try {
+        //console.log('Starting report processing job...');
         for (const reportType of reportModels) {
             const unsentReports = await reportType.model.find({
                 emailSent: false,
@@ -98,7 +108,7 @@ async function processReports() {
             for (const report of unsentReports) {
                 try {
                     const clientSite = await Site.findById(report.clientSiteId)
-                        .select('emailSendingDuration').lean();
+                        .select('emailSendingDuration IREmailEnabled DAREmailEnabled FIREmailEnabled MREmailEnabled TSREmailEnabled PVREmailEnabled TLREmailEnabled TCREmailEnabled VCREmailEnabled POLREmailEnabled').lean();
 
                     if (!clientSite) {
                         continue;
@@ -138,7 +148,9 @@ async function processReports() {
                         };
                         adminSent = await sendEmail(adminEmail);
 
-                        if (report.emailSendToClient === true) {
+                        const isEmailEnabled = clientSite[reportType.emailField];
+
+                        if (isEmailEnabled === true) {
                             const clientEmail = {
                                 ...emailData,
                                 to: [emailData.to[0]]
