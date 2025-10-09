@@ -40,15 +40,6 @@ const sitesSchema = new Schema({
     restrictSignInGeoMobile: {
         type: Boolean,
     },
-    DARApprovalRequired: {
-        type: Boolean,
-    },
-    DAREditable: {
-        type: Boolean,
-    },
-    DAREmail: {
-        type: Boolean,
-    },
     displayName: {
         type: String,
         default: ""
@@ -59,34 +50,34 @@ const sitesSchema = new Schema({
     geofenceTypeId: {
         type: Number,
     },
-    IRApprovalRequired: {
-        type: Boolean,
-    },
-    IREditable: {
-        type: Boolean,
-    },
     payrollEnabled: {
         type: Boolean,
     },
-    incidentEnabled: {
+    IREmailEnabled: { // Incident Report
         type: Boolean,
     },
-    incidentEditable: {
+    DAREmailEnabled: { // Daily Activity Report
         type: Boolean,
     },
-    dailyActivityEnabled: {
+    FIREmailEnabled: { // Field Inspection Report
         type: Boolean,
     },
-    dailyActivityEditable: {
+    MREmailEnabled: { // Maintenance Report
         type: Boolean,
     },
-    dailyActivityEmail: {
+    TSREmailEnabled: { // Tour Stop Report
         type: Boolean,
     },
-    fieldInspectionEnabled: {
+    PVREmailEnabled: { // Parking Violation Report
         type: Boolean,
     },
-    fieldInspectionEditable: {
+    TLREmailEnabled: { // Truck Log Report
+        type: Boolean,
+    },
+    TCREmailEnabled: { // Temperature Check In Report
+        type: Boolean,
+    },
+    VCREmailEnabled: { // Vehicle Check In Report
         type: Boolean,
     },
     tourStopScansEmail: {
@@ -98,61 +89,10 @@ const sitesSchema = new Schema({
     landlineOnly: {
         type: Boolean,
     },
-    checkTourTrackerScanActivity: {
-        type: Boolean,
-    },
-    checkForClockIn: {
-        type: Boolean,
-    },
-    checkForClockOut: {
-        type: Boolean,
-    },
-    tourTrackingEnabled: {
-        type: Boolean,
-    },
-    emailSendingDuration: {
-        type: String
-    },
     assignedSupervisor: [{
         type: mongoose.Schema.Types.ObjectId,
         ref: "Officer"
     }],
-    incidentTypeListId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "ListType"
-    },
-    maintenanceTypeListId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "ListType"
-    },
-    equipmentTypeListId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "ListType"
-    },
-    OTTEnabled: {
-        type: Boolean,
-    },
-    observationTypeListId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "ListType"
-    },
-    parkingViolationTypeListId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "ListType"
-    },
-    visitorIdTypeListId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "ListType"
-    },
-    QBCustomerID: {
-        type: Number,
-    },
-    QBModified: {
-        type: Number,
-    },
-    geofenceRadius: {
-        type: Number,
-    },
     reportingEnabled: {
         type: Boolean,
     },
@@ -166,11 +106,8 @@ const sitesSchema = new Schema({
     siteRequireHIPAACompliance: {
         type: Number,
     },
-    SRApprovalRequired: {
-        type: Boolean,
-    },
-    SREditable: {
-        type: Boolean,
+    geofenceRadius: {
+        type: Number,
     },
     geofenceCenter: {
         latitude: {
