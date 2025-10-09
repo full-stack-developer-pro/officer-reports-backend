@@ -86,9 +86,6 @@ const passOnLogSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
-    emailSendToClient: {
-        type: Boolean,
-    },
 }, { timestamps: true });
 
 const PassOnLog = mongoose.model('PassOnLog', passOnLogSchema);

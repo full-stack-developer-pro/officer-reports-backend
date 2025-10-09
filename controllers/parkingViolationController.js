@@ -11,7 +11,7 @@ const moment = require("moment");
 module.exports.parkingViolationReportAdd = async (req, res) => {
     try {
         const { afterTypeChange, clientSiteId, detail, fine, licensePlateNumber, location, parkingViolationTypeId, typeIfOther, userId, vehicleColor, vehicleMake, vehicleModel, vehicleTowed, vin,
-            violationNumber, violatorFirstName, violatorLastName, emailSendToClient
+            violationNumber, violatorFirstName, violatorLastName
         } = req.body;
 
         const attachments = req.files;
@@ -60,8 +60,7 @@ module.exports.parkingViolationReportAdd = async (req, res) => {
             violationNumber,
             violatorFirstName,
             violatorLastName,
-            attachments: attachmentsPaths,
-            emailSendToClient
+            attachments: attachmentsPaths
         });
 
         const savedData = await reportData.save();

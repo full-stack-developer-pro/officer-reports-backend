@@ -11,7 +11,7 @@ const moment = require("moment")
 module.exports.truckCheckInCreate = async (req, res) => {
     try {
         const { clientId, clientSiteId, company, inDate, inDriver, userId, LPNumber, tractorNumber,
-            VIN, inSealNumber, inTrailerNumber, dockBayNumber, emailSendToClient } = req.body;
+            VIN, inSealNumber, inTrailerNumber, dockBayNumber } = req.body;
 
         const attachments = req.files;
 
@@ -54,7 +54,6 @@ module.exports.truckCheckInCreate = async (req, res) => {
             inTrailerNumber,
             dockBayNumber,
             attachments: attachmentsPaths,
-            emailSendToClient
         });
 
         const savedData = await reportData.save();

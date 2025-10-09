@@ -53,6 +53,9 @@ const sitesSchema = new Schema({
     payrollEnabled: {
         type: Boolean,
     },
+    emailSendingDuration: {
+        type: String,
+    },
     IREmailEnabled: { // Incident Report
         type: Boolean,
     },
@@ -77,7 +80,7 @@ const sitesSchema = new Schema({
     TCREmailEnabled: { // Temperature Check In Report
         type: Boolean,
     },
-    VCREmailEnabled: { // Vehicle Check In Report
+    VCREmailEnabled: { // Visitor Check In Report
         type: Boolean,
     },
     tourStopScansEmail: {

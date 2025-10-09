@@ -10,7 +10,7 @@ const moment = require("moment")
 
 module.exports.maintenanceReportAdd = async (req, res) => {
     try {
-        const { afterTypeChange, clientSiteId, details, emailClient, maintenanceTypeId, notification, typeIfOther, userId, emailSendToClient } = req.body;
+        const { afterTypeChange, clientSiteId, details, emailClient, maintenanceTypeId, notification, typeIfOther, userId } = req.body;
 
         const attachments = req.files;
 
@@ -49,8 +49,7 @@ module.exports.maintenanceReportAdd = async (req, res) => {
             maintenanceTypeId,
             notification,
             typeIfOther,
-            userId,
-            emailSendToClient
+            userId
         });
 
         const savedData = await reportData.save();

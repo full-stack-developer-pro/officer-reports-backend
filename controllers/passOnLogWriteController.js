@@ -12,7 +12,7 @@ const moment = require("moment")
 
 module.exports.passOnLogCreate = async (req, res) => {
     try {
-        const { postShift, userId, description, clientSiteId, note, userName, officerFullName, siteName, clientName, adminId, clientId, emailSendToClient
+        const { postShift, userId, description, clientSiteId, note, userName, officerFullName, siteName, clientName, adminId, clientId
         } = req.body;
 
         const attachments = req.files;
@@ -55,7 +55,6 @@ module.exports.passOnLogCreate = async (req, res) => {
             adminId,
             clientId,
             attachments: attachmentsPaths,
-            emailSendToClient
         });
 
         const savedData = await reportData.save();

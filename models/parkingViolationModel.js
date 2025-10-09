@@ -73,9 +73,6 @@ const parkingSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
-    emailSendToClient: {
-        type: Boolean,
-    },
 }, { timestamps: true });
 
 const ParkingViolation = mongoose.model('ParkingViolation', parkingSchema);

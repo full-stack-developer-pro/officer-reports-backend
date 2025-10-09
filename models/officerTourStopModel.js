@@ -22,9 +22,6 @@ const tourStopSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
-    emailSendToClient: {
-        type: Boolean,
-    },
     qrCode: { type: String },
 },
     { timestamps: true },

@@ -11,7 +11,7 @@ const moment = require("moment")
 module.exports.temperatureLogCreate = async (req, res) => {
     try {
         const { equipmentTypeId, equipmentId, equipmentTypeName, adminId, clientId, userId, clientSiteId, temperature,
-            userName, officerFullName, siteName, clientName, fuelLevel, humidity, CO2Level, emailSendToClient } = req.body;
+            userName, officerFullName, siteName, clientName, fuelLevel, humidity, CO2Level } = req.body;
 
         const site = await Site.findById(clientSiteId).select('siteName');
         if (!site) {
@@ -45,8 +45,7 @@ module.exports.temperatureLogCreate = async (req, res) => {
             clientName,
             fuelLevel,
             humidity,
-            CO2Level,
-            emailSendToClient
+            CO2Level
         });
 
         const savedData = await reportData.save();

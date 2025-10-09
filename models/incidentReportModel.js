@@ -100,9 +100,6 @@ const incidentReportSchema = new Schema({
         type: Boolean,
         default: false
     },
-    emailSendToClient: {
-        type: Boolean,
-    }
 }, {
     timestamps: true
 });

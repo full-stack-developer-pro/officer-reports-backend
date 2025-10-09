@@ -1,7 +1,7 @@
 const DailyActivityReport = require("../models/dailyActivityReportModel");
 const Site = require("../models/sitesModel");
 const Officer = require("../models/officersModel");
-const { sendEmail, transporter } = require("../services/emailService");
+const { sendEmail } = require("../services/emailService");
 const response = require("../services/response");
 const mongoose = require('mongoose');
 const XLSX = require("xlsx");
@@ -11,7 +11,7 @@ const moment = require("moment")
 
 module.exports.addDailyActivityReport = async (req, res) => {
     try {
-        const { additionalNotes, userId, postItemsReceived, postShift, relievingOfficerFirstName, relievingOfficerLastName, specialInstructions, observations, clientSiteId, emailSendToClient } = req.body;
+        const { additionalNotes, userId, postItemsReceived, postShift, relievingOfficerFirstName, relievingOfficerLastName, specialInstructions, observations, clientSiteId } = req.body;
 
         const attachments = req.files;
 
@@ -43,8 +43,7 @@ module.exports.addDailyActivityReport = async (req, res) => {
             observations,
             clientSiteId,
             attachments: attachmentsPaths,
-            userId,
-            emailSendToClient
+            userId
         });
 
         const savedData = await addData.save();

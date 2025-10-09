@@ -11,7 +11,7 @@ const moment = require("moment")
 module.exports.visitorLogCreate = async (req, res) => {
     try {
         const { LPNumber, badgeNumber, temperature, company, visitorName, userId, clientSiteId, visitorIdTypeId, destination, faceCovering,
-            inNotes, typeIfOther, description, emailSendToClient } = req.body;
+            inNotes, typeIfOther, description } = req.body;
 
         const attachments = req.files;
 
@@ -55,8 +55,7 @@ module.exports.visitorLogCreate = async (req, res) => {
             typeIfOther,
             company,
             attachments: attachmentsPaths,
-            inDate: new Date,
-            emailSendToClient
+            inDate: new Date
         });
 
         const savedData = await reportData.save();

@@ -124,7 +124,7 @@ module.exports.updateSite = async (req, res) => {
             landlineOnly, assignedSupervisor, geofenceRadius, geofenceCenter, reportingEnabled, schedulingEnabled,
             HIPAACompliant, siteRequireHIPAACompliance, siteName, startingAddress, timeZoneId, timeZoneName,
             tourStopTimeToSendDaily, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter,
-            clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned,
+            clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned, emailSendingDuration, 
             landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert } = req.body;
 
         const updatedSite = await Sites.findByIdAndUpdate(siteId, {
@@ -134,7 +134,7 @@ module.exports.updateSite = async (req, res) => {
             tourException, landlineOnly, assignedSupervisor, geofenceRadius, geofenceCenter, reportingEnabled,
             schedulingEnabled, HIPAACompliant, siteRequireHIPAACompliance, siteName, startingAddress, timeZoneId,
             timeZoneName, tourStopTimeToSendDaily, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter,
-            clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned,
+            clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned, emailSendingDuration,
             landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert
         }, { new: true });
 

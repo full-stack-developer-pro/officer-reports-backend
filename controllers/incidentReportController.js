@@ -12,7 +12,7 @@ module.exports.incidentReportAdd = async (req, res) => {
     try {
         const { clientSiteId, clientId, afterTypeChange, fireTruckNumber, fromMain, incidentDate, incidentDetails, incidentLocation, incidentOtherType, incidentReportNumber,
             incidentSummary, incidentTypeId, officerActions, policeCalled, policeInfo, suspectContactInfo, suspectNames, userId, victimContactInfo, victimName, whyPoliceNotCalled, witnessContactInfo,
-            witnessNames, ambulanceNumber, emailSendToClient} = req.body;
+            witnessNames, ambulanceNumber } = req.body;
 
         const attachments = req.files;
     
@@ -66,8 +66,7 @@ module.exports.incidentReportAdd = async (req, res) => {
             whyPoliceNotCalled, 
             witnessContactInfo,
             witnessNames,
-            ambulanceNumber,
-            emailSendToClient
+            ambulanceNumber
         });
 
         const savedData = await incedentReportData.save();

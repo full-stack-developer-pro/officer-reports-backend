@@ -45,7 +45,7 @@ module.exports.fieldInspectionAdd = async (req, res) => {
         const { entityId, inspectedOfficerOther, additionalComments, adminQuestions, adminQuestionDetail, alert, alertDetail, clientSiteId, createdHasLocationInfo, createdLatitude, userId,
             createdLongitude, DARCompleted, DARCompletedDetail, deviceInfo, deviceType, distracted, distractedDetail, inspectedOfficer, knowPostOrders, knowPostOrdersDetail, meetClient, meetClientDetail,
             openedAccuracyFeet, openedDateUtc, openedDistanceFromSiteFeet, openedHasLocationInfo, openedLatitude, openedLongitude, properUniform, properUniformDetail, properlyGroomed, properlyGroomedDetail, validLicenses,
-            validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleDocsPresentDetail, vehicleGoodCondition, vehicleServiceRequired, vehicleServiceRequiredDetail, emailSendToClient } = req.body;
+            validLicensesDetail, vehicleDocsDetail, vehicleConditionDetail, vehicleDocsPresent, vehicleDocsPresentDetail, vehicleGoodCondition, vehicleServiceRequired, vehicleServiceRequiredDetail } = req.body;
 
         const officerAttachments = req.files.officerAttachments || [];
         const vehicleAttachments = req.files.vehicleAttachments || [];
@@ -122,8 +122,7 @@ module.exports.fieldInspectionAdd = async (req, res) => {
             vehicleServiceRequiredDetail,
             userId,
             inspectedOfficer,
-            inspectedOfficerOther,
-            emailSendToClient
+            inspectedOfficerOther
         });
 
         const savedData = await fieldInspectionData.save();

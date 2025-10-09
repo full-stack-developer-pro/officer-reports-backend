@@ -76,9 +76,6 @@ const visitorSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
-    emailSendToClient: {
-        type: Boolean,
-    }
 }, { timestamps: true });
 
 const Visitor = mongoose.model('Visitor', visitorSchema);
