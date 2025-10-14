@@ -2,10 +2,10 @@ const TimeSheet = require("../models/timesheetModel");
 
 module.exports.createTimeSheet = async (req, res) => {
     try {
-        const { userId, clientSiteId, comment, timeDetails } = req.body;
+        const { userId, clientSiteId, comment, startDateTime, endDateTime, totalHours } = req.body;
 
         const sheetData = await TimeSheet.create({
-            userId, clientSiteId, comment, timeDetails
+            userId, clientSiteId, comment, startDateTime, endDateTime, totalHours
         });
 
         const saveddata = await sheetData.save();
@@ -21,10 +21,10 @@ module.exports.createTimeSheet = async (req, res) => {
 module.exports.updateTimeSheet = async (req, res) => {
     try {
         const { id } = req.params;
-        const { userId, clientSiteId, comment, timeDetails } = req.body;
+        const { userId, clientSiteId, comment, startDateTime, endDateTime, totalHours } = req.body;
 
         const timeSheetData = await TimeSheet.findByIdAndUpdate(id, {
-            userId, clientSiteId, comment, timeDetails
+            userId, clientSiteId, comment, startDateTime, endDateTime, totalHours
         }, { new: true });
 
         if (!timeSheetData) {
@@ -77,18 +77,42 @@ module.exports.getByUserId = async (req, res) => {
 
 module.exports.getAll = async (req, res) => {
     try {
-        const sheetData = await TimeSheet.find()
-            .sort("-createdAt")
+        const { startDate, endDate, userId } = req.query;
+
+        const filter = {};
+
+        if (startDate || endDate) {
+            filter.createdAt = {
+                $gte: startDate ? new Date(startDate) : new Date(0),
+                $lte: endDate ? new Date(endDate) : new Date()
+            };
+        }
+
+        if (userId) {
+            filter.userId = userId;
+        }
+
+        const sheetData = await TimeSheet.find(filter)
+            .sort({ createdAt: -1 })
             .populate({ path: "clientSiteId", select: "siteName" })
             .populate({ path: "userId", select: "firstName lastName emailAddress phoneNumber" });
 
-        return res.status(200).json({ success: true, message: "All Data Get Successfully.", data: sheetData });
+        return res.status(200).json({
+            success: true,
+            message: "Timesheet data fetched successfully.",
+            count: sheetData.length,
+            data: sheetData
+        });
 
     } catch (error) {
-        console.error(error);
-        return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
+        console.error("Error fetching timesheets:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null
+        });
     }
-}
+};
 
 module.exports.deleteTimeSheet = async (req, res) => {
     try {

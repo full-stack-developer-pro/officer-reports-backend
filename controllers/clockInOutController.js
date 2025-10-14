@@ -4,6 +4,7 @@ const Schedule = require("../models/scheduleModel");
 const Site = require("../models/sitesModel");
 const ShiftAlert = require("../models/shiftAlertModel");
 const Officer = require("../models/officersModel");
+const TimeSheet = require("../models/timesheetModel");
 const haversine = require('haversine');
 const mongoose = require("mongoose");
 const XLSX = require("xlsx");
@@ -192,6 +193,15 @@ module.exports.endShift = async (req, res) => {
         currentShift.hoursBetween = parseFloat(hoursBetween);
 
         await currentShift.save();
+
+        await TimeSheet.create({
+            userId,
+            clientSiteId,
+            startDateTime: currentShift.inDateLocal,
+            endDateTime: currentShift.outDateLocal,
+            totalHours: parseFloat(hoursBetween)
+        });
+
         res.status(200).json({ success: true, message: "Shift ended successfully", data: currentShift });
     } catch (error) {
         console.log(error)
@@ -1052,9 +1062,9 @@ module.exports.checkOfficerLocation = async (req, res) => {
 module.exports.getOfficerLocationAlerts = async (req, res) => {
     try {
         const alerts = await ShiftAlert.find()
-        .populate('officerId', 'firstName lastName')
-        .populate('siteId', 'siteName')
-        .sort({ createdAt: -1 });
+            .populate('officerId', 'firstName lastName')
+            .populate('siteId', 'siteName')
+            .sort({ createdAt: -1 });
 
         res.status(200).json({
             success: true,

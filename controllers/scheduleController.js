@@ -7,7 +7,7 @@ const { sendEmail } = require('../services/emailService');
 const mongoose = require("mongoose");
 
 module.exports.createSchedule = async (req, res) => {
-    const { clientId, siteId, officerId, from, to, times } = req.body;
+    const { postItem, instruction, clientId, siteId, officerId, from, to, times } = req.body;
 
     const fromDate = new Date(from);
     const toDate = new Date(to);
@@ -85,6 +85,8 @@ module.exports.createSchedule = async (req, res) => {
         }
 
         const schedule = new Schedule({
+            postItem, 
+            instruction,
             clientId,
             siteId,
             officerId,

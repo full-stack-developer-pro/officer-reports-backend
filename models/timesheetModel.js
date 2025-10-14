@@ -12,16 +12,20 @@ const timeSheetSchema = new mongoose.Schema({
     comment: {
         type: String,
     },
-    timeDetails: [
-        {
-            startDateTime: {
-                type: String
-            },
-            endDateTime: {
-                type: String
-            }
-        }
-    ],
+    startDateTime: {
+        type: String
+    },
+    endDateTime: {
+        type: String
+    },
+    totalHours: {
+        type: Number
+    },
+    officerApproval: {
+        type: String,
+        enum: ['Pending', 'Approved', 'Rejected'],
+        default: 'Pending'
+    },
 },
     { timestamps: true },
 );
