@@ -1,7 +1,7 @@
 const Joi = require('joi');
 const mongoose = require('mongoose');
 
-module.exports.timeSheetValidationSchema = Joi.object({
+module.exports.timeSheetValidation = Joi.object({
     userId: Joi.string().custom((value, helpers) => {
         if (!mongoose.Types.ObjectId.isValid(value)) {
             return helpers.error("any.invalid");
@@ -15,12 +15,9 @@ module.exports.timeSheetValidationSchema = Joi.object({
         return value;
     }).required(),
     comment: Joi.string().allow(null, ''),
-    timeDetails: Joi.array().items(
-        Joi.object({
-            startDateTime: Joi.string().required(),
-            endDateTime: Joi.string().required()
-        })
-    ).min(1).required(),
+    startDateTime: Joi.string().required(),
+    endDateTime: Joi.string().required(),
+    totalHours: Joi.number().required(),
 });
 
 module.exports.timeSheetStatusUpdate = Joi.object({

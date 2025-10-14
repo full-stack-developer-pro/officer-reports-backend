@@ -6,7 +6,7 @@ const timeSheetValidator = require('../validatorModels/timeSheetValidator');
 const { checkUserAuth } = require("../middleware/auth");
 const auth = require("../services/roleService");
 
-app.post('/create', checkUserAuth, validator.body(timeSheetValidator.timeSheetValidationSchema), Controller.createTimeSheet);
+app.post('/create', checkUserAuth, validator.body(timeSheetValidator.timeSheetValidation), Controller.createTimeSheet);
 app.get("/get/:id", checkUserAuth, Controller.getById);
 app.get("/getByUser/:userId", checkUserAuth, Controller.getByUserId);
 app.put("/update/:id", checkUserAuth, Controller.updateTimeSheet);
