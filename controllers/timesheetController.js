@@ -1,4 +1,5 @@
 const TimeSheet = require("../models/timesheetModel");
+const moment = require("moment");
 
 module.exports.createTimeSheet = async (req, res) => {
     try {
@@ -38,6 +39,39 @@ module.exports.updateTimeSheet = async (req, res) => {
         return res.status(500).json({ success: false, message: "Internal Server Error", data: null });
     }
 }
+
+module.exports.updateTimeSheetStatus = async (req, res) => {
+    try {
+        const { startDate, endDate, status, userId } = req.body;
+
+        const filter = {};
+
+        if (startDate || endDate) {
+            const start = startDate ? moment(startDate).startOf("day").toDate() : new Date(0);
+            const end = endDate ? moment(endDate).endOf("day").toDate() : new Date();
+            filter.createdAt = { $gte: start, $lte: end };
+        }
+
+        if (userId) filter.userId = userId;
+
+        const result = await TimeSheet.updateMany(filter, {
+            officerApproval: status
+        });
+
+        res.status(200).json({
+            success: true,
+            message: `Timesheet status updated`,
+            modifiedCount: result.modifiedCount
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            error
+        });
+    }
+};
 
 module.exports.getById = async (req, res) => {
     try {
@@ -82,10 +116,10 @@ module.exports.getAll = async (req, res) => {
         const filter = {};
 
         if (startDate || endDate) {
-            filter.createdAt = {
-                $gte: startDate ? new Date(startDate) : new Date(0),
-                $lte: endDate ? new Date(endDate) : new Date()
-            };
+            const start = startDate ? moment(startDate).startOf("day").toDate() : new Date(0);
+            const end = endDate ? moment(endDate).endOf("day").toDate() : new Date();
+
+            filter.createdAt = { $gte: start, $lte: end };
         }
 
         if (userId) {

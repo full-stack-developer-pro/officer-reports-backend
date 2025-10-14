@@ -23,3 +23,14 @@ module.exports.timeSheetValidationSchema = Joi.object({
     ).min(1).required(),
 });
 
+module.exports.timeSheetStatusUpdate = Joi.object({
+    startDate: Joi.string().required(),
+    endDate: Joi.string().required(),
+    status: Joi.string().valid("Approved", "Rejected").required(),
+    userId: Joi.string().custom((value, helpers) => {
+        if (!mongoose.Types.ObjectId.isValid(value)) {
+            return helpers.error("any.invalid");
+        }
+        return value;
+    }).required()
+});
