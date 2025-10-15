@@ -194,13 +194,27 @@ module.exports.endShift = async (req, res) => {
 
         await currentShift.save();
 
-        await TimeSheet.create({
-            userId,
-            clientSiteId,
-            startDateTime: currentShift.inDateLocal,
-            endDateTime: currentShift.outDateLocal,
-            totalHours: parseFloat(hoursBetween)
-        });
+         if (clockOutType === 1) {
+            const startShift = await ClockInOut.findOne({
+                userId,
+                clientSiteId,
+                clockInType: 1
+            }).sort({ createdAt: -1 });
+
+            if (startShift) {
+                const startTime = moment(startShift.inDateLocal);
+                const endTime = moment(currentShift.outDateLocal);
+                const totalHours = endTime.diff(startTime, "hours", true).toFixed(2);
+
+                await TimeSheet.create({
+                    userId,
+                    clientSiteId,
+                    startDateTime: startTime.toISOString(),
+                    endDateTime: endTime.toISOString(),
+                    totalHours: parseFloat(totalHours)
+                });
+            }
+        }
 
         res.status(200).json({ success: true, message: "Shift ended successfully", data: currentShift });
     } catch (error) {
