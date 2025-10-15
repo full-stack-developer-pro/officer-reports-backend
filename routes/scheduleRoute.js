@@ -13,5 +13,6 @@ app.get("/getAll", checkUserAuth, auth.adminOrOfficer, Controller.getAllSchedule
 app.get("/getByUserId/:userId", checkUserAuth,  Controller.getAllScheduleByUserId);
 app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.scheduleDelete);
 app.get("/filter", checkUserAuth, auth.admin, Controller.filter);
+app.put("/update/:scheduleId", checkUserAuth, auth.admin, Controller.updateSchedule);
 
 module.exports = (app);
