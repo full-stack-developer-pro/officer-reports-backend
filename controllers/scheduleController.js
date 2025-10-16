@@ -4,6 +4,7 @@ const Officer = require('../models/officersModel');
 const Site = require('../models/sitesModel');
 const response = require("../services/response");
 const { sendEmail } = require('../services/emailService');
+const { sendScheduleUpdateEmail } = require('../services/emailService');
 const mongoose = require("mongoose");
 
 module.exports.createSchedule = async (req, res) => {
@@ -185,14 +186,18 @@ module.exports.updateSchedule = async (req, res) => {
                 const overlappingSchedule = await Schedule.findOne({
                     _id: { $ne: scheduleId },
                     officerId: schedule.officerId,
-                    "dates.startDateTime": { $lt: new Date(endDateTime) },
-                    "dates.endDateTime": { $gt: new Date(startDateTime) }
+                    dates: {
+                        $elemMatch: {
+                            startDateTime: { $lt: new Date(endDateTime) },
+                            endDateTime: { $gt: new Date(startDateTime) }
+                        }
+                    }
                 });
 
                 if (overlappingSchedule) {
                     return res.status(400).json({
                         success: false,
-                        message: `Officer already has a schedule for ${moment(startDateTime).format('YYYY-MM-DD HH:mm')} - ${moment(endDateTime).format('YYYY-MM-DD HH:mm')}`,
+                        message: `Officer already has a schedule for the time slot on ${date}.`,
                         data: null
                     });
                 }
@@ -210,6 +215,8 @@ module.exports.updateSchedule = async (req, res) => {
             }
 
             await schedule.save();
+
+            await sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "slot");
 
             return res.status(200).json({
                 success: true,
@@ -285,6 +292,8 @@ module.exports.updateSchedule = async (req, res) => {
             schedule.dates = dates;
 
             await schedule.save();
+
+            await sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "range");
 
             return res.status(200).json({
                 success: true,
