@@ -11,7 +11,7 @@ const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
 const moment = require('moment-timezone');
-const { sendOfficerLeftSiteEmail } = require('../services/emailService');
+const { sendOfficerLeftSiteEmail, sendClockInEmail, sendClockOutEmail } = require('../services/emailService');
 
 module.exports.startShift = async (req, res) => {
     const { userId, clientSiteId, clockInType, latitude, longitude, deviceType } = req.body;
@@ -118,6 +118,10 @@ module.exports.startShift = async (req, res) => {
             }
         }
 
+        if (clockInType === 1) {
+            sendClockInEmail(userId, clientSiteId, localTime);
+        }
+
         res.status(201).json({ success: true, message: "Shift started.", data: newClockIn });
     } catch (error) {
         console.log(error)
@@ -194,7 +198,7 @@ module.exports.endShift = async (req, res) => {
 
         await currentShift.save();
 
-         if (clockOutType === 1) {
+        if (clockOutType === 1) {
             const startShift = await ClockInOut.findOne({
                 userId,
                 clientSiteId,
@@ -213,6 +217,8 @@ module.exports.endShift = async (req, res) => {
                     endDateTime: endTime.toISOString(),
                     totalHours: parseFloat(totalHours)
                 });
+
+                sendClockOutEmail(userId, clientSiteId, localTime, totalHours);
             }
         }
 
@@ -243,11 +249,9 @@ module.exports.getClockInOut = async (req, res) => {
         }
     } catch (error) {
         console.log(error)
-        const response = {
-            success: false,
-            message: "Internal Server Error",
-            data: null,
-        };
+        response.success = false;
+        response.message = "Internal Server Error.";
+        response.data = null;
         return res.status(500).json(response);
     }
 };

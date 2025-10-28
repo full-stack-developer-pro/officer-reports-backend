@@ -6,7 +6,8 @@ const Officer = require("../models/officersModel");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
-const moment = require("moment")
+const moment = require("moment");
+const { sendIncidentReportEmail } = require("../services/emailService");
 
 module.exports.incidentReportAdd = async (req, res) => {
     try {
@@ -15,13 +16,13 @@ module.exports.incidentReportAdd = async (req, res) => {
             witnessNames, ambulanceNumber } = req.body;
 
         const attachments = req.files;
-    
+
         const attachmentsPaths = attachments.map((image) => ({
             _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
             userId: userId,
-            uploadedDate:  new Date().toLocaleString(),
+            uploadedDate: new Date().toLocaleString(),
         }));
 
         const site = await Site.findById(clientSiteId).select('siteName');
@@ -42,34 +43,38 @@ module.exports.incidentReportAdd = async (req, res) => {
         }
 
         const incedentReportData = new IncidentReport({
-            clientSiteId, 
+            clientSiteId,
             clientId,
-            afterTypeChange, 
-            attachments: attachmentsPaths, 
-            fireTruckNumber, 
-            fromMain, 
-            incidentDate, 
-            incidentDetails, 
-            incidentLocation, 
-            incidentOtherType, 
+            afterTypeChange,
+            attachments: attachmentsPaths,
+            fireTruckNumber,
+            fromMain,
+            incidentDate,
+            incidentDetails,
+            incidentLocation,
+            incidentOtherType,
             incidentReportNumber,
-            incidentSummary, 
-            incidentTypeId, 
-            officerActions, 
-            policeCalled, 
-            policeInfo, 
-            suspectContactInfo, 
-            suspectNames, 
-            userId, 
-            victimContactInfo, 
-            victimName, 
-            whyPoliceNotCalled, 
+            incidentSummary,
+            incidentTypeId,
+            officerActions,
+            policeCalled,
+            policeInfo,
+            suspectContactInfo,
+            suspectNames,
+            userId,
+            victimContactInfo,
+            victimName,
+            whyPoliceNotCalled,
             witnessContactInfo,
             witnessNames,
             ambulanceNumber
         });
 
         const savedData = await incedentReportData.save();
+
+        sendIncidentReportEmail(savedData._id).catch(emailError => {
+            console.error("Failed to send incident report email:", emailError);
+        });
 
         return res.status(201).json({ success: true, message: "Incedent Report Add successfully", data: savedData });
     } catch (error) {
@@ -80,32 +85,32 @@ module.exports.incidentReportAdd = async (req, res) => {
 
 module.exports.incedentReportUpdate = async (req, res) => {
     try {
-        const { id } = req.params; 
-        const { userId, description } = req.body; 
-        const attachments = req.files; 
+        const { id } = req.params;
+        const { userId, description } = req.body;
+        const attachments = req.files;
 
         const attachmentsPaths = attachments.map((image) => ({
-            _id: new mongoose.Types.ObjectId(), 
+            _id: new mongoose.Types.ObjectId(),
             path: image.path,
             url: `/uploads/${image.filename}`,
-            description: description, 
-            userId: userId, 
+            description: description,
+            userId: userId,
             uploadedDate: new Date().toLocaleString()
         }));
 
         const existingReport = await IncidentReport.findById(id);
 
         if (!existingReport) {
-            return res.status(404).json({ 
-                success: false, 
-                message: "Incident Report not found" 
+            return res.status(404).json({
+                success: false,
+                message: "Incident Report not found"
             });
         }
 
         if (attachments.length > 0) {
             existingReport.attachments = [
-                ...existingReport.attachments, 
-                ...attachmentsPaths 
+                ...existingReport.attachments,
+                ...attachmentsPaths
             ];
         }
         const updatedData = await existingReport.save();
@@ -131,26 +136,26 @@ module.exports.incedentReportGetById = async (req, res) => {
         const { _id } = req.params;
 
         const getData = await IncidentReport.findById(_id)
-        .populate({
-            path: "userId",
-            select: "firstName lastName"
-        })
-        .populate({
-            path: "attachments.userId",
-            select: "firstName lastName"
-        })
-        .populate({
-            path: "incidentTypeId",
-            select: "typeName"
-        })
-        .populate({
-            path: "clientSiteId",
-            select: "siteName clientId",
-            populate: {
-                path: "clientId",
-                select: "companyName"
-            }
-        });
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "attachments.userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "incidentTypeId",
+                select: "typeName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            });
 
         if (!getData || getData.length === 0) {
             response.success = false;
@@ -175,22 +180,22 @@ module.exports.getAllIncedentReport = async (req, res) => {
     try {
         const count = await IncidentReport.countDocuments();
         const getData = await IncidentReport.find()
-        .populate({
-            path: "userId",
-            select: "firstName lastName"
-        })
-        .populate({
-            path: "incidentTypeId",
-            select: "typeName"
-        })
-        .populate({
-            path: "clientSiteId",
-            select: "siteName clientId",
-            populate: {
-                path: "clientId",
-                select: "companyName"
-            }
-        });
+            .populate({
+                path: "userId",
+                select: "firstName lastName"
+            })
+            .populate({
+                path: "incidentTypeId",
+                select: "typeName"
+            })
+            .populate({
+                path: "clientSiteId",
+                select: "siteName clientId",
+                populate: {
+                    path: "clientId",
+                    select: "companyName"
+                }
+            });
 
         if (!getData || getData.length === 0) {
             return res.status(200).json({
@@ -452,23 +457,23 @@ module.exports.filterIncidentReports = async (req, res) => {
 module.exports.downloadFile = async (req, res) => {
     try {
         const incedentReports = await IncidentReport.find()
-        .populate('clientSiteId userId incidentTypeId') 
-        .populate({
-            path: 'userId',
-            select: 'firstName lastName clientId', 
-            populate: { path: 'clientId', select: 'companyName' }
-        });
+            .populate('clientSiteId userId incidentTypeId')
+            .populate({
+                path: 'userId',
+                select: 'firstName lastName clientId',
+                populate: { path: 'clientId', select: 'companyName' }
+            });
 
         const incidentData = incedentReports.map((incident) => ({
             ID: incident._id.toString(),
             Date_Entered: moment(incident.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
             Client: incident.userId && incident.userId.clientId && incident.userId.clientId.companyName
-            ? incident.userId.clientId.companyName
-            : 'N/A',
+                ? incident.userId.clientId.companyName
+                : 'N/A',
             Site: incident.clientSiteId ? incident.clientSiteId.siteName : 'N/A',
             Officer_Name: incident.userId
-            ? `${incident.userId.firstName} ${incident.userId.lastName || ''}`.trim()
-            : 'N/A',
+                ? `${incident.userId.firstName} ${incident.userId.lastName || ''}`.trim()
+                : 'N/A',
             Entered_By: incident.userId ? incident.userId.firstName : 'N/A',
             Incident_Date: incident.incidentDate || 'N/A',
             Incident_Type: incident.incidentTypeId ? incident.incidentTypeId.typeName : 'N/A',
@@ -530,16 +535,16 @@ module.exports.filterIncidentAnalysis = async (req, res) => {
         }
 
         if (fromMonth || toMonth || fromYear || toYear) {
-            const fromDate = fromMonth 
-                ? new Date(fromMonth.split('/')[1], Number(fromMonth.split('/')[0]) - 1, 1) 
-                : fromYear 
-                    ? new Date(fromYear, 0, 1) 
+            const fromDate = fromMonth
+                ? new Date(fromMonth.split('/')[1], Number(fromMonth.split('/')[0]) - 1, 1)
+                : fromYear
+                    ? new Date(fromYear, 0, 1)
                     : null;
 
-            const toDate = toMonth 
-                ? new Date(toMonth.split('/')[1], Number(toMonth.split('/')[0]), 0, 23, 59, 59, 999) 
-                : toYear 
-                    ? new Date(toYear, 11, 31, 23, 59, 59, 999) 
+            const toDate = toMonth
+                ? new Date(toMonth.split('/')[1], Number(toMonth.split('/')[0]), 0, 23, 59, 59, 999)
+                : toYear
+                    ? new Date(toYear, 11, 31, 23, 59, 59, 999)
                     : null;
 
             if (fromDate && toDate) {
@@ -621,7 +626,7 @@ module.exports.filterIncidentAnalysis = async (req, res) => {
 
         const reportCount = incidentReports.length;
 
-        res.status(200).json({incidentReports, reportCount});
+        res.status(200).json({ incidentReports, reportCount });
     } catch (error) {
         res.status(500).json({ message: 'Internal Server Error' });
     }

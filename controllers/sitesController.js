@@ -124,8 +124,8 @@ module.exports.updateSite = async (req, res) => {
             landlineOnly, assignedSupervisor, geofenceRadius, geofenceCenter, reportingEnabled, schedulingEnabled,
             HIPAACompliant, siteRequireHIPAACompliance, siteName, startingAddress, timeZoneId, timeZoneName,
             tourStopTimeToSendDaily, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter,
-            clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned, emailSendingDuration, 
-            landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert } = req.body;
+            clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned, emailSendingDuration,
+            landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert, isTemporary } = req.body;
 
         const updatedSite = await Sites.findByIdAndUpdate(siteId, {
             restrictSignInGeo, restrictSignInGeoMobile, displayName, geofenceDefinition,
@@ -135,7 +135,7 @@ module.exports.updateSite = async (req, res) => {
             schedulingEnabled, HIPAACompliant, siteRequireHIPAACompliance, siteName, startingAddress, timeZoneId,
             timeZoneName, tourStopTimeToSendDaily, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter,
             clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned, emailSendingDuration,
-            landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert
+            landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert, isTemporary
         }, { new: true });
 
         if (!updatedSite) {
@@ -158,7 +158,6 @@ module.exports.updateSite = async (req, res) => {
         });
     }
 };
-
 
 module.exports.siteGetById = async (req, res) => {
     try {
@@ -187,7 +186,14 @@ module.exports.siteGetById = async (req, res) => {
 
 module.exports.getAllSites = async (req, res) => {
     try {
-        const getData = await Sites.find()
+        const { isTemporary } = req.query;
+        const matchStage = {};
+
+        if (isTemporary !== undefined) {
+            matchStage.isTemporary = isTemporary === "true";
+        }
+
+        const getData = await Sites.find(matchStage)
             .populate({
                 path: 'clientId',
                 select: 'companyName'
@@ -317,4 +323,3 @@ module.exports.siteAndUserLocationCheck = async (req, res) => {
         });
     }
 };
-

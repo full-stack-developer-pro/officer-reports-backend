@@ -99,6 +99,9 @@ const sitesSchema = new Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "Officer"
     }],
+    isTemporary: {
+        type: Boolean,
+    },
     reportingEnabled: {
         type: Boolean,
     },

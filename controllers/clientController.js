@@ -3,14 +3,15 @@ const response = require("../services/response");
 
 module.exports.clientAdd = async (req, res) => {
     try {
-        const { companyName, emailAddress, phoneNumber, adminId, emailIncidentsToUsers } = req.body;
+        const { companyName, emailAddress, phoneNumber, adminId, emailIncidentsToUsers, isTemporary } = req.body;
 
         const newUser = new Client({
             companyName: companyName,
             adminId: adminId,
             emailAddress: emailAddress,
             phoneNumber: phoneNumber,
-            emailIncidentsToUsers: emailIncidentsToUsers
+            emailIncidentsToUsers: emailIncidentsToUsers,
+            isTemporary: isTemporary
         });
         const savedUser = await newUser.save();
 
@@ -24,13 +25,14 @@ module.exports.clientAdd = async (req, res) => {
 module.exports.clientUpdate = async (req, res) => {
     try {
         const { _id } = req.params;
-        const { companyName, emailAddress, phoneNumber, emailIncidentsToUsers } = req.body;
+        const { companyName, emailAddress, phoneNumber, emailIncidentsToUsers, isTemporary } = req.body;
 
         const updateddata = await Client.findByIdAndUpdate(_id, {
             companyName: companyName,
             emailAddress: emailAddress,
             phoneNumber: phoneNumber,
-            emailIncidentsToUsers: emailIncidentsToUsers
+            emailIncidentsToUsers: emailIncidentsToUsers,
+            isTemporary: isTemporary
         },
             { new: true });
 
@@ -43,9 +45,9 @@ module.exports.clientUpdate = async (req, res) => {
     }
 };
 
-module.exports.getById = async (req,res) => {
+module.exports.getById = async (req, res) => {
     try {
-        const {_id} = req.params;
+        const { _id } = req.params;
 
         const getData = await Client.findById(_id);
 
@@ -70,12 +72,20 @@ module.exports.getById = async (req,res) => {
 
 module.exports.getAllClients = async (req, res) => {
     try {
-        const totalClients = await Client.countDocuments();
+        const { isTemporary } = req.query;
+        const matchStage = {};
+
+        if (isTemporary !== undefined) {
+            matchStage.isTemporary = isTemporary === "true";
+        }
+
+        const totalClients = await Client.countDocuments(matchStage);
 
         const getData = await Client.aggregate([
+            { $match: matchStage },
             {
                 $lookup: {
-                    from: 'sites', 
+                    from: 'sites',
                     localField: '_id',
                     foreignField: 'clientId',
                     as: 'sites'
@@ -83,7 +93,7 @@ module.exports.getAllClients = async (req, res) => {
             },
             {
                 $addFields: {
-                    siteCount: { $size: '$sites' } 
+                    siteCount: { $size: '$sites' }
                 }
             },
             {
@@ -94,7 +104,8 @@ module.exports.getAllClients = async (req, res) => {
                     siteCount: 1,
                     emailIncidentsToUsers: 1,
                     emailAddress: 1,
-                    phoneNumber: 1
+                    phoneNumber: 1,
+                    isTemporary: 1
                 }
             }
         ]);
@@ -123,9 +134,9 @@ module.exports.getAllClients = async (req, res) => {
     }
 };
 
-module.exports.clientDelete = async (req,res) => {
+module.exports.clientDelete = async (req, res) => {
     try {
-        const {_id} = req.params;
+        const { _id } = req.params;
 
         const deletedData = await Client.findByIdAndDelete(_id);
 
