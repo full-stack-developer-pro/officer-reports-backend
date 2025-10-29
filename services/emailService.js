@@ -14,7 +14,7 @@ const transporter = nodemailer.createTransport({
 
 const sendEmail = (to, subject, text) => {
   const mailOptions = {
-    from: process.env.EMAIL_USER,
+    from: `"Security Base Group" <${process.env.EMAIL_USER}>`,
     to: to,
     subject: subject,
     html: text
@@ -53,7 +53,7 @@ async function sendOfficerLeftSiteEmail({ officerName, siteName, distance, allow
     `;
 
     await transporter.sendMail({
-      from: `"Security Alert System" <${process.env.EMAIL_USER}>`,
+      from: `"Security Base Group" <${process.env.EMAIL_USER}>`,
       to: ["mike@securitybasegroup.com", "musa@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
       subject,
       html
@@ -68,7 +68,7 @@ async function sendOfficerLeftSiteEmail({ officerName, siteName, distance, allow
 const sendSiteVisitReminderEmail = async (site) => {
   try {
     const mailOptions = {
-      from: `"Site Visit Reminder" <${process.env.EMAIL_USER}>`,
+      from: `"Security Base Group" <${process.env.EMAIL_USER}>`,
       to: ["mike@securitybasegroup.com", "musa@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
       subject: `Reminder: Site visit overdue for ${site.siteName || "a site"}`,
       html: `
@@ -118,8 +118,6 @@ async function sendScheduleUpdateEmail(schedule, officerId, siteId, type = "upda
             <div style="font-family: Arial, sans-serif; color: #333; padding: 10px;">
                 <h2 style="color: #2e6c80;">Hello ${officer.firstName || "Officer"},</h2>
                 <p>Your schedule for the site <b>${siteName}</b> has been <b>updated</b>.</p>
-
-                <!--<p><b>Schedule Duration:</b> ${fromDate} → ${toDate}</p>-->
 
                 <p>Here are your upcoming shifts:</p>
                 <ul>${slotPreview}</ul>
