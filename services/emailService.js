@@ -5,13 +5,16 @@ const Site = require('../models/sitesModel');
 const IncidentReport = require("../models/incidentReportModel");
 
 const transporter = nodemailer.createTransport({
-    host: 'smtp.gmail.com',
-    port: 465,
-    secure: true,
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-    }
+  host: 'smtp.gmail.com',
+  port: 587,
+  secure: false,
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
+  tls: {
+    rejectUnauthorized: false
+  }
 });
 
 const sendEmail = (to, subject, text) => {
@@ -212,7 +215,7 @@ async function sendClockInEmail(userId, siteId, clockInTime) {
 }
 
 // Send Clock-Out Notification
- 
+
 async function sendClockOutEmail(userId, siteId, clockOutTime, totalHours) {
   try {
     const user = await Officer.findById(userId);
@@ -299,18 +302,18 @@ async function sendIncidentReportEmail(incidentReportId) {
       return;
     }
 
-    const officerName = incident.userId ? 
-      `${incident.userId.firstName || ''} ${incident.userId.lastName || ''}`.trim() : 
+    const officerName = incident.userId ?
+      `${incident.userId.firstName || ''} ${incident.userId.lastName || ''}`.trim() :
       'Unknown Officer';
-    
+
     const siteName = incident.clientSiteId?.siteName || 'Unknown Site';
     const incidentType = incident.incidentTypeId?.typeName || incident.afterTypeChange || incident.incidentOtherType || 'Unknown Type';
-    
+
     const incidentDate = incident.incidentDate || new Date().toLocaleString();
     const reportNumber = incident.incidentReportNumber || 'N/A';
 
     const subject = `🚨 INCIDENT REPORT #${reportNumber} - ${incidentType} at ${siteName}`;
-    
+
     const html = `
       <div style="font-family: Arial, sans-serif; color: #333; max-width: 700px; margin: 0 auto;">
         <div style="background: linear-gradient(135deg, #B71C1C, #D32F2F); color: white; padding: 25px; text-align: center; border-radius: 8px 8px 0 0;">
