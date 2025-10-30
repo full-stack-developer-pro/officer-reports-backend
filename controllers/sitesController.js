@@ -125,7 +125,7 @@ module.exports.updateSite = async (req, res) => {
             HIPAACompliant, siteRequireHIPAACompliance, siteName, startingAddress, timeZoneId, timeZoneName,
             tourStopTimeToSendDaily, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter,
             clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned, emailSendingDuration,
-            landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert, isTemporary } = req.body;
+            landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert, isTemporary, isActive } = req.body;
 
         const updatedSite = await Sites.findByIdAndUpdate(siteId, {
             restrictSignInGeo, restrictSignInGeoMobile, displayName, geofenceDefinition,
@@ -135,7 +135,7 @@ module.exports.updateSite = async (req, res) => {
             schedulingEnabled, HIPAACompliant, siteRequireHIPAACompliance, siteName, startingAddress, timeZoneId,
             timeZoneName, tourStopTimeToSendDaily, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter,
             clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned, emailSendingDuration,
-            landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert, isTemporary
+            landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert, isTemporary, isActive
         }, { new: true });
 
         if (!updatedSite) {
@@ -186,12 +186,20 @@ module.exports.siteGetById = async (req, res) => {
 
 module.exports.getAllSites = async (req, res) => {
     try {
-        const { isTemporary } = req.query;
+        const { isTemporary, isActive } = req.query;
         const matchStage = {};
 
         if (isTemporary !== undefined) {
             matchStage.isTemporary = isTemporary === "true";
         }
+
+        if (isActive !== undefined && isActive !== "") {
+            matchStage.isActive = isActive === "true";
+        } else {
+            matchStage.isActive = true;
+        }
+
+        const totalSites = await Sites.countDocuments(matchStage);
 
         const getData = await Sites.find(matchStage)
             .populate({
@@ -208,6 +216,7 @@ module.exports.getAllSites = async (req, res) => {
             response.success = true;
             response.message = "Sites Get Successfully.";
             response.data = getData;
+            response.count = totalSites;
             res.status(200).json(response);
         }
     } catch (error) {

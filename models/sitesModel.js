@@ -102,6 +102,10 @@ const sitesSchema = new Schema({
     isTemporary: {
         type: Boolean,
     },
+    isActive: {
+        type: Boolean,
+        default: true
+    },
     reportingEnabled: {
         type: Boolean,
     },

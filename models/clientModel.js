@@ -25,6 +25,10 @@ const clientSchema = new mongoose.Schema({
     isTemporary: {
         type: Boolean,
     },
+    isActive: {
+        type: Boolean,
+        default: true
+    },
     address1: {
         type: String,
         default: null

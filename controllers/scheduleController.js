@@ -216,7 +216,7 @@ module.exports.updateSchedule = async (req, res) => {
 
             await schedule.save();
 
-            await sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "slot");
+            sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "slot");
 
             return res.status(200).json({
                 success: true,
@@ -293,7 +293,7 @@ module.exports.updateSchedule = async (req, res) => {
 
             await schedule.save();
 
-            await sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "range");
+            sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "range");
 
             return res.status(200).json({
                 success: true,

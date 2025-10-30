@@ -27,5 +27,6 @@ module.exports.clientAddSchema = Joi.object({
     deletedDate: Joi.date().iso().allow(null),
     isEnabled: Joi.boolean().default(true),
     emailIncidentsToUsers: Joi.boolean().required(),
-    useCleryReport: Joi.boolean().default(false)
+    useCleryReport: Joi.boolean().default(false),
+    isActive: Joi.boolean().optional(),
 });

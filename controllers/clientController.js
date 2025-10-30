@@ -3,7 +3,7 @@ const response = require("../services/response");
 
 module.exports.clientAdd = async (req, res) => {
     try {
-        const { companyName, emailAddress, phoneNumber, adminId, emailIncidentsToUsers, isTemporary } = req.body;
+        const { companyName, emailAddress, phoneNumber, adminId, emailIncidentsToUsers, isTemporary, isActive } = req.body;
 
         const newUser = new Client({
             companyName: companyName,
@@ -11,7 +11,8 @@ module.exports.clientAdd = async (req, res) => {
             emailAddress: emailAddress,
             phoneNumber: phoneNumber,
             emailIncidentsToUsers: emailIncidentsToUsers,
-            isTemporary: isTemporary
+            isTemporary: isTemporary,
+            isActive: isActive
         });
         const savedUser = await newUser.save();
 
@@ -25,14 +26,15 @@ module.exports.clientAdd = async (req, res) => {
 module.exports.clientUpdate = async (req, res) => {
     try {
         const { _id } = req.params;
-        const { companyName, emailAddress, phoneNumber, emailIncidentsToUsers, isTemporary } = req.body;
+        const { companyName, emailAddress, phoneNumber, emailIncidentsToUsers, isTemporary, isActive } = req.body;
 
         const updateddata = await Client.findByIdAndUpdate(_id, {
             companyName: companyName,
             emailAddress: emailAddress,
             phoneNumber: phoneNumber,
             emailIncidentsToUsers: emailIncidentsToUsers,
-            isTemporary: isTemporary
+            isTemporary: isTemporary,
+            isActive: isActive
         },
             { new: true });
 
@@ -72,11 +74,17 @@ module.exports.getById = async (req, res) => {
 
 module.exports.getAllClients = async (req, res) => {
     try {
-        const { isTemporary } = req.query;
+        const { isTemporary, isActive } = req.query;
         const matchStage = {};
 
         if (isTemporary !== undefined) {
             matchStage.isTemporary = isTemporary === "true";
+        }
+
+        if (isActive !== undefined && isActive !== "") {
+            matchStage.isActive = isActive === "true";
+        } else {
+            matchStage.isActive = true;
         }
 
         const totalClients = await Client.countDocuments(matchStage);
@@ -105,7 +113,8 @@ module.exports.getAllClients = async (req, res) => {
                     emailIncidentsToUsers: 1,
                     emailAddress: 1,
                     phoneNumber: 1,
-                    isTemporary: 1
+                    isTemporary: 1,
+                    isActive: 1
                 }
             }
         ]);
