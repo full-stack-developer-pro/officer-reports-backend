@@ -169,7 +169,6 @@ async function processReports() {
                             };
                             clientSent = await sendEmail(clientEmail);
                         } else {
-                            console.log(`Skipping client email`);
                             clientSent = true;
                         }
 

@@ -19,6 +19,8 @@ app.put('/update/company-info/:_id',
     upload.single("companyLogo"),   
     Controller.adminCompanyInfoAdd);
   
-app.delete('/logo-remove/:adminId/:logoId', checkUserAuth, auth.admin, Controller.removeCompanyLogo);     
+app.delete('/logo-remove/:adminId/:logoId', checkUserAuth, auth.admin, Controller.removeCompanyLogo);
+
+app.get('/get-statistics', checkUserAuth, auth.admin, Controller.getStatistics);
 
 module.exports = (app);

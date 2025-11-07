@@ -2,7 +2,7 @@ const Admin = require("../models/officersModel");
 const bcryptService = require('../services/bcryptService');
 const response = require('../services/response');
 const jwtService = require('../services/jwtService');
-const crypto = require('crypto');
+const ClockInOut = require("../models/clockInOutModel");
 const emailService = require("../services/emailService");
 const mongoose = require("mongoose");
 const Daily_Activity_Report = require("../models/dailyActivityReportModel");
@@ -16,9 +16,12 @@ const Temperature_Report = require("../models/temperatureLogModel");
 const Visitor_Report = require("../models/visitorModel");
 const Tour_Stop = require("../models/officerTourStopModel");
 const Clock_In_Out = require("../models/clockInOutModel");
+const Vacation = require("../models/vacationRequestModel");
+const Schedule = require("../models/scheduleModel");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
+const moment = require('moment-timezone');
 
 module.exports.login = async (req, res) => {
   try {
@@ -461,6 +464,225 @@ module.exports.downloadSiteActivityReport = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Internal server error",
+    });
+  }
+};
+
+module.exports.getStatistics = async (req, res) => {
+  try {
+    const timezone = 'America/Los_Angeles';
+    const todayStart = moment().tz(timezone).startOf('day').toDate();
+    const todayEnd = moment().tz(timezone).endOf('day').toDate();
+
+    const dutyList = await ClockInOut.aggregate([
+      {
+        $match: {
+          clockInType: 1,
+          outDate: null,
+          isComplete: false
+        }
+      },
+      {
+        $lookup: {
+          from: "officers",
+          localField: "userId",
+          foreignField: "_id",
+          as: "officer"
+        }
+      },
+      { $unwind: "$officer" },
+      {
+        $lookup: {
+          from: "sites",
+          localField: "clientSiteId",
+          foreignField: "_id",
+          as: "site"
+        }
+      },
+      { $unwind: "$site" },
+      {
+        $project: {
+          _id: 1,
+          firstName: "$officer.firstName",
+          lastName: "$officer.lastName",
+          phoneNumber: "$officer.phoneNumber",
+          emailAddress: "$officer.emailAddress",
+          siteName: "$site.siteName",
+          siteAddress: "$site.address1"
+        }
+      },
+      { $sort: { createdAt: -1 } }
+    ]);
+
+    const onDutyCount = await ClockInOut.aggregate([
+      {
+        $match: {
+          clockInType: 1,
+          outDate: null,
+          isComplete: false
+        }
+      },
+      {
+        $group: {
+          _id: null,
+          count: { $sum: 1 }
+        }
+      }
+    ]);
+
+    const lateArrivals = await ClockInOut.aggregate([
+      {
+        $match: {
+          clockInType: 1,
+          inDateLocal: { $ne: null }
+        }
+      },
+      {
+        $addFields: {
+          inLocalDate: { $toDate: "$inDateLocal" }
+        }
+      },
+      {
+        $lookup: {
+          from: "schedules",
+          localField: "userId",
+          foreignField: "officerId",
+          as: "schedule"
+        }
+      },
+      { $unwind: "$schedule" },
+      { $unwind: "$schedule.dates" },
+      {
+        $addFields: {
+          scheduleDate: "$schedule.dates.date",
+          scheduleStart: "$schedule.dates.startDateTime"
+        }
+      },
+      {
+        $match: {
+          $expr: {
+            $and: [
+              { $gte: ["$scheduleDate", todayStart] },
+              { $lte: ["$scheduleDate", todayEnd] }
+            ]
+          }
+        }
+      },
+      {
+        $addFields: {
+          lateDifference: { $subtract: ["$inLocalDate", "$scheduleStart"] }
+        }
+      },
+      {
+        $match: {
+          lateDifference: { $gte: 600000 }
+        }
+      },
+      {
+        $group: { _id: "$userId" }
+      }
+    ]);
+
+    const vacationStats = await Vacation.aggregate([
+      { $match: { vacationRequestStatus: "Approved" } },
+      {
+        $addFields: {
+          startDateObj: { $dateFromString: { dateString: "$startDate", timezone } },
+          endDateObj: { $dateFromString: { dateString: "$endDate", timezone } }
+        }
+      },
+      {
+        $match: {
+          $expr: {
+            $and: [
+              { $lte: ["$startDateObj", todayEnd] },
+              { $gte: ["$endDateObj", todayStart] }
+            ]
+          }
+        }
+      },
+      {
+        $group: {
+          _id: null,
+          vacationOfficerCount: { $sum: 1 }
+        }
+      }
+    ]);
+
+    const pendingVacationRequests = await Vacation.countDocuments({
+      vacationRequestStatus: "Pending"
+    });
+
+    const incidentStats = await Incedent_Report.aggregate([
+      {
+        $match: {
+          createdAt: {
+            $gte: todayStart,
+            $lte: todayEnd
+          }
+        }
+      },
+      {
+        $group: {
+          _id: null,
+          incidentCount: { $sum: 1 }
+        }
+      }
+    ]);
+
+    const dailyActivityStats = await Daily_Activity_Report.aggregate([
+      {
+        $match: {
+          createdAt: {
+            $gte: todayStart,
+            $lte: todayEnd
+          }
+        }
+      },
+      {
+        $group: {
+          _id: null,
+          activityCount: { $sum: 1 }
+        }
+      }
+    ]);
+
+    const openShiftStats = await Schedule.aggregate([
+      { $unwind: "$dates" },
+      {
+        $match: {
+          "dates.startDateTime": { $gte: todayStart, $lte: todayEnd }
+        }
+      },
+      {
+        $group: {
+          _id: null,
+          openShiftCount: { $sum: 1 }
+        }
+      }
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Today Statistics Data Fetched Successfully!",
+      data: {
+        onDutyOfficers: dutyList,
+        onDutyCount: onDutyCount.length > 0 ? onDutyCount[0].count : 0,
+        lateArrivalCount: lateArrivals.length,
+        vacationOfficerCount: vacationStats.length > 0 ? vacationStats[0].vacationOfficerCount : 0,
+        pendingVacationRequests: pendingVacationRequests,
+        incidentReportCounts: incidentStats.length > 0 ? incidentStats[0].incidentCount : 0,
+        dailyActivityReportCounts: dailyActivityStats.length > 0 ? dailyActivityStats[0].activityCount : 0,
+        openShiftCount: openShiftStats.length > 0 ? openShiftStats[0].openShiftCount : 0
+      }
+    });
+
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message
     });
   }
 };
