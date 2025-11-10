@@ -15,6 +15,7 @@ module.exports.clientAdd = async (req, res) => {
             isTemporary: isTemporary,
             isActive: isActive
         });
+        
         const savedUser = await newUser.save();
 
         return res.status(201).json({ success: true, message: "Client Added successfully", data: savedUser });
