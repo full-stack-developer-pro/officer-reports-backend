@@ -6,6 +6,9 @@ const clientSchema = new mongoose.Schema({
         ref : "Officer",
         required: true
     },
+    clientName: {
+        type: String,
+    },
     companyName: {
         type: String,
         required: true

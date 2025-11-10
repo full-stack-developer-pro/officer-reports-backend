@@ -3,9 +3,10 @@ const response = require("../services/response");
 
 module.exports.clientAdd = async (req, res) => {
     try {
-        const { companyName, emailAddress, phoneNumber, adminId, emailIncidentsToUsers, isTemporary, isActive } = req.body;
+        const { clientName,companyName, emailAddress, phoneNumber, adminId, emailIncidentsToUsers, isTemporary, isActive } = req.body;
 
         const newUser = new Client({
+            clientName: clientName,
             companyName: companyName,
             adminId: adminId,
             emailAddress: emailAddress,
@@ -26,9 +27,10 @@ module.exports.clientAdd = async (req, res) => {
 module.exports.clientUpdate = async (req, res) => {
     try {
         const { _id } = req.params;
-        const { companyName, emailAddress, phoneNumber, emailIncidentsToUsers, isTemporary, isActive } = req.body;
+        const { clientName, companyName, emailAddress, phoneNumber, emailIncidentsToUsers, isTemporary, isActive } = req.body;
 
         const updateddata = await Client.findByIdAndUpdate(_id, {
+            clientName: clientName,
             companyName: companyName,
             emailAddress: emailAddress,
             phoneNumber: phoneNumber,
@@ -108,6 +110,7 @@ module.exports.getAllClients = async (req, res) => {
                 $project: {
                     _id: 1,
                     companyName: 1,
+                    clientName: 1,
                     displayName: 1,
                     siteCount: 1,
                     emailIncidentsToUsers: 1,

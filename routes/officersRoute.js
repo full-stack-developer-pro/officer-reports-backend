@@ -15,5 +15,6 @@ app.get("/getAll", checkUserAuth, auth.adminOrOfficer, Controller.getAllOfficers
 app.put("/change-password/:_id", Controller.changePassword);
 app.get("/getSupervisor", checkUserAuth, auth.admin, Controller.getSuperviser);
 app.get("/getCCR/:adminId", checkUserAuth, auth.admin, Controller.getCCRUsers);
+app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.officerDelete);
 
 module.exports = (app);

@@ -8,6 +8,7 @@ module.exports.clientAddSchema = Joi.object({
         }
         return value;
     }).required(),
+    clientName: Joi.string().optional(),
     companyName: Joi.string().required(),
     isTemporary: Joi.boolean().optional(),
     emailAddress: Joi.string().email().allow(null),

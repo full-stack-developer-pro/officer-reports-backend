@@ -74,7 +74,7 @@ const sendSiteVisitReminderEmail = async (site) => {
   try {
     const mailOptions = {
       from: `"Security Base Group" <${process.env.EMAIL_USER}>`,
-      to: ["mike@securitybasegroup.com", "musa@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
+      to: ["dar@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
       subject: `Reminder: Site visit overdue for ${site.siteName || "a site"}`,
       html: `
         <h3>Site Visit Reminder</h3>
@@ -471,7 +471,7 @@ async function sendIncidentReportEmail(incidentReportId) {
 
     await transporter.sendMail({
       from: `"Security Base Group - Incident Report Alert" <${process.env.EMAIL_USER}>`,
-      to: ["mike@securitybasegroup.com", "musa@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
+      to: ["dar@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
       subject,
       html,
     });

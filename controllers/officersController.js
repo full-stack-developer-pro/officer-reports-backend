@@ -1,4 +1,5 @@
 const Officer = require("../models/officersModel");
+const Schedule = require("../models/scheduleModel");
 const response = require("../services/response");
 const bcryptService = require('../services/bcryptService');
 const jwtService = require('../services/jwtService');
@@ -37,6 +38,16 @@ module.exports.officerCreate = async (req, res) => {
             }
         }
 
+        const lastOfficer = await Officer.findOne().sort({ createdAt: -1 }).select('employeeNumber');
+        let newEmployeeNumber;
+
+        if (lastOfficer && lastOfficer.employeeNumber) {
+            const lastNumber = parseInt(lastOfficer.employeeNumber.replace(/\D/g, "")) || 0;
+            newEmployeeNumber = `EMP${String(lastNumber + 1).padStart(4, '0')}`;
+        } else {
+            newEmployeeNumber = "EMP0001";
+        }
+
         const hashedPassword = await bcryptService.hashPassword(password);
 
         const profileImageFile = req.files.find(file => file.fieldname === 'profileImage');
@@ -65,7 +76,7 @@ module.exports.officerCreate = async (req, res) => {
         const newUser = new Officer({
             clientId,
             adminId: userData._id,
-            employeeNumber,
+            employeeNumber: newEmployeeNumber,
             assignSiteIds,
             isSupervisor,
             firstName,
@@ -368,31 +379,6 @@ module.exports.getSuperviser = async (req, res) => {
     }
 }
 
-module.exports.officerDelete = async (req, res) => {
-    try {
-        const { _id } = req.params;
-
-        const Data = await Officer.findByIdAndDelete(_id);
-
-        if (!Data || Data.length === 0) {
-            response.success = false;
-            response.message = "Officer Not Found.";
-            response.data = null;
-            res.status(404).json(response);
-        } else {
-            response.success = true;
-            response.message = "Officer Deleted Successfully.";
-            response.data = Data;
-            res.status(200).json(response);
-        }
-    } catch (error) {
-        response.success = false;
-        response.message = "Internal Server Error";
-        response.data = null;
-        res.status(500).json(response);
-    }
-}
-
 module.exports.changePassword = async (req, res) => {
     try {
         const { _id } = req.params;
@@ -478,3 +464,21 @@ module.exports.getCCRUsers = async (req, res) => {
         res.status(500).json(response);
     }
 }
+
+module.exports.officerDelete = async (req, res) => {
+    try {
+        const { _id } = req.params;
+        const deletedOfficer = await Officer.findByIdAndDelete(_id);
+
+        if (!deletedOfficer) {
+            return res.status(404).json({ success: false, message: 'Officer Not Found', data: null });
+        }
+
+        await Schedule.deleteMany({ officerId: _id });
+
+        return res.status(200).json({ success: true, message: 'Officer Deleted Successfully', data: deletedOfficer });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    }
+};
