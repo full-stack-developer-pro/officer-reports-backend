@@ -8,64 +8,72 @@ const moment = require("moment-timezone");
 const cron = require('node-cron');
 
 const sendExpiryReminders = async (silent = false) => {
-    try {
-        const errorLog = silent ? () => { } : console.error;
+  try {
+    const errorLog = silent ? () => { } : console.error;
 
-        const officers = await Officer.find({
-            role: "officer",
-            documentDetails: { $exists: true, $ne: [] }
-        });
+    const officers = await Officer.find({
+      role: "officer",
+      documentDetails: { $exists: true, $ne: [] }
+    });
 
-        const admins = await Officer.find({ role: "admin" });
-        const adminEmails = admins.map(admin => admin.emailAddress).filter(Boolean);
+    const ADMIN_EMAILS = [
+      "teamsupport@securitybasegroup.com", "gurleenkaur58881@gmail.com"
+    ];
 
-        for (const officer of officers) {
-            if (!officer.emailAddress) continue;
+    const adminEmails = ADMIN_EMAILS;
 
-            for (const doc of officer.documentDetails) {
-                if (!doc.expiryDate) continue;
+    // const admins = await Officer.find({ role: "admin" });
+    // const adminEmails = admins.map(admin => admin.emailAddress).filter(Boolean);
 
-                const reminder = checkAndPrepareReminder(doc.documentName || 'Document', doc.expiryDate);
+    for (const officer of officers) {
+      if (!officer.emailAddress) continue;
 
-                if (reminder.sendReminder) {
-                    const subject = reminder.isPostExpiry
-                        ? `${reminder.docType} Expired - ${reminder.timeFrame} Ago`
-                        : `${reminder.docType} Expiry Reminder - ${reminder.timeFrame} Left`;
+      for (const doc of officer.documentDetails) {
+        if (!doc.expiryDate) continue;
 
-                    const officerMessage = generateOfficerMessage(officer, reminder);
-                    const adminMessage = generateAdminMessage(officer, reminder);
+        const reminder = checkAndPrepareReminder(doc.documentName || 'Document', doc.expiryDate);
 
-                    try {
-                        await emailService.sendEmail(officer.emailAddress, subject, officerMessage);
+        if (reminder.sendReminder) {
+          const subject = reminder.isPostExpiry
+            ? `${reminder.docType} Expired - ${reminder.timeFrame} Ago`
+            : `${reminder.docType} Expiry Reminder - ${reminder.timeFrame} Left`;
 
-                        await Promise.all(
-                            adminEmails.map(email =>
-                                emailService.sendEmail(email, subject, adminMessage)
-                            )
-                        );
-                    } catch (emailError) {
-                        errorLog("Email Sending Error:", emailError);
-                    }
-                }
-            }
+          const officerMessage = generateOfficerMessage(officer, reminder);
+          const adminMessage = generateAdminMessage(officer, reminder);
+
+          try {
+            await emailService.sendEmail(officer.emailAddress, subject, officerMessage);
+
+            await Promise.all(
+              adminEmails.map(email =>
+                emailService.sendEmail(email, subject, adminMessage)
+              )
+            );
+          } catch (emailError) {
+            errorLog("Email Sending Error:", emailError);
+          }
         }
+      }
+    }
 
-        for (const admin of admins) {
-            if (!admin.emailAddress || !admin.documentDetails) continue;
+    const admins = await Officer.find({ role: "admin" });
 
-            for (const doc of admin.documentDetails) {
-                if (!doc.expiryDate) continue;
+    for (const admin of admins) {
+      if (!admin.emailAddress || !admin.documentDetails) continue;
 
-                const reminder = checkAndPrepareReminder(doc.documentName || 'Document', doc.expiryDate);
+      for (const doc of admin.documentDetails) {
+        if (!doc.expiryDate) continue;
 
-                if (reminder.sendReminder) {
-                    const subject = reminder.isPostExpiry
-                        ? `${reminder.docType} Expired - ${reminder.timeFrame} Ago`
-                        : `${reminder.docType} Expiry Reminder - ${reminder.timeFrame} Left`;
+        const reminder = checkAndPrepareReminder(doc.documentName || 'Document', doc.expiryDate);
+
+        if (reminder.sendReminder) {
+          const subject = reminder.isPostExpiry
+            ? `${reminder.docType} Expired - ${reminder.timeFrame} Ago`
+            : `${reminder.docType} Expiry Reminder - ${reminder.timeFrame} Left`;
 
 
-                    const adminSelfMessage = reminder.isPostExpiry
-                        ? `
+          const adminSelfMessage = reminder.isPostExpiry
+            ? `
 <p>Dear ${admin.firstName} ${admin.lastName},</p>
 
 <p>This is an important reminder that your <strong>${reminder.docType}</strong> <span style="color:red;">expired on ${reminder.expiryDate.toDateString()}</span>.</p>
@@ -78,7 +86,7 @@ const sendExpiryReminders = async (silent = false) => {
 
 <p>Regards,<br/>Security Base Group</p>
 `
-                        : `
+            : `
 <p>Dear ${admin.firstName} ${admin.lastName},</p>
 
 <p>This is a friendly reminder that your <strong>${reminder.docType}</strong> is set to expire on <strong>${reminder.expiryDate.toDateString()}</strong>.</p>
@@ -92,27 +100,27 @@ const sendExpiryReminders = async (silent = false) => {
 <p>Regards,<br/>Security Base Group</p>
 `;
 
-                    try {
-                        await emailService.sendEmail(admin.emailAddress, subject, adminSelfMessage);
-                    } catch (emailError) {
-                        errorLog("Email error:", emailError);
-                    }
-                }
-            }
+          try {
+            await emailService.sendEmail(admin.emailAddress, subject, adminSelfMessage);
+          } catch (emailError) {
+            errorLog("Email error:", emailError);
+          }
         }
+      }
+    }
 
-        const tools = await Tool.find({ expiryDate: { $exists: true, $ne: null } });
+    const tools = await Tool.find({ expiryDate: { $exists: true, $ne: null } });
 
-        for (const tool of tools) {
-            const reminder = checkAndPrepareReminder('Tool Subscription', tool.expiryDate);
+    for (const tool of tools) {
+      const reminder = checkAndPrepareReminder('Tool Subscription', tool.expiryDate);
 
-            if (reminder.sendReminder) {
-                const subject = reminder.isPostExpiry
-                    ? `${tool.toolName} Expired - ${reminder.timeFrame} Ago`
-                    : `${tool.toolName} Expiry Reminder - ${reminder.timeFrame} Left`;
+      if (reminder.sendReminder) {
+        const subject = reminder.isPostExpiry
+          ? `${tool.toolName} Expired - ${reminder.timeFrame} Ago`
+          : `${tool.toolName} Expiry Reminder - ${reminder.timeFrame} Left`;
 
-                const adminToolMessage = reminder.isPostExpiry
-                    ? `
+        const adminToolMessage = reminder.isPostExpiry
+          ? `
 <p>Dear Admin,</p>
 
 <p>This is an important reminder that the subscription for <strong>${tool.toolName}</strong> <span style="color:red;">expired on ${reminder.expiryDate.toDateString()}</span>.</p>
@@ -125,7 +133,7 @@ const sendExpiryReminders = async (silent = false) => {
 
 <p>Regards,<br/>Security Base Group</p>
 `
-                    : `
+          : `
 <p>Dear Admin,</p>
 
 <p>This is a friendly reminder that the subscription for <strong>${tool.toolName}</strong> is set to expire on <strong>${reminder.expiryDate.toDateString()}</strong>.</p>
@@ -138,82 +146,82 @@ const sendExpiryReminders = async (silent = false) => {
 
 <p>Regards,<br/>Security Base Group</p>
 `;
-                try {
-                    await Promise.all(
-                        adminEmails.map(email =>
-                            emailService.sendEmail(email, subject, adminToolMessage)
-                        )
-                    );
-                } catch (emailError) {
-                    errorLog("Email error:", emailError);
-                }
-            }
+        try {
+          await Promise.all(
+            adminEmails.map(email =>
+              emailService.sendEmail(email, subject, adminToolMessage)
+            )
+          );
+        } catch (emailError) {
+          errorLog("Email error:", emailError);
         }
-
-    } catch (err) {
-        if (!silent) console.error("Error in reminder cron:", err);
+      }
     }
+
+  } catch (err) {
+    if (!silent) console.error("Error in reminder cron:", err);
+  }
 };
 
 const checkAndPrepareReminder = (docType, expiryDate) => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
-    const expiry = new Date(expiryDate);
-    expiry.setHours(0, 0, 0, 0);
+  const expiry = new Date(expiryDate);
+  expiry.setHours(0, 0, 0, 0);
 
-    const fifteenDaysBefore = new Date(expiry);
-    fifteenDaysBefore.setDate(fifteenDaysBefore.getDate() - 15);
+  const fifteenDaysBefore = new Date(expiry);
+  fifteenDaysBefore.setDate(fifteenDaysBefore.getDate() - 15);
 
-    const oneWeekBefore = new Date(expiry);
-    oneWeekBefore.setDate(oneWeekBefore.getDate() - 7);
+  const oneWeekBefore = new Date(expiry);
+  oneWeekBefore.setDate(oneWeekBefore.getDate() - 7);
 
-    const oneMonthBefore = new Date(expiry);
-    oneMonthBefore.setMonth(oneMonthBefore.getMonth() - 1);
+  const oneMonthBefore = new Date(expiry);
+  oneMonthBefore.setMonth(oneMonthBefore.getMonth() - 1);
 
-    const oneWeekAfter = new Date(expiry);
-    oneWeekAfter.setDate(oneWeekAfter.getDate() + 7);
+  const oneWeekAfter = new Date(expiry);
+  oneWeekAfter.setDate(oneWeekAfter.getDate() + 7);
 
-    const oneMonthAfter = new Date(expiry);
-    oneMonthAfter.setMonth(oneMonthAfter.getMonth() + 1);
+  const oneMonthAfter = new Date(expiry);
+  oneMonthAfter.setMonth(oneMonthAfter.getMonth() + 1);
 
-    let sendReminder = false;
-    let timeFrame = "";
-    let isPostExpiry = false;
+  let sendReminder = false;
+  let timeFrame = "";
+  let isPostExpiry = false;
 
-    if (isSameDay(today, oneMonthBefore)) {
-        sendReminder = true;
-        timeFrame = "1 month";
-    } else if (isSameDay(today, fifteenDaysBefore)) {
-        sendReminder = true;
-        timeFrame = "15 days";
-    } else if (isSameDay(today, oneWeekBefore)) {
-        sendReminder = true;
-        timeFrame = "1 week";
-    } else if (isSameDay(today, oneWeekAfter)) {
-        sendReminder = true;
-        timeFrame = "1 week";
-        isPostExpiry = true;
-    } else if (isSameDay(today, oneMonthAfter)) {
-        sendReminder = true;
-        timeFrame = "1 month";
-        isPostExpiry = true;
-    }
+  if (isSameDay(today, oneMonthBefore)) {
+    sendReminder = true;
+    timeFrame = "1 month";
+  } else if (isSameDay(today, fifteenDaysBefore)) {
+    sendReminder = true;
+    timeFrame = "15 days";
+  } else if (isSameDay(today, oneWeekBefore)) {
+    sendReminder = true;
+    timeFrame = "1 week";
+  } else if (isSameDay(today, oneWeekAfter)) {
+    sendReminder = true;
+    timeFrame = "1 week";
+    isPostExpiry = true;
+  } else if (isSameDay(today, oneMonthAfter)) {
+    sendReminder = true;
+    timeFrame = "1 month";
+    isPostExpiry = true;
+  }
 
-    return { docType, expiryDate, sendReminder, timeFrame, isPostExpiry };
+  return { docType, expiryDate, sendReminder, timeFrame, isPostExpiry };
 };
 
 const isSameDay = (date1, date2) => {
-    return (
-        date1.getFullYear() === date2.getFullYear() &&
-        date1.getMonth() === date2.getMonth() &&
-        date1.getDate() === date2.getDate()
-    );
+  return (
+    date1.getFullYear() === date2.getFullYear() &&
+    date1.getMonth() === date2.getMonth() &&
+    date1.getDate() === date2.getDate()
+  );
 };
 
 const generateOfficerMessage = (officer, reminder) => {
-    if (reminder.isPostExpiry) {
-        return `
+  if (reminder.isPostExpiry) {
+    return `
 <p>Dear ${officer.firstName} ${officer.lastName},</p>
 
 <p>This is an important reminder that your <strong>${reminder.docType}</strong> <span style="color:red;">expired on ${reminder.expiryDate.toDateString()}</span>.</p>
@@ -228,8 +236,8 @@ const generateOfficerMessage = (officer, reminder) => {
 
 <p>Regards,<br/>Security Base Group</p>
 `;
-    } else {
-        return `
+  } else {
+    return `
 <p>Dear ${officer.firstName} ${officer.lastName},</p>
 
 <p>We hope this message finds you well.</p>
@@ -244,12 +252,12 @@ const generateOfficerMessage = (officer, reminder) => {
 
 <p>Regards,<br/>Security Base Group</p>
 `;
-    }
+  }
 };
 
 const generateAdminMessage = (officer, reminder) => {
-    if (reminder.isPostExpiry) {
-        return `
+  if (reminder.isPostExpiry) {
+    return `
 <p>Dear Admin,</p>
 
 <p>Please be advised that <strong>${officer.firstName} ${officer.lastName}</strong>'s <strong>${reminder.docType}</strong> <span style="color:red;">expired on ${reminder.expiryDate.toDateString()}</span>.</p>
@@ -260,8 +268,8 @@ const generateAdminMessage = (officer, reminder) => {
 
 <p>Regards,<br/>Security Base Group</p>
 `;
-    } else {
-        return `
+  } else {
+    return `
 <p>Dear Admin,</p>
 
 <p>Please be advised that <strong>${officer.firstName} ${officer.lastName}</strong>'s <strong>${reminder.docType}</strong> is due to expire on <strong>${reminder.expiryDate.toDateString()}</strong>.</p>
@@ -272,7 +280,7 @@ const generateAdminMessage = (officer, reminder) => {
 
 <p>Regards,<br/>Security Base Group</p>
 `;
-    }
+  }
 };
 
 const sendSiteVisitReminders = async () => {
@@ -355,7 +363,7 @@ cron.schedule("* * * * *", async () => {
 
     for (let sch of schedules) {
       const d = sch.dates;
-      
+
       const existingClockIn = await ClockInOut.findOne({
         userId: sch.officerId,
         clientSiteId: sch.siteId,
@@ -374,7 +382,7 @@ cron.schedule("* * * * *", async () => {
 
         await emailService.transporter.sendMail({
           from: process.env.EMAIL_USER,
-          to: ["mike@securitybasegroup.com", "musa@securitybasegroup.com"],
+          to: ["mike@securitybasegroup.com", "musa@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
           subject: `🚨 Officer Late for Shift - Immediate Attention Required`,
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">

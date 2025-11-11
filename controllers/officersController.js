@@ -1,5 +1,6 @@
 const Officer = require("../models/officersModel");
 const Schedule = require("../models/scheduleModel");
+const OfficerFire = require("../models/fireOfficerModel");
 const response = require("../services/response");
 const bcryptService = require('../services/bcryptService');
 const jwtService = require('../services/jwtService');
@@ -7,7 +8,7 @@ const jwtService = require('../services/jwtService');
 module.exports.officerCreate = async (req, res) => {
     try {
         const {
-            clientId, employeeNumber, assignSiteIds, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
+            clientId, hireDate, assignSiteIds, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
             state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword,
             timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily, role,
             apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2
@@ -108,6 +109,7 @@ module.exports.officerCreate = async (req, res) => {
             payRateOvertime2,
             role,
             documentDetails,
+            hireDate,
             profileImage: profileImageFile
         });
 
@@ -125,10 +127,10 @@ module.exports.officerUpdate = async (req, res) => {
     try {
         const { _id } = req.params;
         const {
-            firstName, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2, isHandbookSigned,
+            firstName, hireDate, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2, isHandbookSigned,
             city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
             apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName,
-            officerSign, officerSignDate
+            officerSign, officerSignDate, isActive
         } = req.body;
 
         const existingUserName = await Officer.findOne({ userName, _id: { $ne: _id } });
@@ -151,6 +153,7 @@ module.exports.officerUpdate = async (req, res) => {
         const updateFields = {
             firstName,
             lastName,
+            hireDate,
             employeeNumber,
             isSupervisor,
             emailAddress,
@@ -179,7 +182,8 @@ module.exports.officerUpdate = async (req, res) => {
             companyName,
             isHandbookSigned,
             officerSign,
-            officerSignDate
+            officerSignDate,
+            isActive
         };
 
         const profileImageFile = req.files.find(file => file.fieldname === 'profileImage');
@@ -308,12 +312,18 @@ module.exports.officerGetById = async (req, res) => {
 
 module.exports.getAllOfficers = async (req, res) => {
     try {
-        const { role } = req.query;
+        const { role, isActive } = req.query;
 
         let query = {};
 
         if (role) {
             query.role = role;
+        }
+
+        if (isActive === "true" || isActive === "false") {
+            query.isActive = isActive === "true";
+        } else {
+            query.isActive = true;
         }
 
         const count = await Officer.countDocuments(query);
@@ -336,10 +346,11 @@ module.exports.getAllOfficers = async (req, res) => {
             });
         }
     } catch (error) {
-        response.success = false;
-        response.message = "Internal Server Error";
-        response.data = null;
-        res.status(500).json(response);
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            data: null,
+        });
     }
 }
 
@@ -477,6 +488,29 @@ module.exports.officerDelete = async (req, res) => {
         await Schedule.deleteMany({ officerId: _id });
 
         return res.status(200).json({ success: true, message: 'Officer Deleted Successfully', data: deletedOfficer });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    }
+};
+
+module.exports.officerFire = async (req, res) => {
+    try {
+        const { userId, hireDate, actionDate, reasonsForAction, comments } = req.body;
+
+        const officerFire = new OfficerFire({
+            userId,
+            hireDate,
+            actionDate,
+            reasonsForAction,
+            comments
+        });
+
+        const savedOfficerFire = await officerFire.save();
+
+        await Officer.findByIdAndUpdate(userId, { isActive: false });
+
+        return res.status(201).json({ success: true, message: 'Officer Fire Record Created Successfully', data: savedOfficerFire });
     } catch (error) {
         console.error(error);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
