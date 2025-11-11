@@ -186,7 +186,9 @@ module.exports.officerUpdate = async (req, res) => {
             isActive
         };
 
-        const profileImageFile = req.files.find(file => file.fieldname === 'profileImage');
+        const files = req.files || [];
+
+        const profileImageFile = files.find(file => file.fieldname === 'profileImage');
         if (profileImageFile) {
             updateFields.profileImage = profileImageFile;
         } else {
