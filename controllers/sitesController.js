@@ -116,45 +116,47 @@ function getAddressComponent(place, type) {
 module.exports.updateSite = async (req, res) => {
     try {
         const { siteId } = req.params;
+        const { geofenceCenter } = req.body;
 
-        const {
-            IREmailEnabled, DAREmailEnabled, FIREmailEnabled, MREmailEnabled, TSREmailEnabled, PVREmailEnabled,
-            TLREmailEnabled, TCREmailEnabled, VCREmailEnabled, restrictSignInGeo, restrictSignInGeoMobile,
-            displayName, geofenceDefinition, geofenceTypeId, payrollEnabled, tourStopScansEmail, tourException,
-            landlineOnly, assignedSupervisor, geofenceRadius, geofenceCenter, reportingEnabled, schedulingEnabled,
-            HIPAACompliant, siteRequireHIPAACompliance, siteName, startingAddress, timeZoneId, timeZoneName,
-            tourStopTimeToSendDaily, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter,
-            clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned, emailSendingDuration,
-            landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert, isTemporary, isActive } = req.body;
+        if (geofenceCenter?.latitude && geofenceCenter?.longitude) {
+            const apiKey = GOOGLE_API_KEY;
+            const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${geofenceCenter.latitude},${geofenceCenter.longitude}&key=${apiKey}`;
 
-        const updatedSite = await Sites.findByIdAndUpdate(siteId, {
-            restrictSignInGeo, restrictSignInGeoMobile, displayName, geofenceDefinition,
-            geofenceTypeId, payrollEnabled, IREmailEnabled, DAREmailEnabled, FIREmailEnabled, MREmailEnabled,
-            TSREmailEnabled, PVREmailEnabled, TLREmailEnabled, TCREmailEnabled, VCREmailEnabled, tourStopScansEmail,
-            tourException, landlineOnly, assignedSupervisor, geofenceRadius, geofenceCenter, reportingEnabled,
-            schedulingEnabled, HIPAACompliant, siteRequireHIPAACompliance, siteName, startingAddress, timeZoneId,
-            timeZoneName, tourStopTimeToSendDaily, clockInWindowAfter, clockInWindowBefore, clockOutWindowAfter,
-            clockOutWindowBefore, scansCheckInterval, minimumScanCount, minimumStopsScanned, emailSendingDuration,
-            landline1, landline2, phoneClockInOutOnly, smsToSupervisor, sendGeoFenceAlert, isTemporary, isActive
-        }, { new: true });
+            const response = await axios.get(url);
+
+            if (response.data.status === "OK" && response.data.results.length > 0) {
+                const result = response.data.results[0];
+                const streetNumber = getAddressComponent(result, "street_number");
+                const route = getAddressComponent(result, "route");
+
+                req.body.address1 = [streetNumber, route].filter(Boolean).join(" ") || null;
+                req.body.city = getAddressComponent(result, "locality");
+                req.body.state = getAddressComponent(result, "administrative_area_level_1");
+                req.body.postalCode = getAddressComponent(result, "postal_code");
+            }
+        }
+
+        const updatedSite = await Sites.findByIdAndUpdate(siteId, req.body, { new: true });
 
         if (!updatedSite) {
             return res.status(404).json({
                 success: false,
-                message: 'Site not found.',
+                message: "Site not found.",
                 data: null
             });
         }
+
         res.status(200).json({
             success: true,
-            message: 'Site updated successfully.',
+            message: "Site updated successfully.",
             data: updatedSite
         });
-    } catch (err) {
+    } catch (error) {
+        console.error(error);
         res.status(500).json({
             success: false,
-            message: 'Internal Server Error.',
-            error: err.message
+            message: "Internal Server Error.",
+            error: error.message
         });
     }
 };

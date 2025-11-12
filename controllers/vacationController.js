@@ -1,4 +1,5 @@
 const Vacation = require("../models/vacationRequestModel");
+const Schedule = require('../models/scheduleModel');
 const Officer = require("../models/officersModel");
 const response = require("../services/response");
 const XLSX = require("xlsx");
@@ -115,6 +116,62 @@ module.exports.getAllVacationsByUserId = async (req, res) => {
         });
     }
 };
+
+// module.exports.updateStatus = async (req, res) => {
+//   try {
+//     const { _id } = req.params;
+//     const { vacationRequestStatus } = req.body;
+
+//     const updatedVacation = await Vacation.findByIdAndUpdate(
+//       _id,
+//       { vacationRequestStatus },
+//       { new: true }
+//     );
+
+//     if (!updatedVacation) {
+//       return res.status(404).json({
+//         success: false,
+//         msg: "Vacation not found",
+//         data: null,
+//       });
+//     }
+
+//     if (vacationRequestStatus === "Approved") {
+//       const { userId, startDate, endDate } = updatedVacation;
+
+//       const start = new Date(startDate);
+//       const end = new Date(endDate);
+
+//       const schedules = await Schedule.find({ officerId: userId });
+
+//       for (const schedule of schedules) {
+//         const filteredDates = schedule.dates.filter(d => {
+//           const currentDate = new Date(d.date);
+//           return currentDate < start || currentDate > end;
+//         });
+
+//         if (filteredDates.length !== schedule.dates.length) {
+//           schedule.dates = filteredDates;
+//           await schedule.save();
+//         }
+//       }
+//     }
+
+//     return res.status(200).json({
+//       success: true,
+//       msg: "Vacation status updated successfully",
+//       data: updatedVacation,
+//     });
+
+//   } catch (error) {
+//     console.error(error);
+//     return res.status(500).json({
+//       success: false,
+//       msg: "Internal Server Error",
+//       data: null,
+//     });
+//   }
+// };
 
 module.exports.updateStatus = async (req, res) => {
     try {
