@@ -559,3 +559,99 @@ module.exports.filter = async (req, res) => {
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
     }
 };
+
+module.exports.filterSchedules = async (req, res) => {
+    try {
+        const { officerId, startDate, endDate } = req.body;
+
+        const start = new Date(startDate);
+        const end = new Date(endDate);
+
+        const schedules = await Schedule.aggregate([
+            {
+                $match: {
+                    officerId: new mongoose.Types.ObjectId(officerId),
+                    $or: [
+                        { from: { $lte: end }, to: { $gte: start } },
+                    ],
+                },
+            },
+            {
+                $addFields: {
+                    filteredDates: {
+                        $filter: {
+                            input: "$dates",
+                            as: "d",
+                            cond: {
+                                $and: [
+                                    { $gte: ["$$d.date", start] },
+                                    { $lte: ["$$d.date", end] },
+                                ],
+                            },
+                        },
+                    },
+                },
+            },
+            {
+                $match: {
+                    "filteredDates.0": { $exists: true },
+                },
+            },
+            {
+                $lookup: {
+                    from: "officers",
+                    localField: "officerId",
+                    foreignField: "_id",
+                    as: "officer",
+                },
+            },
+            {
+                $unwind: {
+                    path: "$officer",
+                    preserveNullAndEmptyArrays: true,
+                },
+            },
+            {
+                $lookup: {
+                    from: "sites",
+                    localField: "siteId",
+                    foreignField: "_id",
+                    as: "site",
+                },
+            },
+            {
+                $unwind: {
+                    path: "$site",
+                    preserveNullAndEmptyArrays: true,
+                },
+            },
+            {
+                $project: {
+                    postItem: 1,
+                    instruction: 1,
+                    from: 1,
+                    to: 1,
+                    filteredDates: 1,
+                    "officer._id": 1,
+                    "officer.firstName": 1,
+                    "officer.lastName": 1,
+                    "site._id": 1,
+                    "site.siteName": 1, 
+                },
+            },
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            message: "Filtered schedules fetched successfully",
+            data: schedules,
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Internal server error",
+            error: error.message,
+        });
+    }
+};

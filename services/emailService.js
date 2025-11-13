@@ -1,42 +1,82 @@
-const nodemailer = require('nodemailer');
+const brevo = require('@getbrevo/brevo');
 const moment = require('moment-timezone');
 const Officer = require('../models/officersModel');
 const Site = require('../models/sitesModel');
 const IncidentReport = require("../models/incidentReportModel");
 
-const transporter = nodemailer.createTransport({
-  host: 'smtp.gmail.com',
-  port: 587,
-  secure: false,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-  tls: {
-    rejectUnauthorized: false
+//console.log('BREVO_API_KEY:', process.env.BREVO_API_KEY);
+
+BREVO_API_KEY = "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"
+BREVO_SENDER_EMAIL="secritybasegroup@gmail.com"
+let brevoApi;
+try {
+  const apiInstance = new brevo.TransactionalEmailsApi();
+  
+  const apiKey = brevo.TransactionalEmailsApiApiKeys.apiKey;
+  apiInstance.setApiKey(apiKey, BREVO_API_KEY);
+  
+  brevoApi = apiInstance;
+  //console.log('Brevo API initialized successfully');
+} catch (error) {
+  console.error('Error initializing Brevo client:', error.message);
+  try {
+    const defaultClient = brevo.ApiClient.instance;
+    if (defaultClient && defaultClient.authentications) {
+      const apiKey = defaultClient.authentications['api-key'];
+      apiKey.apiKey = BREVO_API_KEY;
+      brevoApi = new brevo.TransactionalEmailsApi();
+      console.log('Brevo API initialized with alternative method');
+    }
+  } catch (fallbackError) {
+    console.error('Fallback initialization also failed:', fallbackError.message);
+    brevoApi = null;
   }
-});
+}
 
-const sendEmail = (to, subject, text) => {
-  const mailOptions = {
-    from: `"Security Base Group" <${process.env.EMAIL_USER}>`,
-    to: to,
-    subject: subject,
-    html: text
-  };
+if (!brevoApi) {
+  try {
+    brevoApi = new brevo.TransactionalEmailsApi();
+    if (brevoApi && brevoApi.apiClient) {
+      brevoApi.apiClient.authentications['api-key'].apiKey = BREVO_API_KEY;
+    }
+    console.log('Brevo API initialized with simple method');
+  } catch (simpleError) {
+    console.error('Simple initialization failed:', simpleError.message);
+  }
+}
 
-  return new Promise((resolve, reject) => {
-    transporter.sendMail(mailOptions, (err, info) => {
-      if (err) {
-        reject(err);
-      } else {
-        resolve(info);
+async function sendEmail(to, subject, htmlContent) {
+  try {
+    const sendSmtpEmail = {
+      sender: { 
+        name: 'Security Base Group', 
+        email: BREVO_SENDER_EMAIL 
+      },
+      to: Array.isArray(to) ? to.map(email => ({ email })) : [{ email: to }],
+      subject,
+      htmlContent,
+    };
+
+    let response;
+    
+    if (brevoApi && typeof brevoApi.sendTransacEmail === 'function') {
+      response = await brevoApi.sendTransacEmail(sendSmtpEmail);
+    } else {
+      const fallbackApi = new brevo.TransactionalEmailsApi();
+      if (fallbackApi.apiClient) {
+        fallbackApi.apiClient.authentications['api-key'].apiKey = BREVO_API_KEY;
       }
-    });
-  });
-};
+      response = await fallbackApi.sendTransacEmail(sendSmtpEmail);
+    }
 
-// Send Alert Notification for Officer Left Site-
+    console.log('Email sent successfully:', response.messageId || response);
+    return response;
+  } catch (error) {
+    console.error('Error sending email:', error.message);
+    console.error('Error details:', error);
+    throw error;
+  }
+}
 
 async function sendOfficerLeftSiteEmail({ officerName, siteName, distance, allowedRadius, timestamp }) {
   try {
@@ -57,12 +97,11 @@ async function sendOfficerLeftSiteEmail({ officerName, siteName, distance, allow
       </div>
     `;
 
-    await transporter.sendMail({
-      from: `"Security Base Group" <${process.env.EMAIL_USER}>`,
-      to: ["mike@securitybasegroup.com", "musa@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
+    await sendEmail(
+      ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
       subject,
       html
-    });
+    );
   } catch (error) {
     console.error("Email send failed:", error.message);
   }
@@ -72,22 +111,26 @@ async function sendOfficerLeftSiteEmail({ officerName, siteName, distance, allow
 
 const sendSiteVisitReminderEmail = async (site) => {
   try {
-    const mailOptions = {
-      from: `"Security Base Group" <${process.env.EMAIL_USER}>`,
-      to: ["dar@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
-      subject: `Reminder: Site visit overdue for ${site.siteName || "a site"}`,
-      html: `
-        <h3>Site Visit Reminder</h3>
+    const subject = `Reminder: Site visit overdue for ${site.siteName || "a site"}`;
+    const html = `
+      <div style="font-family: Arial, sans-serif; padding: 15px;">
+        <h3 style="color: #d9534f;">Site Visit Reminder</h3>
         <p>The following site has not been visited in the last 30 days:</p>
         <ul>
           <li><b>Site Name:</b> ${site.siteName || "N/A"}</li>
           <li><b>Last Visit:</b> ${site.lastSiteVisitDate?.toDateString() || "N/A"}</li>
         </ul>
         <p>Please schedule a visit soon.</p>
-      `,
-    };
+        <hr/>
+        <p style="font-size: 12px; color: #888;">This is an automated reminder from Security Base Group.</p>
+      </div>
+    `;
 
-    await transporter.sendMail(mailOptions);
+    await sendEmail(
+      ['dar@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
+      subject,
+      html
+    );
   } catch (error) {
     console.error("Error sending site visit reminder email:", error.message);
   }
@@ -132,12 +175,7 @@ async function sendScheduleUpdateEmail(schedule, officerId, siteId, type = "upda
             </div>
         `;
 
-    await transporter.sendMail({
-      from: `"Security Base Group" <${process.env.EMAIL_USER}>`,
-      to: officer.emailAddress,
-      subject,
-      html
-    });
+    await sendEmail(officer.emailAddress, subject, html);
 
   } catch (error) {
     console.error("Error sending schedule update email:", error.message);
@@ -203,12 +241,12 @@ async function sendClockInEmail(userId, siteId, clockInTime) {
       </div>
     `;
 
-    await transporter.sendMail({
-      from: `"Security Base Group" <${process.env.EMAIL_USER}>`,
-      to: ["mike@securitybasegroup.com", "musa@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
+    await sendEmail(
+      //["vickyingenious@gmail.com", "ryanenterprise238@gmail.com"],
+      ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
       subject,
-      html,
-    });
+      html
+    );
   } catch (err) {
     console.error("Error sending clock-in email:", err);
   }
@@ -279,12 +317,11 @@ async function sendClockOutEmail(userId, siteId, clockOutTime, totalHours) {
       </div>
     `;
 
-    await transporter.sendMail({
-      from: `"Security Base Group" <${process.env.EMAIL_USER}>`,
-      to: ["mike@securitybasegroup.com", "musa@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
+     await sendEmail(
+      ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
       subject,
-      html,
-    });
+      html
+    );
   } catch (err) {
     console.error("Error sending clock-out email:", err);
   }
@@ -469,12 +506,11 @@ async function sendIncidentReportEmail(incidentReportId) {
       </div>
     `;
 
-    await transporter.sendMail({
-      from: `"Security Base Group - Incident Report Alert" <${process.env.EMAIL_USER}>`,
-      to: ["dar@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
+    await sendEmail(
+      ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
       subject,
-      html,
-    });
+      html
+    );
 
   } catch (err) {
     console.error("Error sending incident report email:", err);
@@ -488,6 +524,5 @@ module.exports = {
   sendScheduleUpdateEmail,
   sendClockInEmail,
   sendClockOutEmail,
-  sendIncidentReportEmail,
-  transporter
+  sendIncidentReportEmail
 };

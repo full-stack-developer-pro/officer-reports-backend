@@ -1,6 +1,5 @@
 const Site = require('../models/sitesModel');
 const moment = require('moment');
-const nodemailer = require('nodemailer');
 const cron = require('node-cron');
 const { dailyActivityTemplate,
     incidentReportTemplate,
@@ -11,7 +10,6 @@ const { dailyActivityTemplate,
     temperatureLogReportTemplate,
     tourStopCheckInOutReportTemplate,
     truckCheckInOutReportTemplate } = require('./emailTemplates');
-
 const reportModels = [
     {
         name: 'DailyActivityReport',
@@ -69,38 +67,36 @@ const reportModels = [
     },
 ];
 
-// const transporter = nodemailer.createTransport({
-//     service: 'gmail',
-//     auth: {
-//         user: process.env.EMAIL_USER,
-//         pass: process.env.EMAIL_PASS
-//     }
-// });
+async function sendBrevoEmail(to, subject, htmlContent) {
+    try {
+        const defaultClient = brevo.ApiClient.instance;
+        const apiKey = defaultClient.authentications['api-key'];
+        apiKey.apiKey = process.env.BREVO_API_KEY;
 
-const transporter = nodemailer.createTransport({
-  host: 'smtp.gmail.com',
-  port: 587,
-  secure: false,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-  tls: {
-    rejectUnauthorized: false
-  }
-});
+        const brevoApi = new brevo.TransactionalEmailsApi();
+
+        const sendSmtpEmail = new brevo.SendSmtpEmail({
+            sender: { 
+                name: 'Security Base Group', 
+                email: process.env.BREVO_SENDER_EMAIL 
+            },
+            to: Array.isArray(to) ? to.map(email => ({ email })) : [{ email: to }],
+            subject,
+            htmlContent,
+        });
+
+        const response = await brevoApi.sendTransacEmail(sendSmtpEmail);
+        console.log(`Brevo email sent successfully: ${response.messageId}`);
+        return true;
+    } catch (error) {
+        console.error('Error sending Brevo email:', error.message);
+        throw error;
+    }
+}
 
 async function sendEmail(emailData) {
     try {
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: emailData.to.join(', '),
-            subject: emailData.subject,
-            html: emailData.html
-        };
-
-        const info = await transporter.sendMail(mailOptions);
-        console.log(`Email sent: ${info.messageId}`);
+        await sendBrevoEmail(emailData.to, emailData.subject, emailData.html);
         return true;
     } catch (error) {
         console.error('Error sending email:', error);

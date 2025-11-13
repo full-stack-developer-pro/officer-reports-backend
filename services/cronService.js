@@ -22,9 +22,6 @@ const sendExpiryReminders = async (silent = false) => {
 
     const adminEmails = ADMIN_EMAILS;
 
-    // const admins = await Officer.find({ role: "admin" });
-    // const adminEmails = admins.map(admin => admin.emailAddress).filter(Boolean);
-
     for (const officer of officers) {
       if (!officer.emailAddress) continue;
 
@@ -309,6 +306,44 @@ const sendSiteVisitReminders = async () => {
   }
 };
 
+async function sendLateOfficerNotification(officerName, siteName, startTime, nowCA) {
+  try {
+    const subject = `🚨 Officer Late for Shift - Immediate Attention Required`;
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #d9534f;">Officer Late Notification</h2>
+        
+        <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; border-left: 4px solid #d9534f;">
+          <p><strong>Officer:</strong> ${officerName}</p>
+          <p><strong>Site:</strong> ${siteName}</p>
+          <p><strong>Scheduled Shift Start:</strong> ${startTime.format("dddd, MMMM D, YYYY")} at ${startTime.format("h:mm A")} (Pacific Time)</p>
+          <p><strong>Current Time:</strong> ${nowCA.format("h:mm A")} (Pacific Time)</p>
+          <p><strong>Status:</strong> <span style="color: #d9534f; font-weight: bold;">NOT CLOCKED IN</span></p>
+        </div>
+
+        <div style="margin-top: 20px; padding: 15px; background-color: #fff3cd; border-radius: 5px;">
+          <p style="margin: 0; color: #856404;">
+            <strong>Action Required:</strong> The officer has not clocked in for their scheduled shift. 
+            Please contact the officer immediately to verify their status.
+          </p>
+        </div>
+
+        <div style="margin-top: 20px; font-size: 12px; color: #6c757d;">
+          <p>This is an automated notification. The system detected that the officer did not clock in within 5 minutes of their scheduled start time.</p>
+        </div>
+      </div>
+    `;
+
+    await emailService.sendEmail(
+      ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
+      subject,
+      html
+    );
+  } catch (error) {
+    console.error("Error sending late officer notification:", error);
+  }
+}
+
 cron.schedule("0 9 * * *", async () => {
   console.log("Running daily cron jobs...");
   try {
@@ -380,48 +415,7 @@ cron.schedule("* * * * *", async () => {
         const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
         const siteName = sch.site.siteName;
 
-        await emailService.transporter.sendMail({
-          from: process.env.EMAIL_USER,
-          to: ["mike@securitybasegroup.com", "musa@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
-          subject: `🚨 Officer Late for Shift - Immediate Attention Required`,
-          html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              <h2 style="color: #d9534f;">Officer Late Notification</h2>
-              
-              <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; border-left: 4px solid #d9534f;">
-                <p><strong>Officer:</strong> ${officerName}</p>
-                <p><strong>Site:</strong> ${siteName}</p>
-                <p><strong>Scheduled Shift Start:</strong> ${startTime.format("dddd, MMMM D, YYYY")} at ${startTime.format("h:mm A")} (Pacific Time)</p>
-                <p><strong>Current Time:</strong> ${nowCA.format("h:mm A")} (Pacific Time)</p>
-                <p><strong>Status:</strong> <span style="color: #d9534f; font-weight: bold;">NOT CLOCKED IN</span></p>
-              </div>
-
-              <div style="margin-top: 20px; padding: 15px; background-color: #fff3cd; border-radius: 5px;">
-                <p style="margin: 0; color: #856404;">
-                  <strong>Action Required:</strong> The officer has not clocked in for their scheduled shift. 
-                  Please contact the officer immediately to verify their status.
-                </p>
-              </div>
-
-              <div style="margin-top: 20px; font-size: 12px; color: #6c757d;">
-                <p>This is an automated notification. The system detected that the officer did not clock in within 5 minutes of their scheduled start time.</p>
-              </div>
-            </div>
-          `,
-          text: `
-OFFICER LATE NOTIFICATION
-
-Officer: ${officerName}
-Site: ${siteName}
-Scheduled Shift Start: ${startTime.format("dddd, MMMM D, YYYY")} at ${startTime.format("h:mm A")} (Pacific Time)
-Current Time: ${nowCA.format("h:mm A")} (Pacific Time)
-Status: NOT CLOCKED IN
-
-ACTION REQUIRED: The officer has not clocked in for their scheduled shift. Please contact the officer immediately to verify their status.
-
-This is an automated notification. The system detected that the officer did not clock in within 5 minutes of their scheduled start time.
-          `
-        });
+        await sendLateOfficerNotification(officerName, siteName, startTime, nowCA);
 
         await Schedule.updateOne(
           { _id: sch._id, "dates._id": d._id },

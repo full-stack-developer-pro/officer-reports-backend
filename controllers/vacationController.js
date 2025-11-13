@@ -117,92 +117,61 @@ module.exports.getAllVacationsByUserId = async (req, res) => {
     }
 };
 
-// module.exports.updateStatus = async (req, res) => {
-//   try {
-//     const { _id } = req.params;
-//     const { vacationRequestStatus } = req.body;
-
-//     const updatedVacation = await Vacation.findByIdAndUpdate(
-//       _id,
-//       { vacationRequestStatus },
-//       { new: true }
-//     );
-
-//     if (!updatedVacation) {
-//       return res.status(404).json({
-//         success: false,
-//         msg: "Vacation not found",
-//         data: null,
-//       });
-//     }
-
-//     if (vacationRequestStatus === "Approved") {
-//       const { userId, startDate, endDate } = updatedVacation;
-
-//       const start = new Date(startDate);
-//       const end = new Date(endDate);
-
-//       const schedules = await Schedule.find({ officerId: userId });
-
-//       for (const schedule of schedules) {
-//         const filteredDates = schedule.dates.filter(d => {
-//           const currentDate = new Date(d.date);
-//           return currentDate < start || currentDate > end;
-//         });
-
-//         if (filteredDates.length !== schedule.dates.length) {
-//           schedule.dates = filteredDates;
-//           await schedule.save();
-//         }
-//       }
-//     }
-
-//     return res.status(200).json({
-//       success: true,
-//       msg: "Vacation status updated successfully",
-//       data: updatedVacation,
-//     });
-
-//   } catch (error) {
-//     console.error(error);
-//     return res.status(500).json({
-//       success: false,
-//       msg: "Internal Server Error",
-//       data: null,
-//     });
-//   }
-// };
-
 module.exports.updateStatus = async (req, res) => {
-    try {
-        const { _id } = req.params;
-        const { vacationRequestStatus } = req.body;
+  try {
+    const { _id } = req.params;
+    const { vacationRequestStatus } = req.body;
 
-        const updatedData = await Vacation.findByIdAndUpdate(_id, {
-            vacationRequestStatus
-        }, { new: true });
+    const updatedVacation = await Vacation.findByIdAndUpdate(
+      _id,
+      { vacationRequestStatus },
+      { new: true }
+    );
 
-        if (!updatedData) {
-            return res.status(404).json({
-                success: false,
-                msg: "Vacation Not Found.",
-                data: null
-            })
-        } else {
-            return res.status(200).json({
-                success: true,
-                msg: "Vacation Status Updated Successfully.",
-                data: updatedData
-            })
-        }
-    } catch (error) {
-        return res.status(500).json({
-            success: false,
-            msg: "Internal Server Error",
-            data: null
-        })
+    if (!updatedVacation) {
+      return res.status(404).json({
+        success: false,
+        msg: "Vacation not found",
+        data: null,
+      });
     }
-}
+
+    if (vacationRequestStatus === "Approved") {
+      const { userId, startDate, endDate } = updatedVacation;
+
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+
+      const schedules = await Schedule.find({ officerId: userId });
+
+      for (const schedule of schedules) {
+        const filteredDates = schedule.dates.filter(d => {
+          const currentDate = new Date(d.date);
+          return currentDate < start || currentDate > end;
+        });
+
+        if (filteredDates.length !== schedule.dates.length) {
+          schedule.dates = filteredDates;
+          await schedule.save();
+        }
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      msg: "Vacation status updated successfully",
+      data: updatedVacation,
+    });
+
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      msg: "Internal Server Error",
+      data: null,
+    });
+  }
+};
 
 module.exports.downloadFile = async (req, res) => {
     try {

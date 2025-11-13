@@ -14,5 +14,6 @@ app.get("/getByUserId/:userId", checkUserAuth,  Controller.getAllScheduleByUserI
 app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.scheduleDelete);
 app.get("/filter", checkUserAuth, auth.admin, Controller.filter);
 app.put("/update/:scheduleId", checkUserAuth, auth.admin, Controller.updateSchedule);
+app.post("/filter-dates", checkUserAuth, Controller.filterSchedules);
 
 module.exports = (app);

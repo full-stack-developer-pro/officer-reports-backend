@@ -119,7 +119,7 @@ module.exports.startShift = async (req, res) => {
         }
 
         if (clockInType === 1) {
-            sendClockInEmail(userId, clientSiteId, localTime);
+          sendClockInEmail(userId, clientSiteId, localTime);
         }
 
         res.status(201).json({ success: true, message: "Shift started.", data: newClockIn });
