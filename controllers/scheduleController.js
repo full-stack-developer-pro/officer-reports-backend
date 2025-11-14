@@ -8,29 +8,14 @@ const { sendScheduleUpdateEmail } = require('../services/emailService');
 const mongoose = require("mongoose");
 
 module.exports.createSchedule = async (req, res) => {
-    const { postItem, instruction, clientId, siteId, officerId, from, to, times } = req.body;
-
-    const fromDate = new Date(from);
-    const toDate = new Date(to);
-
     try {
-        const overlappingSchedule = await Schedule.findOne({
-            officerId,
-            $or: [
-                { from: { $lt: toDate }, to: { $gt: fromDate } },
-                { from: { $gte: fromDate, $lt: toDate } },
-                { to: { $gt: fromDate, $lte: toDate } },
-                { from: { $lte: fromDate }, to: { $gte: toDate } }
-            ]
-        });
+        const { postItem, instruction, clientId, siteId, officerId, from, to, times } = req.body;
 
-        if (overlappingSchedule) {
-            return res.status(400).json({
-                success: false,
-                message: "This officer already has a schedule during the specified time period.",
-                data: null
-            });
-        }
+        const fromMoment = moment.utc(from).startOf("day");
+        const toMoment = moment.utc(to).endOf("day");
+
+        const fromDate = fromMoment.toDate();
+        const toDate = toMoment.toDate();
 
         if (!Array.isArray(times) || times.length === 0) {
             return res.status(400).json({
@@ -40,47 +25,63 @@ module.exports.createSchedule = async (req, res) => {
             });
         }
 
-        const dates = [];
-        let currentDate = moment(fromDate);
+        const newDateEntries = [];
+        let curr = fromMoment.clone();
 
-        while (currentDate.isSameOrBefore(toDate, 'day')) {
-            const currentDay = currentDate.format('dddd');
-            const matchingTime = times.find(t => t.day.toLowerCase() === currentDay.toLowerCase());
+        while (curr.isSameOrBefore(toMoment, "day")) {
+            const dayName = curr.format("dddd");
+            const match = times.find(t => t.day.toLowerCase() === dayName.toLowerCase());
 
-            if (matchingTime) {
-                const [startHours, startMinutes] = matchingTime.startTime.split(':').map(Number);
-                const [endHours, endMinutes] = matchingTime.endTime.split(':').map(Number);
+            if (match) {
+                const [sh, sm] = match.startTime.split(":").map(Number);
+                const [eh, em] = match.endTime.split(":").map(Number);
 
-                const startDateTime = moment.utc(currentDate)
-                    .hours(startHours)
-                    .minutes(startMinutes)
-                    .seconds(0)
-                    .toDate();
+                const startDateTime = curr.clone().hours(sh).minutes(sm).seconds(0).millisecond(0).toDate();
 
-                let endDateTime = moment.utc(currentDate)
-                    .hours(endHours)
-                    .minutes(endMinutes)
-                    .seconds(0);
+                let endMoment = curr.clone().hours(eh).minutes(em).seconds(0).millisecond(0);
 
-                if (endHours < startHours || (endHours === startHours && endMinutes <= startMinutes)) {
-                    endDateTime = endDateTime.add(1, 'day');
+                if (eh < sh || (eh === sh && em <= sm)) {
+                    endMoment = endMoment.add(1, "day");
                 }
 
-                dates.push({
-                    date: currentDate.toDate(),
-                    day: currentDay,
+                newDateEntries.push({
+                    date: curr.clone().startOf("day").toDate(),
+                    day: dayName,
                     startDateTime: startDateTime,
-                    endDateTime: endDateTime.toDate()
+                    endDateTime: endMoment.toDate()
                 });
             }
 
-            currentDate.add(1, 'day');
+            curr.add(1, "day");
         }
 
-        if (dates.length === 0) {
+        if (newDateEntries.length === 0) {
             return res.status(400).json({
                 success: false,
                 message: "No matching days found between the provided date range and time slots.",
+                data: null
+            });
+        }
+
+        const overlapQuery = {
+            officerId,
+            dates: {
+                $elemMatch: {
+                    $or: newDateEntries.map(nd => ({
+                        date: nd.date,
+                        startDateTime: { $lt: nd.endDateTime },
+                        endDateTime: { $gt: nd.startDateTime }
+                    }))
+                }
+            }
+        };
+
+        const overlappingSchedule = await Schedule.findOne(overlapQuery);
+
+        if (overlappingSchedule) {
+            return res.status(400).json({
+                success: false,
+                message: "This officer already has an overlapping schedule (date & time).",
                 data: null
             });
         }
@@ -93,7 +94,7 @@ module.exports.createSchedule = async (req, res) => {
             officerId,
             from: fromDate,
             to: toDate,
-            dates
+            dates: newDateEntries
         });
 
         await schedule.save();
@@ -636,7 +637,7 @@ module.exports.filterSchedules = async (req, res) => {
                     "officer.firstName": 1,
                     "officer.lastName": 1,
                     "site._id": 1,
-                    "site.siteName": 1, 
+                    "site.siteName": 1,
                 },
             },
         ]);
