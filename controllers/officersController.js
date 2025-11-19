@@ -4,6 +4,8 @@ const OfficerFire = require("../models/fireOfficerModel");
 const response = require("../services/response");
 const bcryptService = require('../services/bcryptService');
 const jwtService = require('../services/jwtService');
+const ClockInOut = require("../models/clockInOutModel");
+const Vacation = require("../models/vacationRequestModel");
 
 module.exports.officerCreate = async (req, res) => {
     try {
@@ -490,6 +492,8 @@ module.exports.officerDelete = async (req, res) => {
         }
 
         await Schedule.deleteMany({ officerId: _id });
+        await ClockInOut.deleteMany({ userId: _id });
+        await Vacation.deleteMany({ userId: _id });
 
         return res.status(200).json({ success: true, message: 'Officer Deleted Successfully', data: deletedOfficer });
     } catch (error) {

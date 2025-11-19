@@ -475,30 +475,10 @@ module.exports.getStatistics = async (req, res) => {
     const todayEnd = moment().tz(timezone).endOf('day').toDate();
 
     const dutyList = await ClockInOut.aggregate([
-      {
-        $match: {
-          clockInType: 1,
-          outDate: null,
-          isComplete: false
-        }
-      },
-      {
-        $lookup: {
-          from: "officers",
-          localField: "userId",
-          foreignField: "_id",
-          as: "officer"
-        }
-      },
+      { $match: { clockInType: 1, outDate: null, isComplete: false } },
+      { $lookup: { from: "officers", localField: "userId", foreignField: "_id", as: "officer" } },
       { $unwind: "$officer" },
-      {
-        $lookup: {
-          from: "sites",
-          localField: "clientSiteId",
-          foreignField: "_id",
-          as: "site"
-        }
-      },
+      { $lookup: { from: "sites", localField: "clientSiteId", foreignField: "_id", as: "site" } },
       { $unwind: "$site" },
       {
         $project: {
@@ -508,29 +488,16 @@ module.exports.getStatistics = async (req, res) => {
           phoneNumber: "$officer.phoneNumber",
           emailAddress: "$officer.emailAddress",
           siteName: "$site.siteName",
-          siteAddress: "$site.address1"
+          siteAddress: "$site.address1",
+          createdAt: 1
         }
       },
       { $sort: { createdAt: -1 } }
     ]);
 
-    const onDutyCount = await ClockInOut.aggregate([
-      {
-        $match: {
-          clockInType: 1,
-          outDate: null,
-          isComplete: false
-        }
-      },
-      {
-        $group: {
-          _id: null,
-          count: { $sum: 1 }
-        }
-      }
-    ]);
+    const onDutyCount = dutyList.length;
 
-    const lateArrivals = await ClockInOut.aggregate([
+    const lateArrivalList = await ClockInOut.aggregate([
       {
         $match: {
           clockInType: 1,
@@ -579,11 +546,31 @@ module.exports.getStatistics = async (req, res) => {
         }
       },
       {
-        $group: { _id: "$userId" }
+        $lookup: {
+          from: "officers",
+          localField: "userId",
+          foreignField: "_id",
+          as: "officer"
+        }
+      },
+      { $unwind: "$officer" },
+      {
+        $project: {
+          _id: 1,
+          firstName: "$officer.firstName",
+          lastName: "$officer.lastName",
+          phoneNumber: "$officer.phoneNumber",
+          emailAddress: "$officer.emailAddress",
+          inLocalDate: 1,
+          scheduleStart: 1,
+          lateDifference: 1
+        }
       }
     ]);
 
-    const vacationStats = await Vacation.aggregate([
+    const lateArrivalCount = lateArrivalList.length;
+
+    const vacationOfficerList = await Vacation.aggregate([
       { $match: { vacationRequestStatus: "Approved" } },
       {
         $addFields: {
@@ -602,18 +589,57 @@ module.exports.getStatistics = async (req, res) => {
         }
       },
       {
-        $group: {
-          _id: null,
-          vacationOfficerCount: { $sum: 1 }
+        $lookup: {
+          from: "officers",
+          localField: "userId",
+          foreignField: "_id",
+          as: "officer"
+        }
+      },
+      { $unwind: "$officer" },
+      {
+        $project: {
+          _id: 1,
+          firstName: "$officer.firstName",
+          lastName: "$officer.lastName",
+          phoneNumber: "$officer.phoneNumber",
+          emailAddress: "$officer.emailAddress",
+          startDate: "$startDate",
+          endDate: "$endDate"
         }
       }
     ]);
 
-    const pendingVacationRequests = await Vacation.countDocuments({
-      vacationRequestStatus: "Pending"
-    });
+    const vacationOfficerCount = vacationOfficerList.length;
 
-    const incidentStats = await Incedent_Report.aggregate([
+    const pendingVacationRequestList = await Vacation.aggregate([
+      { $match: { vacationRequestStatus: "Pending" } },
+      {
+        $lookup: {
+          from: "officers",
+          localField: "userId",
+          foreignField: "_id",
+          as: "officer"
+        }
+      },
+      { $unwind: "$officer" },
+      {
+        $project: {
+          _id: 1,
+          firstName: "$officer.firstName",
+          lastName: "$officer.lastName",
+          phoneNumber: "$officer.phoneNumber",
+          emailAddress: "$officer.emailAddress",
+          startDate: 1,
+          endDate: 1,
+          reason: 1
+        }
+      }
+    ]);
+
+    const pendingVacationRequests = pendingVacationRequestList.length;
+
+    const incidentReportList = await Incedent_Report.aggregate([
       {
         $match: {
           createdAt: {
@@ -622,15 +648,28 @@ module.exports.getStatistics = async (req, res) => {
           }
         }
       },
+      { $lookup: { from: "officers", localField: "userId", foreignField: "_id", as: "officer" } },
+      { $unwind: "$officer" },
+      { $lookup: { from: "sites", localField: "clientSiteId", foreignField: "_id", as: "site" } },
+      { $unwind: "$site" },
       {
-        $group: {
-          _id: null,
-          incidentCount: { $sum: 1 }
+        $project: {
+          _id: 1,
+          incidentDetails: 1,
+          incidentSummary: 1,
+          officerActions: 1,
+          createdAt: 1,
+          firstName: "$officer.firstName",
+          lastName: "$officer.lastName",
+          siteName: "$site.siteName",
+          siteAddress: "$site.address1"
         }
       }
     ]);
 
-    const dailyActivityStats = await Daily_Activity_Report.aggregate([
+    const incidentReportCounts = incidentReportList.length;
+
+    const dailyActivityReportList = await Daily_Activity_Report.aggregate([
       {
         $match: {
           createdAt: {
@@ -639,15 +678,27 @@ module.exports.getStatistics = async (req, res) => {
           }
         }
       },
+      { $lookup: { from: "officers", localField: "userId", foreignField: "_id", as: "officer" } },
+      { $unwind: "$officer" },
+      { $lookup: { from: "sites", localField: "clientSiteId", foreignField: "_id", as: "site" } },
+      { $unwind: "$site" },
       {
-        $group: {
-          _id: null,
-          activityCount: { $sum: 1 }
+        $project: {
+          _id: 1,
+          additionalNotes: 1,
+          specialInstructions: 1,
+          createdAt: 1,
+          firstName: "$officer.firstName",
+          lastName: "$officer.lastName",
+          siteName: "$site.siteName",
+          siteAddress: "$site.address1"
         }
       }
     ]);
 
-    const openShiftStats = await Schedule.aggregate([
+    const dailyActivityReportCounts = dailyActivityReportList.length;
+
+    const openShiftList = await Schedule.aggregate([
       { $unwind: "$dates" },
       {
         $match: {
@@ -655,28 +706,53 @@ module.exports.getStatistics = async (req, res) => {
         }
       },
       {
-        $group: {
-          _id: null,
-          openShiftCount: { $sum: 1 }
+        $lookup: {
+          from: "sites",
+          localField: "siteId",
+          foreignField: "_id",
+          as: "site"
+        }
+      },
+      { $unwind: "$site" },
+      {
+        $project: {
+          _id: 1,
+          siteName: "$site.siteName",
+          siteAddress: "$site.address1",
+          startDateTime: "$dates.startDateTime",
+          endDateTime: "$dates.endDateTime"
         }
       }
     ]);
+
+    const openShiftCount = openShiftList.length;
 
     return res.status(200).json({
       success: true,
       message: "Today Statistics Data Fetched Successfully!",
       data: {
+        onDutyCount,
         onDutyOfficers: dutyList,
-        onDutyCount: onDutyCount.length > 0 ? onDutyCount[0].count : 0,
-        lateArrivalCount: lateArrivals.length,
-        vacationOfficerCount: vacationStats.length > 0 ? vacationStats[0].vacationOfficerCount : 0,
-        pendingVacationRequests: pendingVacationRequests,
-        incidentReportCounts: incidentStats.length > 0 ? incidentStats[0].incidentCount : 0,
-        dailyActivityReportCounts: dailyActivityStats.length > 0 ? dailyActivityStats[0].activityCount : 0,
-        openShiftCount: openShiftStats.length > 0 ? openShiftStats[0].openShiftCount : 0
+
+        lateArrivalCount,
+        lateArrivalList,
+
+        vacationOfficerCount,
+        vacationOfficerList,
+
+        pendingVacationRequests,
+        pendingVacationRequestList,
+
+        incidentReportCounts,
+        incidentReportList,
+
+        dailyActivityReportCounts,
+        dailyActivityReportList,
+
+        openShiftCount,
+        openShiftList
       }
     });
-
   } catch (error) {
     console.error(error);
     return res.status(500).json({
