@@ -9,7 +9,7 @@ module.exports.officerCreate = async (req, res) => {
     try {
         const {
             clientId, hireDate, assignSiteIds, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
-            state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword,
+            state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword, notes,
             timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily, role,
             apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2
         } = req.body;
@@ -110,6 +110,7 @@ module.exports.officerCreate = async (req, res) => {
             role,
             documentDetails,
             hireDate,
+            notes,
             profileImage: profileImageFile
         });
 
@@ -130,7 +131,7 @@ module.exports.officerUpdate = async (req, res) => {
             firstName, hireDate, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2, isHandbookSigned,
             city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
             apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName,
-            officerSign, officerSignDate, isActive
+            officerSign, officerSignDate, isActive, notes
         } = req.body;
 
         const existingUserName = await Officer.findOne({ userName, _id: { $ne: _id } });
@@ -183,7 +184,8 @@ module.exports.officerUpdate = async (req, res) => {
             isHandbookSigned,
             officerSign,
             officerSignDate,
-            isActive
+            isActive,
+            notes
         };
 
         const files = req.files || [];

@@ -344,12 +344,53 @@ async function sendLateOfficerNotification(officerName, siteName, startTime, now
   }
 }
 
+const sendOfficerDocumentCheckReminder = async () => {
+  const today = moment().startOf("day");
+
+  const officers = await Officer.find({});
+
+  const officersToRemind = officers.filter((o) => {
+    if (!o.createdAt) return false;
+    
+    const created = moment(o.createdAt).startOf("day");
+    const diffDays = today.diff(created, "days");
+
+    return diffDays >= 90 && diffDays % 90 === 2;
+  });
+
+  if (!officersToRemind.length) {
+    return;
+  }
+
+  const admins = await Officer.find({ role: "admin" }).select("emailAddress");
+  
+  const adminEmails = admins.map((a) => a.emailAddress);
+
+  const officerList = officersToRemind.map(o => {
+      return `${o.firstName} ${o.lastName} (Employee Number: ${o.employeeNumber})`;
+    }).join("<br>");
+
+  const subject = "Recurring Officer Document Check Reminder";
+  const html = `
+    <p>Hello Admin,</p>
+    <p>The following officers have reached a 90-day documentation review cycle:</p>
+    <p>${officerList}</p>
+    <p>Please review their documents as per the scheduled maintenance cycle.</p>
+  `;
+
+  try {
+    await emailService.sendEmail(adminEmails, subject, html);
+  } catch (error) {
+    throw error;
+  }
+};
+
 cron.schedule("0 9 * * *", async () => {
   console.log("Running daily cron jobs...");
   try {
     await sendExpiryReminders(true);
-
     await sendSiteVisitReminders();
+    await sendOfficerDocumentCheckReminder();
   } catch (err) {
     console.error("Error in combined cron execution:", err);
   }

@@ -34,6 +34,9 @@ const officersSchema = new mongoose.Schema({
     type: String,
     default: ""
   },
+  notes: {
+    type: String,
+  },
   hireDate: { type: Date },
   isActive: { type: Boolean, default: true },
   pushoverKey: { type: String },
