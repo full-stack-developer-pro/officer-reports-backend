@@ -18,6 +18,7 @@ const Tour_Stop = require("../models/officerTourStopModel");
 const Clock_In_Out = require("../models/clockInOutModel");
 const Vacation = require("../models/vacationRequestModel");
 const Schedule = require("../models/scheduleModel");
+const Notification = require("../models/notificationModel");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
@@ -752,6 +753,59 @@ module.exports.getStatistics = async (req, res) => {
         openShiftCount,
         openShiftList
       }
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message
+    });
+  }
+};
+
+module.exports.getNotifications = async (req, res) => {
+  try {
+    const notifications = await Notification.find({ isRead: false })
+      .populate('officerId', 'firstName lastName')
+      .populate('toolId', 'toolName')
+      .populate('siteId', 'siteName address1')
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      message: "Notifications fetched successfully",
+      data: notifications
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message
+    });
+  }
+}
+
+module.exports.markNotificationAsRead = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const notification = await Notification.findById(id);
+
+    if (!notification) {
+      return res.status(404).json({
+        success: false,
+        message: "Notification not found",
+        data: null
+      });
+    }
+    notification.isRead = true;
+    await notification.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Notification marked as read",
+      data: notification
     });
   } catch (error) {
     console.error(error);

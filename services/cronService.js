@@ -1,6 +1,7 @@
 const Officer = require('../models/officersModel');
 const Tool = require('../models/toolModel');
 const emailService = require('./emailService');
+const createNotification = require('./notificationService');
 const Schedule = require("../models/scheduleModel");
 const ClockInOut = require("../models/clockInOutModel");
 const Site = require("../models/sitesModel");
@@ -39,6 +40,14 @@ const sendExpiryReminders = async (silent = false) => {
           const adminMessage = generateAdminMessage(officer, reminder);
 
           try {
+            await createNotification({
+              title: `${reminder.docType} Expiry Reminder`,
+              message: `${officer.firstName} ${officer.lastName}'s ${reminder.docType} ${reminder.isPostExpiry ? "has expired" : "will expire"
+                } on ${reminder.expiryDate.toDateString()}.`,
+              type: "document_expiry",
+              officerId: officer._id
+            });
+
             await emailService.sendEmail(officer.emailAddress, subject, officerMessage);
 
             await Promise.all(
@@ -97,6 +106,13 @@ const sendExpiryReminders = async (silent = false) => {
 <p>Regards,<br/>Security Base Group</p>
 `;
 
+          await createNotification({
+            title: `${reminder.docType} Expiry Reminder`,
+            message: `Admin ${admin.firstName} ${admin.lastName} ${reminder.isPostExpiry ? "has an expired" : "has an upcoming"} document: ${reminder.docType}`,
+            type: "document_expiry",
+            officerId: admin._id
+          });
+
           try {
             await emailService.sendEmail(admin.emailAddress, subject, adminSelfMessage);
           } catch (emailError) {
@@ -143,6 +159,15 @@ const sendExpiryReminders = async (silent = false) => {
 
 <p>Regards,<br/>Security Base Group</p>
 `;
+
+        await createNotification({
+          title: `Tool Subscription Expiry`,
+          message: `${tool.toolName} subscription ${reminder.isPostExpiry ? "expired" : "will expire"
+            } on ${reminder.expiryDate.toDateString()}.`,
+          type: "tool_expiry",
+          toolId: tool._id
+        });
+
         try {
           await Promise.all(
             adminEmails.map(email =>
@@ -298,6 +323,13 @@ const sendSiteVisitReminders = async () => {
     }
 
     for (const site of sitesToRemind) {
+      await createNotification({
+        title: `Monthly Site Visit Reminder`,
+        message: `Site ${site.siteName} was last visited 1 month ago.`,
+        type: "site_visit",
+        siteId: site._id
+      });
+
       await emailService.sendSiteVisitReminderEmail(site);
     }
 
@@ -306,7 +338,7 @@ const sendSiteVisitReminders = async () => {
   }
 };
 
-async function sendLateOfficerNotification(officerName, siteName, startTime, nowCA) {
+async function sendLateOfficerNotification(officerName, siteName, startTime, nowCA, officerId, siteId) {
   try {
     const subject = `🚨 Officer Late for Shift - Immediate Attention Required`;
     const html = `
@@ -334,6 +366,14 @@ async function sendLateOfficerNotification(officerName, siteName, startTime, now
       </div>
     `;
 
+    await createNotification({
+      title: `Officer Late for Shift`,
+      message: `${officerName} is late for shift at ${siteName}`,
+      type: "late_officer",
+      officerId,
+      siteId
+    });
+
     await emailService.sendEmail(
       ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
       subject,
@@ -351,7 +391,7 @@ const sendOfficerDocumentCheckReminder = async () => {
 
   const officersToRemind = officers.filter((o) => {
     if (!o.createdAt) return false;
-    
+
     const created = moment(o.createdAt).startOf("day");
     const diffDays = today.diff(created, "days");
 
@@ -363,12 +403,12 @@ const sendOfficerDocumentCheckReminder = async () => {
   }
 
   const admins = await Officer.find({ role: "admin" }).select("emailAddress");
-  
+
   const adminEmails = admins.map((a) => a.emailAddress);
 
   const officerList = officersToRemind.map(o => {
-      return `${o.firstName} ${o.lastName} (Employee Number: ${o.employeeNumber})`;
-    }).join("<br>");
+    return `${o.firstName} ${o.lastName} (Employee Number: ${o.employeeNumber})`;
+  }).join("<br>");
 
   const subject = "Recurring Officer Document Check Reminder";
   const html = `
@@ -379,6 +419,12 @@ const sendOfficerDocumentCheckReminder = async () => {
   `;
 
   try {
+    await createNotification({
+      title: "90-Day Officer Document Review Required",
+      message: `The following officers require document review:<br>${officerList}`,
+      type: "officer_document_cycle"
+    });
+
     await emailService.sendEmail(adminEmails, subject, html);
   } catch (error) {
     throw error;
@@ -456,7 +502,7 @@ cron.schedule("* * * * *", async () => {
         const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
         const siteName = sch.site.siteName;
 
-        await sendLateOfficerNotification(officerName, siteName, startTime, nowCA);
+        await sendLateOfficerNotification(officerName, siteName, startTime, nowCA, sch.officerId, sch.siteId);
 
         await Schedule.updateOne(
           { _id: sch._id, "dates._id": d._id },

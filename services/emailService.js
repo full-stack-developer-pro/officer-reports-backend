@@ -3,18 +3,19 @@ const moment = require('moment-timezone');
 const Officer = require('../models/officersModel');
 const Site = require('../models/sitesModel');
 const IncidentReport = require("../models/incidentReportModel");
+const createNotification = require('./notificationService');
 
 //console.log('BREVO_API_KEY:', process.env.BREVO_API_KEY);
 
 BREVO_API_KEY = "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"
-BREVO_SENDER_EMAIL="secritybasegroup@gmail.com"
+BREVO_SENDER_EMAIL = "secritybasegroup@gmail.com"
 let brevoApi;
 try {
   const apiInstance = new brevo.TransactionalEmailsApi();
-  
+
   const apiKey = brevo.TransactionalEmailsApiApiKeys.apiKey;
   apiInstance.setApiKey(apiKey, BREVO_API_KEY);
-  
+
   brevoApi = apiInstance;
   //console.log('Brevo API initialized successfully');
 } catch (error) {
@@ -48,9 +49,9 @@ if (!brevoApi) {
 async function sendEmail(to, subject, htmlContent) {
   try {
     const sendSmtpEmail = {
-      sender: { 
-        name: 'Security Base Group', 
-        email: BREVO_SENDER_EMAIL 
+      sender: {
+        name: 'Security Base Group',
+        email: BREVO_SENDER_EMAIL
       },
       to: Array.isArray(to) ? to.map(email => ({ email })) : [{ email: to }],
       subject,
@@ -58,7 +59,7 @@ async function sendEmail(to, subject, htmlContent) {
     };
 
     let response;
-    
+
     if (brevoApi && typeof brevoApi.sendTransacEmail === 'function') {
       response = await brevoApi.sendTransacEmail(sendSmtpEmail);
     } else {
@@ -96,6 +97,12 @@ async function sendOfficerLeftSiteEmail({ officerName, siteName, distance, allow
         <p style="font-size: 12px; color: #888;">This is an automated message. The system detected the officer's location outside the site location.</p>
       </div>
     `;
+
+    await createNotification({
+      title: `Officer Left Site - ${officerName}`,
+      message: `${officerName} left ${siteName}. Distance: ${distance.toFixed(1)}m (Allowed: ${allowedRadius}m)`,
+      type: "officer_left_site"
+    });
 
     await sendEmail(
       ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
@@ -241,6 +248,14 @@ async function sendClockInEmail(userId, siteId, clockInTime) {
       </div>
     `;
 
+    await createNotification({
+      title: `Clock-In-By - ${officerName}`,
+      message: `${officerName} clocked in at ${siteName}`,
+      type: "clock_in",
+      officerId: userId,
+      siteId: siteId
+    });
+
     await sendEmail(
       //["vickyingenious@gmail.com", "ryanenterprise238@gmail.com"],
       ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
@@ -317,7 +332,15 @@ async function sendClockOutEmail(userId, siteId, clockOutTime, totalHours) {
       </div>
     `;
 
-     await sendEmail(
+    await createNotification({
+      title: `Clock-Out-By - ${officerName}`,
+      message: `${officerName} clocked out from ${siteName}. Total hours: ${totalHours}`,
+      type: "clock_out",
+      officerId: userId,
+      siteId: siteId
+    });
+
+    await sendEmail(
       ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
       subject,
       html
@@ -505,6 +528,14 @@ async function sendIncidentReportEmail(incidentReportId) {
         </div>
       </div>
     `;
+
+    await createNotification({
+      title: `Incident Report - ${incidentType}`,
+      message: `New incident reported by ${officerName} at ${siteName}`,
+      type: "incident_report",
+      officerId: incident.userId?._id || incident.userId,
+      siteId: incident.clientSiteId?._id || incident.clientSiteId
+    });
 
     await sendEmail(
       ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],

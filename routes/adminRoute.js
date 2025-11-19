@@ -22,5 +22,7 @@ app.put('/update/company-info/:_id',
 app.delete('/logo-remove/:adminId/:logoId', checkUserAuth, auth.admin, Controller.removeCompanyLogo);
 
 app.get('/get-statistics', checkUserAuth, auth.admin, Controller.getStatistics);
+app.get('/get-notifications', checkUserAuth, auth.admin, Controller.getNotifications);
+app.put('/update-notification/:id', checkUserAuth, auth.admin, Controller.markNotificationAsRead);
 
 module.exports = (app);
