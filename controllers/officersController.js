@@ -6,6 +6,7 @@ const bcryptService = require('../services/bcryptService');
 const jwtService = require('../services/jwtService');
 const ClockInOut = require("../models/clockInOutModel");
 const Vacation = require("../models/vacationRequestModel");
+const { sendEmail } = require("../services/emailService");
 
 module.exports.officerCreate = async (req, res) => {
     try {
@@ -523,4 +524,196 @@ module.exports.officerFire = async (req, res) => {
         console.error(error);
         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
     }
+};
+
+function generateOTP() {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+module.exports.forgotPassword = async (req, res) => {
+  try {
+    const { officerId } = req.body;
+   
+    if (!officerId) {
+      return res.status(400).json({
+        success: false,
+        message: "Officer ID is required"
+      });
+    }
+
+    const officer = await Officer.findById(officerId);
+    if (!officer) {
+      return res.status(404).json({
+        success: false,
+        message: "Officer not found"
+      });
+    }
+
+    const otp = generateOTP();
+    const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+
+    officer.resetPasswordOTP = otp;
+    officer.resetPasswordOTPExpires = otpExpires;
+    await officer.save();
+
+    const subject = "Officer Password Reset OTP - Security Base Group";
+    const htmlContent = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center;">
+          <h1 style="margin: 0;">Officer Password Reset OTP</h1>
+        </div>
+        <div style="padding: 20px; background: #f9f9f9;">
+          <div style="background: white; padding: 20px; border-radius: 5px;">
+            <h3 style="color: #333;">Hello Admin,</h3>
+            <p>You have requested to reset password for officer:</p>
+            <div style="background: #f0f0f0; padding: 15px; border-radius: 5px; margin: 15px 0;">
+              <p style="margin: 5px 0;"><strong>Officer:</strong> ${officer.firstName} ${officer.lastName}</p>
+              <p style="margin: 5px 0;"><strong>Email:</strong> ${officer.emailAddress}</p>
+              <p style="margin: 5px 0;"><strong>Employee ID:</strong> ${officer.employeeNumber}</p>
+            </div>
+            <p>Use the OTP below to verify this action:</p>
+            <div style="text-align: center; margin: 30px 0;">
+              <div style="font-size: 32px; font-weight: bold; color: #667eea; letter-spacing: 5px;">
+                ${otp}
+              </div>
+            </div>
+            <p style="color: #666; font-size: 14px;">
+              This OTP will expire in 10 minutes. If you didn't request this reset, please secure your account.
+            </p>
+          </div>
+        </div>
+        <div style="text-align: center; padding: 20px; color: #666; font-size: 12px;">
+          Security Base Group - Admin System
+        </div>
+      </div>
+    `;
+
+    const adminEmail ="vickyingenious@gmail.com"
+    try {
+      await sendEmail(adminEmail, subject, htmlContent);
+      
+      return res.status(200).json({
+        success: true,
+        message: "OTP sent to admin email address",
+      });
+    } catch (emailError) {
+      console.error("Email sending failed:", emailError);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to send OTP email"
+      });
+    }
+
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error"
+    });
+  }
+};
+
+module.exports.verifyOTP = async (req, res) => {
+  try {
+    const { officerId, otp, newPassword } = req.body;
+
+    if (!officerId || !otp || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Officer ID, OTP and new password are required"
+      });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 6 characters long"
+      });
+    }
+
+    const officer = await Officer.findById(officerId);
+    if (!officer) {
+      return res.status(404).json({
+        success: false,
+        message: "Officer not found"
+      });
+    }
+
+    if (!officer.resetPasswordOTP || !officer.resetPasswordOTPExpires) {
+      return res.status(400).json({
+        success: false,
+        message: "OTP not requested or expired"
+      });
+    }
+
+    if (officer.resetPasswordOTPExpires < new Date()) {
+      return res.status(400).json({
+        success: false,
+        message: "OTP has expired"
+      });
+    }
+
+    if (officer.resetPasswordOTP !== otp) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid OTP"
+      });
+    }
+
+    const hashedPassword = await bcryptService.hashPassword(newPassword);
+
+    officer.password = hashedPassword;
+    officer.resetPasswordOTP = undefined;
+    officer.resetPasswordOTPExpires = undefined;
+    officer.resetByAdminId = undefined;
+    await officer.save();
+
+    const subject = "Officer Password Reset Successful - Security Base Group";
+    const htmlContent = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%); color: white; padding: 20px; text-align: center;">
+          <h1 style="margin: 0;">Password Reset Successful</h1>
+        </div>
+        <div style="padding: 20px; background: #f9f9f9;">
+          <div style="background: white; padding: 20px; border-radius: 5px;">
+            <h3 style="color: #333;">Hello Admin,</h3>
+            <p>You have successfully reset the password for officer:</p>
+            <div style="background: #e8f5e8; padding: 15px; border-radius: 5px; margin: 15px 0;">
+              <p style="margin: 5px 0;"><strong>Officer:</strong> ${officer.firstName} ${officer.lastName}</p>
+              <p style="margin: 5px 0;"><strong>Email:</strong> ${officer.emailAddress}</p>
+              <p style="margin: 5px 0;"><strong>Employee ID:</strong> ${officer.employeeNumber}</p>
+              <p style="margin: 5px 0;"><strong>Reset Time:</strong> ${new Date().toLocaleString()}</p>
+            </div>
+            <div style="background: #fff3cd; padding: 15px; border-radius: 5px; border-left: 4px solid #ffc107;">
+              <p style="margin: 0; color: #856404;">
+                <strong>Note:</strong> The officer will need to use the new password for their next login.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div style="text-align: center; padding: 20px; color: #666; font-size: 12px;">
+          Security Base Group - Admin System
+        </div>
+      </div>
+    `;
+    
+    const adminEmail ="vickyingenious@gmail.com"
+    try {
+      await sendEmail(adminEmail, subject, htmlContent);
+    } catch (emailError) {
+      console.error("Confirmation email failed:", emailError);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Officer password reset successfully",
+    });
+
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error"
+    });
+  }
 };

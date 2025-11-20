@@ -17,5 +17,7 @@ app.get("/getSupervisor", checkUserAuth, auth.admin, Controller.getSuperviser);
 app.get("/getCCR/:adminId", checkUserAuth, auth.admin, Controller.getCCRUsers);
 app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.officerDelete);
 app.post("/fire", checkUserAuth, auth.admin, Controller.officerFire);
+app.post("/forgot-password",  checkUserAuth, auth.admin, Controller.forgotPassword);
+app.post("/verify-otp", checkUserAuth, auth.admin, Controller.verifyOTP);
 
 module.exports = (app);

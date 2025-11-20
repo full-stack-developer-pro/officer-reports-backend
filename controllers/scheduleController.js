@@ -346,28 +346,7 @@ module.exports.scheduleGetById = async (req, res) => {
 
 module.exports.getAllSchedule = async (req, res) => {
     try {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        const getData = await Schedule.aggregate([
-            {
-                $match: {
-                    "dates.date": { $gte: today }
-                }
-            },
-            {
-                $addFields: {
-                    dates: {
-                        $filter: {
-                            input: "$dates",
-                            as: "d",
-                            cond: { $gte: ["$$d.date", today] }
-                        }
-                    }
-                }
-            }
-        ]);
-
+        let getData = await Schedule.find().lean();
         await Schedule.populate(getData, [
             {
                 path: "siteId",

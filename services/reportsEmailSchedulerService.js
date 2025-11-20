@@ -10,6 +10,7 @@ const { dailyActivityTemplate,
     temperatureLogReportTemplate,
     tourStopCheckInOutReportTemplate,
     truckCheckInOutReportTemplate } = require('./emailTemplates');
+const { transporter } = require('./emailService');
 const reportModels = [
     {
         name: 'DailyActivityReport',
@@ -67,36 +68,32 @@ const reportModels = [
     },
 ];
 
-async function sendBrevoEmail(to, subject, htmlContent) {
+async function sendSMTPEmail(to, subject, htmlContent) {
     try {
-        const defaultClient = brevo.ApiClient.instance;
-        const apiKey = defaultClient.authentications['api-key'];
-        apiKey.apiKey = process.env.BREVO_API_KEY;
-
-        const brevoApi = new brevo.TransactionalEmailsApi();
-
-        const sendSmtpEmail = new brevo.SendSmtpEmail({
-            sender: { 
-                name: 'Security Base Group', 
-                email: process.env.BREVO_SENDER_EMAIL 
+        const mailOptions = {
+            from: {
+                name: 'Security Base Group',
+                address: process.env.BREVO_SENDER_EMAIL
             },
-            to: Array.isArray(to) ? to.map(email => ({ email })) : [{ email: to }],
+            to: Array.isArray(to) ? to : [to],
             subject,
-            htmlContent,
-        });
+            html: htmlContent,
+        };
 
-        const response = await brevoApi.sendTransacEmail(sendSmtpEmail);
-        console.log(`Brevo email sent successfully: ${response.messageId}`);
+        const result = await transporter.sendMail(mailOptions);
+        console.log("SMTP Email sent:", result.messageId);
         return true;
+
     } catch (error) {
-        console.error('Error sending Brevo email:', error.message);
+        console.error('Error sending SMTP email:', error.message);
         throw error;
     }
 }
 
+
 async function sendEmail(emailData) {
     try {
-        await sendBrevoEmail(emailData.to, emailData.subject, emailData.html);
+        await sendSMTPEmail(emailData.to, emailData.subject, emailData.html);
         return true;
     } catch (error) {
         console.error('Error sending email:', error);

@@ -4,80 +4,116 @@ const Officer = require('../models/officersModel');
 const Site = require('../models/sitesModel');
 const IncidentReport = require("../models/incidentReportModel");
 const createNotification = require('./notificationService');
+const nodemailer = require('nodemailer');
 
-//console.log('BREVO_API_KEY:', process.env.BREVO_API_KEY);
+const transporter = nodemailer.createTransport({
+  host: process.env.BREVO_SMTP_HOST,
+  port: process.env.BREVO_SMTP_PORT,
+  secure: false,
+  auth: {
+    user: process.env.BREVO_SMTP_USER,
+    pass: process.env.BREVO_SMTP_PASSWORD,
+  },
+});
 
-BREVO_API_KEY = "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"
-BREVO_SENDER_EMAIL = "secritybasegroup@gmail.com"
-let brevoApi;
-try {
-  const apiInstance = new brevo.TransactionalEmailsApi();
-
-  const apiKey = brevo.TransactionalEmailsApiApiKeys.apiKey;
-  apiInstance.setApiKey(apiKey, BREVO_API_KEY);
-
-  brevoApi = apiInstance;
-  //console.log('Brevo API initialized successfully');
-} catch (error) {
-  console.error('Error initializing Brevo client:', error.message);
-  try {
-    const defaultClient = brevo.ApiClient.instance;
-    if (defaultClient && defaultClient.authentications) {
-      const apiKey = defaultClient.authentications['api-key'];
-      apiKey.apiKey = BREVO_API_KEY;
-      brevoApi = new brevo.TransactionalEmailsApi();
-      console.log('Brevo API initialized with alternative method');
-    }
-  } catch (fallbackError) {
-    console.error('Fallback initialization also failed:', fallbackError.message);
-    brevoApi = null;
+transporter.verify(function (error, success) {
+  if (error) {
+    console.error('SMTP connection error:', error);
+  } else {
+    //console.log('Brevo SMTP server is ready');
   }
-}
-
-if (!brevoApi) {
-  try {
-    brevoApi = new brevo.TransactionalEmailsApi();
-    if (brevoApi && brevoApi.apiClient) {
-      brevoApi.apiClient.authentications['api-key'].apiKey = BREVO_API_KEY;
-    }
-    console.log('Brevo API initialized with simple method');
-  } catch (simpleError) {
-    console.error('Simple initialization failed:', simpleError.message);
-  }
-}
+});
 
 async function sendEmail(to, subject, htmlContent) {
   try {
-    const sendSmtpEmail = {
-      sender: {
+    const mailOptions = {
+      from: {
         name: 'Security Base Group',
-        email: BREVO_SENDER_EMAIL
+        address: process.env.BREVO_SMTP_USER
       },
-      to: Array.isArray(to) ? to.map(email => ({ email })) : [{ email: to }],
-      subject,
-      htmlContent,
+      to: Array.isArray(to) ? to : [to],
+      subject: subject,
+      html: htmlContent,
     };
 
-    let response;
-
-    if (brevoApi && typeof brevoApi.sendTransacEmail === 'function') {
-      response = await brevoApi.sendTransacEmail(sendSmtpEmail);
-    } else {
-      const fallbackApi = new brevo.TransactionalEmailsApi();
-      if (fallbackApi.apiClient) {
-        fallbackApi.apiClient.authentications['api-key'].apiKey = BREVO_API_KEY;
-      }
-      response = await fallbackApi.sendTransacEmail(sendSmtpEmail);
-    }
-
-    console.log('Email sent successfully:', response.messageId || response);
-    return response;
+    const result = await transporter.sendMail(mailOptions);
+    console.log('Email sent successfully:', result.messageId);
+    return result;
   } catch (error) {
     console.error('Error sending email:', error.message);
-    console.error('Error details:', error);
     throw error;
   }
 }
+
+// let brevoApi;
+// try {
+//   const apiInstance = new brevo.TransactionalEmailsApi();
+
+//   const apiKey = brevo.TransactionalEmailsApiApiKeys.apiKey;
+//   apiInstance.setApiKey(apiKey, BREVO_API_KEY);
+
+//   brevoApi = apiInstance;
+//   //console.log('Brevo API initialized successfully');
+// } catch (error) {
+//   console.error('Error initializing Brevo client:', error.message);
+//   try {
+//     const defaultClient = brevo.ApiClient.instance;
+//     if (defaultClient && defaultClient.authentications) {
+//       const apiKey = defaultClient.authentications['api-key'];
+//       apiKey.apiKey = BREVO_API_KEY;
+//       brevoApi = new brevo.TransactionalEmailsApi();
+//       console.log('Brevo API initialized with alternative method');
+//     }
+//   } catch (fallbackError) {
+//     console.error('Fallback initialization also failed:', fallbackError.message);
+//     brevoApi = null;
+//   }
+// }
+
+// if (!brevoApi) {
+//   try {
+//     brevoApi = new brevo.TransactionalEmailsApi();
+//     if (brevoApi && brevoApi.apiClient) {
+//       brevoApi.apiClient.authentications['api-key'].apiKey = BREVO_API_KEY;
+//     }
+//     console.log('Brevo API initialized with simple method');
+//   } catch (simpleError) {
+//     console.error('Simple initialization failed:', simpleError.message);
+//   }
+// }
+
+// async function sendEmail(to, subject, htmlContent) {
+//   try {
+//     const sendSmtpEmail = {
+//       sender: {
+//         name: 'Security Base Group',
+//         email: BREVO_SENDER_EMAIL
+//       },
+//       to: Array.isArray(to) ? to.map(email => ({ email })) : [{ email: to }],
+//       subject,
+//       htmlContent,
+//     };
+
+//     let response;
+
+//     if (brevoApi && typeof brevoApi.sendTransacEmail === 'function') {
+//       response = await brevoApi.sendTransacEmail(sendSmtpEmail);
+//     } else {
+//       const fallbackApi = new brevo.TransactionalEmailsApi();
+//       if (fallbackApi.apiClient) {
+//         fallbackApi.apiClient.authentications['api-key'].apiKey = BREVO_API_KEY;
+//       }
+//       response = await fallbackApi.sendTransacEmail(sendSmtpEmail);
+//     }
+
+//     console.log('Email sent successfully:', response.messageId || response);
+//     return response;
+//   } catch (error) {
+//     console.error('Error sending email:', error.message);
+//     console.error('Error details:', error);
+//     throw error;
+//   }
+// }
 
 async function sendOfficerLeftSiteEmail({ officerName, siteName, distance, allowedRadius, timestamp }) {
   try {
@@ -550,6 +586,7 @@ async function sendIncidentReportEmail(incidentReportId) {
 
 module.exports = {
   sendEmail,
+  transporter,
   sendOfficerLeftSiteEmail,
   sendSiteVisitReminderEmail,
   sendScheduleUpdateEmail,
