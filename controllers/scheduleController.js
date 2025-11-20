@@ -9,7 +9,7 @@ const mongoose = require("mongoose");
 
 module.exports.createSchedule = async (req, res) => {
     try {
-        const { postItem, instruction, clientId, siteId, officerId, from, to, times } = req.body;
+        const { postItem, instruction, clientId, siteId, officerId, absentOfficerId, callOff, from, to, times } = req.body;
 
         const fromMoment = moment.utc(from).startOf("day");
         const toMoment = moment.utc(to).endOf("day");
@@ -92,6 +92,8 @@ module.exports.createSchedule = async (req, res) => {
             clientId,
             siteId,
             officerId,
+            absentOfficerId,
+            callOff,
             from: fromDate,
             to: toDate,
             dates: newDateEntries
@@ -624,6 +626,27 @@ module.exports.filterSchedules = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Filtered schedules fetched successfully",
+            data: schedules,
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Internal server error",
+            error: error.message,
+        });
+    }
+};
+
+module.exports.getCallOffSchedules = async (req, res) => {
+    try {
+        const schedules = await Schedule.find({ callOff: true })
+            .populate('officerId', 'firstName lastName')
+            .populate('absentOfficerId', 'firstName lastName')
+            .populate('siteId', 'siteName address1 city state postalCode');
+        return res.status(200).json({
+            success: true,
+            message: "Call-off schedules fetched successfully",
             data: schedules,
         });
     } catch (error) {

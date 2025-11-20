@@ -19,6 +19,15 @@ const scheduleSchema = new mongoose.Schema({
         type: mongoose.Schema.ObjectId,
         ref: "Officer",
     },
+    absentOfficerId: {
+        type: mongoose.Schema.ObjectId,
+        ref: "Officer",
+        default: null
+    },
+    callOff: {
+        type: Boolean,
+        default: false
+    },
     from: {
         type: Date,
     },
