@@ -43,7 +43,7 @@ module.exports.login = async (req, res) => {
         response.success = false;
         response.message = 'Invalid password';
         response.data = null;
-        return res.status(401).send(response);
+        return res.status(400).send(response);
       }
     } else {
       response.success = false;

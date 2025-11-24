@@ -251,7 +251,7 @@ module.exports.officerUpdate = async (req, res) => {
 module.exports.login = async (req, res) => {
     try {
         const { userName, password } = req.body;
-        const userData = await Officer.findOne({ userName });
+        const userData = await Officer.findOne({ userName, role: "officer" });
 
         if (userData) {
             const passwordMatch = await bcryptService.comparePasswords(password, userData.password);
@@ -267,7 +267,7 @@ module.exports.login = async (req, res) => {
                 response.success = false;
                 response.message = 'Invalid password';
                 response.data = null;
-                return res.status(401).send(response);
+                return res.status(400).send(response);
             }
         } else {
             response.success = false;
