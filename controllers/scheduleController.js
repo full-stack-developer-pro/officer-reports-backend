@@ -503,21 +503,9 @@ module.exports.filter = async (req, res) => {
         const matchCondition = {};
         if (siteId) matchCondition.siteId = new mongoose.Types.ObjectId(siteId);
         if (officerId) matchCondition.officerId = new mongoose.Types.ObjectId(officerId);
-        matchCondition["dates.date"] = { $gte: today };
 
         const schedules = await Schedule.aggregate([
-            { $match: matchCondition },
-            {
-                $addFields: {
-                    dates: {
-                        $filter: {
-                            input: "$dates",
-                            as: "d",
-                            cond: { $gte: ["$$d.date", today] }
-                        }
-                    }
-                }
-            }
+            { $match: matchCondition }
         ]);
 
         await Schedule.populate(schedules, [

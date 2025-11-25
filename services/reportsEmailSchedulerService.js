@@ -140,29 +140,26 @@ async function processReports() {
                     if (moment().isSameOrAfter(sendTime)) {
                         const emailData = await reportType.templateFn(report);
 
-                        if (!emailData.to || emailData.to.length < 2) {
-                            throw new Error(`Missing recipient emails for report ${report._id}`);
+                        let adminSent = false;
+                        let clientSent = true;
+
+                        if (emailData.to && emailData.to[1]) {
+                            const adminEmail = {
+                                ...emailData,
+                                to: [emailData.to[1]]
+                            };
+                            adminSent = await sendEmail(adminEmail);
+                        } else {
+                            adminSent = true;
                         }
 
-                        let clientSent = false;
-                        let adminSent = false;
-
-                        const adminEmail = {
-                            ...emailData,
-                            to: [emailData.to[1]]
-                        };
-                        adminSent = await sendEmail(adminEmail);
-
                         const isEmailEnabled = clientSite[reportType.emailField];
-
-                        if (isEmailEnabled === true) {
+                        if (isEmailEnabled === true && emailData.to && emailData.to[0]) {
                             const clientEmail = {
                                 ...emailData,
                                 to: [emailData.to[0]]
                             };
                             clientSent = await sendEmail(clientEmail);
-                        } else {
-                            clientSent = true;
                         }
 
                         if (adminSent && clientSent) {

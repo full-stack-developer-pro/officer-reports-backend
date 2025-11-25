@@ -492,9 +492,12 @@ module.exports.officerDelete = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Officer Not Found', data: null });
         }
 
-        await Schedule.deleteMany({ officerId: _id });
         await ClockInOut.deleteMany({ userId: _id });
         await Vacation.deleteMany({ userId: _id });
+        await Schedule.updateMany(
+            { officerId: _id },
+            { $set: { isOfficerDeleted: true } }
+        );
 
         return res.status(200).json({ success: true, message: 'Officer Deleted Successfully', data: deletedOfficer });
     } catch (error) {

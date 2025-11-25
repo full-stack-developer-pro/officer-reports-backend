@@ -28,6 +28,10 @@ const scheduleSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
+    isOfficerDeleted: {
+        type: Boolean,
+        default: false
+    },
     from: {
         type: Date,
     },
