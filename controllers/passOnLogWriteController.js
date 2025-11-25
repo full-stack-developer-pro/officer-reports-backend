@@ -1,14 +1,8 @@
 const PassOnLog = require("../models/passOnLogWriteModel");
-const { transporter } = require("../services/emailService");
 const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
-const Client = require("../models/clientModel");
 const Officer = require("../models/officersModel");
-const XLSX = require("xlsx");
-const path = require("path");
-const fs = require("fs");
-const moment = require("moment")
 
 module.exports.passOnLogCreate = async (req, res) => {
     try {
@@ -408,53 +402,5 @@ module.exports.filterPassOnLogReports = async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });
-    }
-};
-
-module.exports.downloadFile = async (req, res) => {
-    try {
-        const passOnLogReports = await PassOnLog.find()
-        .populate('clientSiteId userId') 
-        .populate({
-            path: 'userId',
-            select: 'firstName lastName clientId', 
-            populate: { path: 'clientId', select: 'companyName' }
-        });
-
-        const passOnLogData = passOnLogReports.map((passOnLog) => ({
-            ID: passOnLog._id.toString(),
-            Date_Entered: moment(passOnLog.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
-            Client: passOnLog.userId && passOnLog.userId.clientId && passOnLog.userId.clientId.companyName
-            ? passOnLog.userId.clientId.companyName
-            : 'N/A',
-            Site: passOnLog.clientSiteId ? passOnLog.clientSiteId.siteName : 'N/A',
-            Entered_By: passOnLog.userId
-            ? `${passOnLog.userId.firstName} ${passOnLog.userId.lastName || ''}`.trim()
-            : 'N/A',
-            Shift: passOnLog.postShift || 'N/A',
-            Note: passOnLog.note || 'N/A',
-        }));
-
-        const workbook = XLSX.utils.book_new();
-        const worksheet = XLSX.utils.json_to_sheet(passOnLogData);
-
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Pass On Log Report");
-
-        const filePath = path.join(__dirname, "../uploads", `PassOnLog_Report_${Date.now()}.xlsx`);
-
-        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
-
-        res.download(filePath, "PassOnLog_Report.xlsx", (err) => {
-            if (err) {
-                res.status(500).send("Error downloading the file.");
-            } else {
-                fs.unlinkSync(filePath);
-            }
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-        });
     }
 };

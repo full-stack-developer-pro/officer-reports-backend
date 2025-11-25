@@ -3,10 +3,6 @@ const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
 const Officer = require("../models/officersModel");
-const XLSX = require("xlsx");
-const path = require("path");
-const fs = require("fs");
-const moment = require("moment");
 
 module.exports.parkingViolationReportAdd = async (req, res) => {
     try {
@@ -452,59 +448,5 @@ module.exports.filterParkingViolationReports = async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });
-    }
-};
-
-module.exports.downloadFile = async (req, res) => {
-    try {
-        const parkingViolationReports = await ParkingViolation.find()
-        .populate('clientSiteId userId parkingViolationTypeId') 
-        .populate({
-            path: 'userId',
-            select: 'firstName lastName clientId', 
-            populate: { path: 'clientId', select: 'companyName' }
-        });
-
-        const violationData = parkingViolationReports.map((violation) => ({
-            ID: violation._id.toString(),
-            Date_Entered: moment(violation.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
-            Client: violation.userId && violation.userId.clientId && violation.userId.clientId.companyName
-            ? violation.userId.clientId.companyName
-            : 'N/A',
-            Site: violation.clientSiteId ? violation.clientSiteId.siteName : 'N/A',
-            Officer_Name: violation.userId
-            ? `${violation.userId.firstName} ${violation.userId.lastName || ''}`.trim()
-            : 'N/A',
-            Type:  violation.parkingViolationTypeId ? violation.parkingViolationTypeId.typeName : 'N/A',
-            Other_Type: violation.typeIfOther || 'N/A',
-            LP_Number: violation.licensePlateNumber || 'N/A',
-            Make: violation.vehicleMake || "N/A",
-            Model: violation.vehicleModel || "N/A",
-            Location: violation.location || "N/A",
-            Details: violation.detail || "N/A",
-        }));
-
-        const workbook = XLSX.utils.book_new();
-        const worksheet = XLSX.utils.json_to_sheet(violationData);
-
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Parking Violation Report");
-
-        const filePath = path.join(__dirname, "../uploads", `Parking_Violation_Report_${Date.now()}.xlsx`);
-
-        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
-
-        res.download(filePath, "Parking_Violation_Report.xlsx", (err) => {
-            if (err) {
-                res.status(500).send("Error downloading the file.");
-            } else {
-                fs.unlinkSync(filePath);
-            }
-        });
-    } catch (error) {
-        console.log(error)
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-        });
     }
 };

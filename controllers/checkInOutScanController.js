@@ -3,9 +3,6 @@ const qrCodeSchema = require("../models/siteCheckInOutCodeModel");
 const response = require("../services/response");
 const mongoose = require("mongoose");
 const moment = require('moment-timezone');
-const XLSX = require("xlsx");
-const path = require("path");
-const fs = require("fs");
 
 module.exports.checkInScan = async (req, res) => {
     try {
@@ -261,55 +258,5 @@ module.exports.filterCheckInOut = async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });
-    }
-};
-
-module.exports.downloadFile = async (req, res) => {
-    try {
-        const checkInOutScanReports = await CheckInOutScan.find()
-        .populate('clientSiteId inUserId outUserId qrCodeId') 
-        .populate({
-            path: 'inUserId',
-            select: 'firstName lastName clientId', 
-            populate: { path: 'clientId', select: 'companyName' }
-        });
-
-        const checkInOutScanData = checkInOutScanReports.map((scan) => ({
-            Client: scan.inUserId && scan.inUserId.clientId && scan.inUserId.clientId.companyName
-            ? scan.inUserId.clientId.companyName
-            : 'N/A',
-            Site: scan.clientSiteId ? scan.clientSiteId.siteName : 'N/A',
-            Scanned_In_By: scan.inUserId
-            ? `${scan.inUserId.firstName} ${scan.inUserId.lastName || ''}`.trim()
-            : 'N/A',
-            Scanned_Out_By: scan.outUserId
-            ? `${scan.outUserId.firstName} ${scan.outUserId.lastName || ''}`.trim()
-            : 'N/A',
-            In_Date:  moment(scan.inScanDate).format("DD/MM/YYYY HH:mm:ss") || 'N/A',
-            Out_Date: moment(scan.outScanDate).format("DD/MM/YYYY HH:mm:ss") || 'N/A',
-            Code_Name: scan.qrCodeId ? scan.qrCodeId.codeName : 'N/A',
-        }));
-
-        const workbook = XLSX.utils.book_new();
-        const worksheet = XLSX.utils.json_to_sheet(checkInOutScanData);
-
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Check In Out Logs");
-
-        const filePath = path.join(__dirname, "../uploads", `Check_In_Out_Logs_${Date.now()}.xlsx`);
-
-        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
-
-        res.download(filePath, "Check_In_Out_logs.xlsx", (err) => {
-            if (err) {
-                res.status(500).send("Error downloading the file.");
-            } else {
-                fs.unlinkSync(filePath);
-            }
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-        });
     }
 };

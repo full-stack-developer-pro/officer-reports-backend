@@ -12,6 +12,5 @@ app.get('/get/:_id', checkUserAuth, auth.admin, Controller.sosGetById);
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllSOS); 
 app.put('/update/:_id', checkUserAuth, auth.admin, Controller.update); 
 app.post('/filter', checkUserAuth, auth.admin, Controller.filterSOSLog); 
-app.post('/file-download', checkUserAuth, auth.admin, Controller.downloadFile); 
 
 module.exports = (app);

@@ -3,10 +3,6 @@ const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
 const Officer = require("../models/officersModel");
-const XLSX = require("xlsx");
-const path = require("path");
-const fs = require("fs");
-const moment = require("moment");
 const { sendIncidentReportEmail } = require("../services/emailService");
 
 module.exports.incidentReportAdd = async (req, res) => {
@@ -450,73 +446,6 @@ module.exports.filterIncidentReports = async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });
-    }
-};
-
-
-module.exports.downloadFile = async (req, res) => {
-    try {
-        const incedentReports = await IncidentReport.find()
-            .populate('clientSiteId userId incidentTypeId')
-            .populate({
-                path: 'userId',
-                select: 'firstName lastName clientId',
-                populate: { path: 'clientId', select: 'companyName' }
-            });
-
-        const incidentData = incedentReports.map((incident) => ({
-            ID: incident._id.toString(),
-            Date_Entered: moment(incident.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
-            Client: incident.userId && incident.userId.clientId && incident.userId.clientId.companyName
-                ? incident.userId.clientId.companyName
-                : 'N/A',
-            Site: incident.clientSiteId ? incident.clientSiteId.siteName : 'N/A',
-            Officer_Name: incident.userId
-                ? `${incident.userId.firstName} ${incident.userId.lastName || ''}`.trim()
-                : 'N/A',
-            Entered_By: incident.userId ? incident.userId.firstName : 'N/A',
-            Incident_Date: incident.incidentDate || 'N/A',
-            Incident_Type: incident.incidentTypeId ? incident.incidentTypeId.typeName : 'N/A',
-            Other_Type: incident.incidentOtherType || 'N/A',
-            Victim_Name: incident.victimName || 'N/A',
-            Victim_Contact_Info: incident.victimContactInfo || 'N/A',
-            Suspect_Name: incident.suspectNames || "N/A",
-            Suspect_Contact_Info: incident.suspectContactInfo || "N/A",
-            Witness_Name: incident.witnessNames || "N/A",
-            Witness_Contact_Info: incident.witnessContactInfo || "N/A",
-            Incident_Location: incident.incidentLocation || "N/A",
-            Incident_Summary: incident.incidentSummary || "N/A",
-            Police_Called: incident.policeCalled ? 'Yes' : 'No',
-            If_Not_Why: incident.whyPoliceNotCalled || "N/A",
-            Police_Info: incident.policeInfo || "N/A",
-            Fire_Truck_Number: incident.fireTruckNumber || "N/A",
-            Ambulance_Number: incident.ambulanceNumber || "N/A",
-            Officer_Actions: incident.officerActions || "N/A",
-            Who_What_When_etc: incident.incidentDetails || "N/A",
-        }));
-
-        const workbook = XLSX.utils.book_new();
-        const worksheet = XLSX.utils.json_to_sheet(incidentData);
-
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Incedent Report");
-
-        const filePath = path.join(__dirname, "../uploads", `Incedent_Report_${Date.now()}.xlsx`);
-
-        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
-
-        res.download(filePath, "Incedent_Report.xlsx", (err) => {
-            if (err) {
-                res.status(500).send("Error downloading the file.");
-            } else {
-                fs.unlinkSync(filePath);
-            }
-        });
-    } catch (error) {
-        console.log(error)
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-        });
     }
 };
 

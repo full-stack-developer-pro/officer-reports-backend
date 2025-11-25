@@ -360,7 +360,7 @@ module.exports.getAllSchedule = async (req, res) => {
             },
             {
                 path: "officerId",
-                select: "firstName emailAddress phoneNumber address1 city state postalCode country"
+                select: "firstName emailAddress phoneNumber address1 city state postalCode country isActive"
             }
         ]);
 
@@ -437,7 +437,7 @@ module.exports.getAllScheduleByUserId = async (req, res) => {
             },
             {
                 path: "officerId",
-                select: "firstName emailAddress phoneNumber address1 city state postalCode country"
+                select: "firstName emailAddress phoneNumber address1 city state postalCode country isActive"
             }
         ]);
 
@@ -519,7 +519,7 @@ module.exports.filter = async (req, res) => {
             },
             {
                 path: "officerId",
-                select: "firstName emailAddress phoneNumber address1 city state postalCode country"
+                select: "firstName emailAddress phoneNumber address1 city state postalCode country isActive"
             }
         ]);
 

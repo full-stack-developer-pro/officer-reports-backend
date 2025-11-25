@@ -13,7 +13,6 @@ app.get('/getAll', checkUserAuth, auth.adminOrOfficer, Controller.getAllTruckChe
 app.get('/getByUserId/:userId', checkUserAuth, auth.officer, Controller.getAllTruckLogsByUserId);
 app.put('/update/:_id', checkUserAuth, auth.admin,  upload.array("attachments"), Controller.updateTruckCheckInAttachments);
 app.post('/filter', checkUserAuth, auth.admin, Controller.filterTruckLogReports);
-app.post('/download', checkUserAuth, auth.admin, Controller.downloadFile);
 
 // checked out
 app.put('/checkOut/:id', checkUserAuth, auth.officer, Controller.truckCheckOut);

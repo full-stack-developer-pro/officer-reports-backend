@@ -3,10 +3,6 @@ const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
 const Officer = require("../models/officersModel");
-const XLSX = require("xlsx");
-const path = require("path");
-const fs = require("fs");
-const moment = require("moment")
 
 module.exports.visitorLogCreate = async (req, res) => {
     try {
@@ -492,60 +488,5 @@ module.exports.filterVisitorReports = async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });
-    }
-};
-
-module.exports.downloadFile = async (req, res) => {
-    try {
-        const visitorReports = await Visitor.find()
-        .populate('clientSiteId userId visitorIdTypeId') 
-        .populate({
-            path: 'userId',
-            select: 'firstName lastName clientId', 
-            populate: { path: 'clientId', select: 'companyName' }
-        });
-
-        const visitorData = visitorReports.map((visitor) => ({
-            In_Date: moment(visitor.inDate).format("DD/MM/YYYY HH:mm") || 'N/A',
-            Out_Date:  moment(visitor.outDate).format("DD/MM/YYYY HH:mm") || 'N/A',
-            Client: visitor.userId && visitor.userId.clientId && visitor.userId.clientId.companyName
-            ? visitor.userId.clientId.companyName
-            : 'N/A',
-            Site: visitor.clientSiteId ? visitor.clientSiteId.siteName : 'N/A',
-            Signed_In_By: visitor.userId
-            ? `${visitor.userId.firstName} ${visitor.userId.lastName || ''}`.trim()
-            : 'N/A',
-            Type: visitor.visitorIdTypeId ? visitor.visitorIdTypeId.typeName : 'N/A',
-            Visitor: visitor.visitorName || 'N/A',
-            Company: visitor.company || 'N/A',
-            Destination: visitor.destination || 'N/A',
-            Other_Type: visitor.typeIfOther || 'N/A',
-            In_Notes: visitor.inNotes || 'N/A',
-            Out_Notes: visitor.outNotes || 'N/A',
-        }));
-        console.log(visitorData)
-
-        const workbook = XLSX.utils.book_new();
-        const worksheet = XLSX.utils.json_to_sheet(visitorData);
-
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Visitor Report");
-
-        const filePath = path.join(__dirname, "../uploads", `Visitor_Report_${Date.now()}.xlsx`);
-
-        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
-
-        res.download(filePath, "Visitor_Report.xlsx", (err) => {
-            if (err) {
-                res.status(500).send("Error downloading the file.");
-            } else {
-                fs.unlinkSync(filePath);
-            }
-        });
-    } catch (error) {
-        console.log(error)
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-        });
     }
 };

@@ -3,10 +3,6 @@ const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
 const Officer = require("../models/officersModel");
-const XLSX = require("xlsx");
-const path = require("path");
-const fs = require("fs");
-const moment = require("moment")
 
 module.exports.truckCheckInCreate = async (req, res) => {
     try {
@@ -507,65 +503,5 @@ module.exports.filterTruckLogReports = async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });
-    }
-};
-
-module.exports.downloadFile = async (req, res) => {
-    try {
-        const truckCheckInReports = await TruckCheckIn.find()
-        .populate('clientSiteId userId') 
-        .populate({
-            path: 'userId',
-            select: 'firstName lastName clientId', 
-            populate: { path: 'clientId', select: 'companyName' }
-        });
-
-        const truckLogData = truckCheckInReports.map((truck) => ({
-            In_Date: moment(truck.inDate).format("DD/MM/YYYY HH:mm") || 'N/A',
-            Out_Date:  moment(truck.outDate).format("DD/MM/YYYY HH:mm") || 'N/A',
-            Client: truck.userId && truck.userId.clientId && truck.userId.clientId.companyName
-            ? truck.userId.clientId.companyName
-            : 'N/A',
-            Company: truck.company || 'N/A',
-            Site: truck.clientSiteId ? truck.clientSiteId.siteName : 'N/A',
-            Signed_In_By: truck.userId
-            ? `${truck.userId.firstName} ${truck.userId.lastName || ''}`.trim()
-            : 'N/A',
-            Signed_Out_By: truck.outUserId
-            ? `${truck.outUserId.firstName} ${truck.outUserId.lastName || ''}`.trim()
-            : 'N/A',
-            In_Driver: truck.inDriver || 'N/A',
-            Tractor_Number: truck.tractorNumber || 'N/A',
-            In_Trailer_Number: truck.inTrailerNumber || 'N/A',
-            In_Seal_Number: truck.inSealNumber || 'N/A',
-            In_Notes: truck.inNotes || 'N/A',
-            Out_Driver: truck.outDriver || 'N/A',
-            Out_Trailer_Number: truck.outTrailerNumber || 'N/A',
-            Out_Seal_Number: truck.outSealNumber || 'N/A',
-            Out_Notes: truck.outNotes || 'N/A',
-        }));
-
-        const workbook = XLSX.utils.book_new();
-        const worksheet = XLSX.utils.json_to_sheet(truckLogData);
-
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Truck Log Report");
-
-        const filePath = path.join(__dirname, "../uploads", `Truck_Log_Report_${Date.now()}.xlsx`);
-
-        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
-
-        res.download(filePath, "Truck_Log_Report.xlsx", (err) => {
-            if (err) {
-                res.status(500).send("Error downloading the file.");
-            } else {
-                fs.unlinkSync(filePath);
-            }
-        });
-    } catch (error) {
-        console.log(error)
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-        });
     }
 };

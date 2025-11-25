@@ -4,10 +4,6 @@ const Officer = require("../models/officersModel");
 const { sendEmail } = require("../services/emailService");
 const response = require("../services/response");
 const mongoose = require('mongoose');
-const XLSX = require("xlsx");
-const path = require("path");
-const fs = require("fs");
-const moment = require("moment")
 
 module.exports.addDailyActivityReport = async (req, res) => {
     try {
@@ -446,55 +442,3 @@ module.exports.filterDailyActivityReports = async (req, res) => {
         res.status(500).json({ message: 'Internal Server error' });
     }
 }
-
-module.exports.downloadFile = async (req, res) => {
-    try {
-        const dailyActivityReports = await DailyActivityReport.find()
-            .populate('clientSiteId userId')
-            .populate({
-                path: 'userId',
-                select: 'firstName lastName clientId',
-                populate: { path: 'clientId', select: 'companyName' }
-            });
-
-        const DARData = dailyActivityReports.map((activity) => ({
-            Date_Entered: moment(activity.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
-            Client: activity.userId && activity.userId.clientId && activity.userId.clientId.companyName
-                ? activity.userId.clientId.companyName
-                : 'N/A',
-            Site: activity.clientSiteId ? activity.clientSiteId.siteName : 'N/A',
-            Officer_Name: activity.userId
-                ? `${activity.userId.firstName} ${activity.userId.lastName || ''}`.trim()
-                : 'N/A',
-            Shift: activity.postShift || 'N/A',
-            Special_Instructions: activity.specialInstructions || 'N/A',
-            Post_Items_Received: activity.postItemsReceived || 'N/A',
-            Additional_Notes: activity.additionalNotes || "N/A",
-            Relieving_Officer_FirstName: activity.relievingOfficerFirstName || "N/A",
-            Relieving_Officer_LastName: activity.relievingOfficerLastName || "N/A",
-        }));
-
-        const workbook = XLSX.utils.book_new();
-        const worksheet = XLSX.utils.json_to_sheet(DARData);
-
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Daily Activity Report");
-
-        const filePath = path.join(__dirname, "../uploads", `Daily_Activity_Report_${Date.now()}.xlsx`);
-
-        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
-
-        res.download(filePath, "Daily_Activity_Report.xlsx", (err) => {
-            if (err) {
-                res.status(500).send("Error downloading the file.");
-            } else {
-                fs.unlinkSync(filePath);
-            }
-        });
-    } catch (error) {
-        console.log(error)
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-        });
-    }
-};

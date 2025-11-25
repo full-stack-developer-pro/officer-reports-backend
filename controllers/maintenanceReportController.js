@@ -3,10 +3,6 @@ const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
 const Officer = require("../models/officersModel");
-const XLSX = require("xlsx");
-const path = require("path");
-const fs = require("fs");
-const moment = require("moment")
 
 module.exports.maintenanceReportAdd = async (req, res) => {
     try {
@@ -384,58 +380,5 @@ module.exports.filterMaintenanceReports = async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });
-    }
-};
-
-module.exports.downloadFile = async (req, res) => {
-    try {
-        const maintenanceReports = await MaintenanceReport.find()
-        .populate('clientSiteId userId maintenanceTypeId') 
-        .populate({
-            path: 'userId',
-            select: 'firstName lastName clientId', 
-            populate: { path: 'clientId', select: 'companyName' }
-        });
-
-        const maintenanceData = maintenanceReports.map((maintenance) => ({
-            ID: maintenance._id.toString(),
-            Date_Entered: moment(maintenance.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
-            Client: maintenance.userId && maintenance.userId.clientId && maintenance.userId.clientId.companyName
-            ? maintenance.userId.clientId.companyName
-            : 'N/A',
-            Site: maintenance.clientSiteId ? maintenance.clientSiteId.siteName : 'N/A',
-            Officer_Name: maintenance.userId
-            ? `${maintenance.userId.firstName} ${maintenance.userId.lastName || ''}`.trim()
-            : 'N/A',
-            Maintenance_Type:  maintenance.maintenanceTypeId ? maintenance.maintenanceTypeId.typeName : 'N/A',
-            Other_Type: maintenance.typeIfOther || 'N/A',
-            Details: maintenance.details || 'N/A',
-            Notification: maintenance.notification || "N/A",
-            Email_Client: maintenance.emailClient ? 'Yes' : 'No',
-        }));
-        console.log(maintenanceData)
-
-        const workbook = XLSX.utils.book_new();
-        const worksheet = XLSX.utils.json_to_sheet(maintenanceData);
-
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Maintenance Report");
-
-        const filePath = path.join(__dirname, "../uploads", `Maintenance_Report_${Date.now()}.xlsx`);
-
-        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
-
-        res.download(filePath, "Maintenance_Report.xlsx", (err) => {
-            if (err) {
-                res.status(500).send("Error downloading the file.");
-            } else {
-                fs.unlinkSync(filePath);
-            }
-        });
-    } catch (error) {
-        console.log(error)
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-        });
     }
 };

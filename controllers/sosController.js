@@ -5,10 +5,6 @@ const Client = require("../models/clientModel");
 const response = require("../services/response");
 const { transporter } = require("../services/emailService");
 const mongoose = require("mongoose");
-const XLSX = require("xlsx");
-const path = require("path");
-const fs = require("fs");
-const moment = require("moment");
 
 module.exports.sosSend = async (req, res) => {
     try {
@@ -275,56 +271,5 @@ module.exports.filterSOSLog = async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });
-    }
-};
-
-module.exports.downloadFile = async (req, res) => {
-    try {
-        const sosLogs = await SOSModel.find()
-        .populate('clientSiteId userId') 
-        .populate({
-            path: 'userId',
-            select: 'firstName lastName clientId', 
-            populate: { path: 'clientId', select: 'companyName' }
-        });
-
-        const logsData = sosLogs.map((sos) => ({
-            Date_Entered: moment(sos.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
-            Client: sos.userId && sos.userId.clientId && sos.userId.clientId.companyName
-            ? sos.userId.clientId.companyName
-            : 'N/A',
-            Site: sos.clientSiteId ? sos.clientSiteId.siteName : 'N/A',
-            Officer_Name: sos.userId
-            ? `${sos.userId.firstName} ${sos.userId.lastName || ''}`.trim()
-            : 'N/A',
-            Description: sos.description || 'N/A',
-            Latitude: sos.latitude || 'N/A',
-            Longitude: sos.longitude || "N/A",
-            Closed: sos.isClosed ? 'Yes' : 'No',
-        }));
-        console.log("logsData", logsData);
-
-        const workbook = XLSX.utils.book_new();
-        const worksheet = XLSX.utils.json_to_sheet(logsData);
-
-        XLSX.utils.book_append_sheet(workbook, worksheet, "SOS Logs");
-
-        const filePath = path.join(__dirname, "../uploads", `SOS_Logs_${Date.now()}.xlsx`);
-
-        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
-
-        res.download(filePath, "SOS_Logs.xlsx", (err) => {
-            if (err) {
-                res.status(500).send("Error downloading the file.");
-            } else {
-                fs.unlinkSync(filePath);
-            }
-        });
-    } catch (error) {
-        console.log(error)
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-        });
     }
 };

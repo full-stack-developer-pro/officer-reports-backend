@@ -1,17 +1,10 @@
 const Vacation = require("../models/vacationRequestModel");
 const Schedule = require('../models/scheduleModel');
-const Officer = require("../models/officersModel");
 const response = require("../services/response");
-const XLSX = require("xlsx");
-const path = require("path");
-const fs = require("fs");
-const moment = require("moment");
 
 module.exports.vacationRequestCreate = async (req, res) => {
     try {
         const { reason, emailAddress, phone, startDate, endDate, userId } = req.body;
-
-        // const user = await Officer.findById(userId).select("firstName lastName");
 
         const reportData = new Vacation({
             reason,
@@ -171,45 +164,4 @@ module.exports.updateStatus = async (req, res) => {
       data: null,
     });
   }
-};
-
-module.exports.downloadFile = async (req, res) => {
-    try {
-        const vacationReport = await Vacation.find()
-        .populate({
-            path: 'userId',
-            select: 'firstName lastName',
-        });
-
-        const vacationData = vacationReport.map((vacation) => ({
-            Date_Entered: moment(vacation.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
-            Officer_Name: vacation.userId
-            ? `${vacation.userId.firstName} ${vacation.userId.lastName || ''}`.trim()
-            : 'N/A',
-            Info: vacation.reason || 'N/A',
-            Status: vacation.vacationRequestStatus || 'N/A',
-        }));
-
-        const workbook = XLSX.utils.book_new();
-        const worksheet = XLSX.utils.json_to_sheet(vacationData);
-
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Vacation Report");
-
-        const filePath = path.join(__dirname, "../uploads", `Vacation_Report_${Date.now()}.xlsx`);
-
-        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
-
-        res.download(filePath, "Vacation_Report.xlsx", (err) => {
-            if (err) {
-                res.status(500).send("Error downloading the file.");
-            } else {
-                fs.unlinkSync(filePath);
-            }
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-        });
-    }
 };

@@ -14,7 +14,6 @@ app.get('/getAll', checkUserAuth, auth.adminOrOfficer, Controller.getAllIncedent
 app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.incedentReportDelete );
 app.delete('/file/remove/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment );
 app.post('/filter', checkUserAuth, auth.admin, Controller.filterIncidentReports );
-app.post('/download', checkUserAuth, auth.admin, Controller.downloadFile );
 app.post('/analysis', checkUserAuth, auth.admin, Controller.filterIncidentAnalysis );
 
 module.exports = (app);

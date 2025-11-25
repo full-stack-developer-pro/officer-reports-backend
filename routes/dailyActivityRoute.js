@@ -14,7 +14,6 @@ app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllDailyActivityRepo
 app.delete('/delete/:_id',  checkUserAuth, auth.admin, Controller.dailyActivityReportDelete); 
 app.delete('/remove/:reportId/:attachmentId',  checkUserAuth, auth.admin, Controller.removeAttachment); 
 app.post('/send-mail/:reportId', checkUserAuth, auth.admin, Controller.sendReportEmail); 
-app.post('/filter', checkUserAuth, auth.admin, Controller.filterDailyActivityReports); 
-app.post('/download', checkUserAuth, auth.admin, Controller.downloadFile); 
+app.post('/filter', checkUserAuth, auth.admin, Controller.filterDailyActivityReports);  
 
 module.exports = (app);

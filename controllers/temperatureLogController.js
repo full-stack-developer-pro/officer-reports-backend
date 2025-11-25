@@ -3,10 +3,6 @@ const response = require("../services/response");
 const mongoose = require('mongoose');
 const Site = require("../models/sitesModel");
 const Officer = require("../models/officersModel");
-const XLSX = require("xlsx");
-const path = require("path");
-const fs = require("fs");
-const moment = require("moment")
 
 module.exports.temperatureLogCreate = async (req, res) => {
     try {
@@ -384,58 +380,5 @@ module.exports.filterTemperatureReports = async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal Server Error' });
-    }
-};
-
-module.exports.downloadFile = async (req, res) => {
-    try {
-        const temperatureReports = await TemperatureLog.find()
-        .populate('clientSiteId userId equipmentTypeId') 
-        .populate({
-            path: 'userId',
-            select: 'firstName lastName clientId', 
-            populate: { path: 'clientId', select: 'companyName' }
-        });
-
-        const temperatureData = temperatureReports.map((temperature) => ({
-            Date_Entered: moment(temperature.createdAt).format("DD/MM/YYYY HH:mm:ss") || '',
-            Client: temperature.userId && temperature.userId.clientId && temperature.userId.clientId.companyName
-            ? temperature.userId.clientId.companyName
-            : 'N/A',
-            Site: temperature.clientSiteId ? temperature.clientSiteId.siteName : 'N/A',
-            Officer: temperature.userId
-            ? `${temperature.userId.firstName} ${temperature.userId.lastName || ''}`.trim()
-            : 'N/A',
-            Equipment_Type: temperature.equipmentTypeId ? temperature.equipmentTypeId.typeName : 'N/A',
-            Equipment_Id: temperature.equipmentId || 'N/A',
-            Temperature: temperature.temperature || 'N/A',
-            Humididy: temperature.humidity || 'N/A',
-            Fuel_Level: temperature.fuelLevel || 'N/A',
-            Other_Type: temperature.typeIfOther || 'N/A',
-            CO2_Level: temperature.CO2Level || 'N/A',
-        }));
-
-        const workbook = XLSX.utils.book_new();
-        const worksheet = XLSX.utils.json_to_sheet(temperatureData);
-
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Temperature Report");
-
-        const filePath = path.join(__dirname, "../uploads", `Temperature_Report_${Date.now()}.xlsx`);
-
-        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
-
-        res.download(filePath, "Temperature_Report.xlsx", (err) => {
-            if (err) {
-                res.status(500).send("Error downloading the file.");
-            } else {
-                fs.unlinkSync(filePath);
-            }
-        });
-    } catch (error) {
-        console.log(error)
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-        });
     }
 };

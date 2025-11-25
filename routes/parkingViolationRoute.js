@@ -15,7 +15,5 @@ app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.parkingViolatio
 app.delete('/file/remove/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment);
 app.post('/search', checkUserAuth, auth.adminOrOfficer, Controller.parkingViolationSearch);
 app.post('/filter', checkUserAuth, auth.admin, Controller.filterParkingViolationReports);
-app.post('/download', checkUserAuth, auth.admin, Controller.downloadFile);
-
 
 module.exports = (app);
