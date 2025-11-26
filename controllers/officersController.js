@@ -625,14 +625,7 @@ module.exports.forgotPassword = async (req, res) => {
 
 module.exports.verifyOTP = async (req, res) => {
   try {
-    const { officerId, otp, newPassword } = req.body;
-
-    if (!officerId || !otp || !newPassword) {
-      return res.status(400).json({
-        success: false,
-        message: "Officer ID, OTP and new password are required"
-      });
-    }
+    const { otp, newPassword, confirmPassword } = req.body;
 
     if (newPassword.length < 6) {
       return res.status(400).json({
@@ -641,7 +634,14 @@ module.exports.verifyOTP = async (req, res) => {
       });
     }
 
-    const officer = await Officer.findById(officerId);
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "New password and confirm password do not match"
+      });
+    }
+
+    const officer = await Officer.findOne({ resetPasswordOTP: otp });
     if (!officer) {
       return res.status(404).json({
         success: false,
@@ -675,7 +675,6 @@ module.exports.verifyOTP = async (req, res) => {
     officer.password = hashedPassword;
     officer.resetPasswordOTP = undefined;
     officer.resetPasswordOTPExpires = undefined;
-    officer.resetByAdminId = undefined;
     await officer.save();
 
     const subject = "Officer Password Reset Successful - Security Base Group";
@@ -692,7 +691,6 @@ module.exports.verifyOTP = async (req, res) => {
               <p style="margin: 5px 0;"><strong>Officer:</strong> ${officer.firstName} ${officer.lastName}</p>
               <p style="margin: 5px 0;"><strong>Email:</strong> ${officer.emailAddress}</p>
               <p style="margin: 5px 0;"><strong>Employee ID:</strong> ${officer.employeeNumber}</p>
-              <p style="margin: 5px 0;"><strong>Reset Time:</strong> ${new Date().toLocaleString()}</p>
             </div>
             <div style="background: #fff3cd; padding: 15px; border-radius: 5px; border-left: 4px solid #ffc107;">
               <p style="margin: 0; color: #856404;">

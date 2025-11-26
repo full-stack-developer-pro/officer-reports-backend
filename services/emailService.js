@@ -29,7 +29,7 @@ async function sendEmail(to, subject, htmlContent) {
     const mailOptions = {
       from: {
         name: 'Security Base Group',
-        address: process.env.BREVO_SMTP_USER
+        address: process.env.BREVO_SENDER_EMAIL
       },
       to: Array.isArray(to) ? to : [to],
       subject: subject,
