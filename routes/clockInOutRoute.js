@@ -21,5 +21,6 @@ app.get('/get-data/:userId', checkUserAuth, auth.admin, Controller.getUserAttend
 app.post('/check-location', checkUserAuth, Controller.checkOfficerLocation);
 app.get('/get-location-alerts', checkUserAuth, auth.admin, Controller.getOfficerLocationAlerts);
 app.get('/officers-on-site', checkUserAuth, Controller.getOfficersOnSite);
+app.post('/user-active-shift', checkUserAuth, auth.officer, Controller.getUserActiveShift);
 
 module.exports = (app);

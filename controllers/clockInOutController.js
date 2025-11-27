@@ -638,7 +638,12 @@ module.exports.updateClock = async (req, res) => {
         clockInRecord.inDateLocal = inDateLocal || clockInRecord.inDateLocal;
         clockInRecord.outDateLocal = outDateLocal || clockInRecord.outDateLocal;
         clockInRecord.clockInType = clockInType || clockInRecord.clockInType;
-        clockInRecord.clockOutType = clockOutType || clockInRecord.clockOutType;
+        if (clockOutType !== undefined) {
+            clockInRecord.clockOutType = clockOutType;
+            if (clockOutType == 1) {
+                clockInRecord.isComplete = true;
+            }
+        }
         clockInRecord.day = day || clockInRecord.day;
         clockInRecord.minutesBetween = minutesBetween;
         clockInRecord.hoursBetween = hoursBetween;
@@ -951,6 +956,40 @@ module.exports.getOfficersOnSite = async (req, res) => {
             success: true,
             message: "Officers on site retrieved successfully.",
             data: activeShifts
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, message: "Internal server error" });
+    }
+};
+
+module.exports.getUserActiveShift = async (req, res) => {
+    try {
+        const { userId, siteId } = req.body;
+
+        if (!userId || !siteId) {
+            return res.status(400).json({
+                success: false,
+                message: "Missing userId or siteId in request body."
+            });
+        }
+
+        const activeShift = await ClockInOut.findOne({
+            userId,
+            clientSiteId: siteId,
+            isComplete: false
+        });
+        if (!activeShift) {
+            return res.status(200).json({
+                success: true,
+                message: "No active shift found.",
+                data: null
+            });
+        }
+        return res.status(200).json({
+            success: true,
+            message: "User active shift retrieved successfully.",
+            data: activeShift
         });
     } catch (error) {
         console.error(error);
