@@ -4,10 +4,13 @@ var app = express();
 var bodyParser = require('body-parser');
 const cors = require("cors");
 const path = require("path");
+const http = require("http");
+const socket = require("./services/socketManager");
 require("./services/cronService");
 require("./services/reportsEmailSchedulerService");
 
 const port = process.env.PORT
+const server = http.createServer(app);
 
 app.use(bodyParser.urlencoded({ extended: false }));
 app.use(bodyParser.json());
@@ -57,6 +60,8 @@ app.use((err, req, res, next) => {
   });
 });
 
-app.listen(port, (req, res) => {
+socket.init(server);
+
+server.listen(port, () => {
     console.log('Server is listening on Port:', port)
 })

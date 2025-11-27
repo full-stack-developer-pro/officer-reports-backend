@@ -12,6 +12,8 @@ const path = require("path");
 const fs = require("fs");
 const moment = require('moment-timezone');
 const { sendOfficerLeftSiteEmail, sendClockInEmail, sendClockOutEmail } = require('../services/emailService');
+const socket = require('../services/socketManager');
+const { formatHoursAndMinutes, formatHoursAndMinutesByMinutes } = require('../services/helper');
 
 module.exports.startShift = async (req, res) => {
     const { userId, clientSiteId, clockInType, latitude, longitude, deviceType } = req.body;
@@ -96,6 +98,21 @@ module.exports.startShift = async (req, res) => {
 
         await newClockIn.save();
 
+        // Live event for admin
+
+        // const populatedClockIn = await ClockInOut.findById(newClockIn._id)
+        //     .populate('userId', 'firstName')
+        //     .populate('clientSiteId', 'siteName geofenceCenter');
+        // if (socket) {
+        //     socket.getIO().to('admin-room').emit('new-clock-in', {
+        //         officerId: userId,
+        //         clockInData: populatedClockIn,
+        //         timestamp: new Date()
+        //     });
+
+        //     socket.getInstance().sendActiveOfficersToAdmin();
+        // }
+
         const todayStart = localTime.clone().startOf("day").toDate();
         const todayEnd = localTime.clone().endOf("day").toDate();
 
@@ -119,7 +136,7 @@ module.exports.startShift = async (req, res) => {
         }
 
         if (clockInType === 1) {
-          sendClockInEmail(userId, clientSiteId, localTime);
+            sendClockInEmail(userId, clientSiteId, localTime);
         }
 
         res.status(201).json({ success: true, message: "Shift started.", data: newClockIn });
@@ -191,10 +208,10 @@ module.exports.endShift = async (req, res) => {
 
         const inDate = new Date(currentShift.inDate);
         const minutesBetween = Math.floor((nowUtc - inDate) / 60000);
-        const hoursBetween = (minutesBetween / 60).toFixed(2);
+        const hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
 
         currentShift.minutesBetween = minutesBetween;
-        currentShift.hoursBetween = parseFloat(hoursBetween);
+        currentShift.hoursBetween = hoursBetween;
 
         await currentShift.save();
 
@@ -208,19 +225,38 @@ module.exports.endShift = async (req, res) => {
             if (startShift) {
                 const startTime = moment(startShift.inDateLocal);
                 const endTime = moment(currentShift.outDateLocal);
-                const totalHours = endTime.diff(startTime, "hours", true).toFixed(2);
+                //const totalHours = endTime.diff(startTime, "hours", true).toFixed(2);
+                const totalHours = formatHoursAndMinutes(startTime, endTime);
 
                 await TimeSheet.create({
                     userId,
                     clientSiteId,
                     startDateTime: startTime.toISOString(),
                     endDateTime: endTime.toISOString(),
-                    totalHours: parseFloat(totalHours)
+                    totalHours: totalHours
                 });
 
                 sendClockOutEmail(userId, clientSiteId, localTime, totalHours);
             }
         }
+
+        // Live event for admin
+
+        // socket.getIO().to("admin-room").emit("officer-clocked-out", {
+        //     officerId: userId,
+        //     siteId: clientSiteId,
+        //     timestamp: new Date(),
+        //     clockOutType,
+        //     outLatitude,
+        //     outLongitude,
+        // });
+
+        // socket.getIO().to("admin-room").emit("officer-left-site", {
+        //     officerId: userId,
+        //     siteId: clientSiteId
+        // });
+
+        // socket.getInstance().sendActiveOfficersToAdmin();
 
         res.status(200).json({ success: true, message: "Shift ended successfully", data: currentShift });
     } catch (error) {
@@ -295,13 +331,12 @@ module.exports.getAll = async (req, res) => {
         }, {});
 
         const result = Object.values(groupedData).map(userData => {
-            const totalHours = Math.floor(userData.totalMinutes / 60);
             const remainingMinutes = userData.totalMinutes % 60;
             return {
                 userId: userData.userId,
                 records: userData.records,
                 totalMinutes: userData.totalMinutes,
-                totalHours,
+                totalHours: formatHoursAndMinutesByMinutes(userData.totalMinutes),
                 remainingMinutes
             };
         });
@@ -363,13 +398,12 @@ module.exports.getAllForUser = async (req, res) => {
         }, {});
 
         const result = Object.values(groupedData).map(userData => {
-            const totalHours = Math.floor(userData.totalMinutes / 60);
             const remainingMinutes = userData.totalMinutes % 60;
             return {
                 userId: userData.userId,
                 records: userData.records,
                 totalMinutes: userData.totalMinutes,
-                totalHours,
+                totalHours: formatHoursAndMinutesByMinutes(userData.totalMinutes),
                 remainingMinutes
             };
         });
@@ -406,13 +440,17 @@ module.exports.filterClockInOut = async (req, res) => {
 
         if (fromDate && toDate) {
             matchStage.createdAt = {
-                $gte: new Date(new Date(fromDate).setHours(23, 59, 59, 999)),
-                $lte: new Date(new Date(toDate).setHours(23, 59, 59, 999)),
+                $gte: new Date(fromDate + "T00:00:00.000Z"),
+                $lte: new Date(toDate + "T23:59:59.999Z")
             };
         } else if (fromDate) {
-            matchStage.createdAt = { $gte: new Date(fromDate) };
+            matchStage.createdAt = {
+                $gte: new Date(fromDate + "T00:00:00.000Z")
+            };
         } else if (toDate) {
-            matchStage.createdAt = { $lte: new Date(toDate) };
+            matchStage.createdAt = {
+                $lte: new Date(toDate + "T23:59:59.999Z")
+            };
         }
 
         pipeline.push({ $match: matchStage });
@@ -516,55 +554,6 @@ module.exports.filterClockInOut = async (req, res) => {
     }
 };
 
-module.exports.downloadFile = async (req, res) => {
-    try {
-        const clockInOutData = await ClockInOut.find()
-            .populate('clientSiteId userId')
-            .populate({
-                path: 'userId',
-                select: 'firstName lastName clientId',
-                populate: { path: 'clientId', select: 'companyName' }
-            });
-
-        const clockData = clockInOutData.map((clock) => ({
-            Client: clock.userId && clock.userId.clientId && clock.userId.clientId.companyName
-                ? clock.userId.clientId.companyName
-                : 'N/A',
-            Site: clock.clientSiteId ? clock.clientSiteId.siteName : 'N/A',
-            Officer_Name: clock.userId
-                ? `${clock.userId.firstName} ${clock.userId.lastName || ''}`.trim()
-                : 'N/A',
-            Clock_In: moment(clock.inDate).format("DD/MM/YYYY HH:mm:ss") || '',
-            Clock_Out: moment(clock.outDate).format("DD/MM/YYYY HH:mm:ss") || '',
-            Total_Minutes: clock.minutesBetween || 'N/A',
-            Hours: clock.hoursBetween || 'N/A',
-            Device_Type: clock.deviceType || "N/A",
-        }));
-
-        const workbook = XLSX.utils.book_new();
-        const worksheet = XLSX.utils.json_to_sheet(clockData);
-
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Clock In Out Detail");
-
-        const filePath = path.join(__dirname, "../uploads", `Clock_In_Out_Detail_${Date.now()}.xlsx`);
-
-        XLSX.writeFile(workbook, filePath, { bookType: 'xlsx', type: 'buffer' });
-
-        res.download(filePath, "Clock_In_Out_Detail.xlsx", (err) => {
-            if (err) {
-                res.status(500).send("Error downloading the file.");
-            } else {
-                fs.unlinkSync(filePath);
-            }
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-        });
-    }
-};
-
 module.exports.clockAdd = async (req, res) => {
     const { userId, clientSiteId, inDateLocal, outDateLocal, clockInType, clockOutType, day, comment } = req.body;
     try {
@@ -643,7 +632,8 @@ module.exports.updateClock = async (req, res) => {
 
         const differenceInMilliseconds = outDate - inDate;
         const minutesBetween = Math.floor(differenceInMilliseconds / (1000 * 60));
-        const hoursBetween = (minutesBetween / 60).toFixed(2);
+
+        const hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
 
         clockInRecord.inDateLocal = inDateLocal || clockInRecord.inDateLocal;
         clockInRecord.outDateLocal = outDateLocal || clockInRecord.outDateLocal;

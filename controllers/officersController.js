@@ -131,10 +131,9 @@ module.exports.officerUpdate = async (req, res) => {
   try {
     const { _id } = req.params;
     const {
-      firstName, hireDate, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2, isHandbookSigned,
+      firstName, hireDate, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2,
       city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
-      apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName,
-      officerSign, officerSignDate, isActive, notes
+      apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName, isActive, notes
     } = req.body;
 
     const existingUserName = await Officer.findOne({ userName, _id: { $ne: _id } });
@@ -184,9 +183,6 @@ module.exports.officerUpdate = async (req, res) => {
       payRateOvertime2,
       userName,
       companyName,
-      isHandbookSigned,
-      officerSign,
-      officerSignDate,
       isActive,
       notes
     };
@@ -598,7 +594,7 @@ module.exports.forgotPassword = async (req, res) => {
       </div>
     `;
 
-    const adminEmail = "vickyingenious@gmail.com"
+    const adminEmail = "vickyingenious@gmail.com" // info@securitybasegroup.com
     try {
       await sendEmail(adminEmail, subject, htmlContent);
 
@@ -705,7 +701,7 @@ module.exports.verifyOTP = async (req, res) => {
       </div>
     `;
 
-    const adminEmail = "vickyingenious@gmail.com"
+    const adminEmail = "vickyingenious@gmail.com"  // info@securitybasegroup.com
     try {
       await sendEmail(adminEmail, subject, htmlContent);
     } catch (emailError) {

@@ -41,8 +41,8 @@ const clockInOutSchema = new mongoose.Schema({
         default: 0,
     },
     hoursBetween: {
-        type: Number,
-        default: 0,
+        type: String,
+        default: "",
     },
     latitude: {
         type: Number,

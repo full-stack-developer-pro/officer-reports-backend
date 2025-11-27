@@ -1,0 +1,116 @@
+const socketIO = require('socket.io');
+const ClockInOut = require('../models/clockInOutModel');
+
+class SocketService {
+  constructor(server) {
+    this.io = socketIO(server, {
+      cors: {
+        origin: process.env.CLIENT_URL || "http://localhost:3000",
+        methods: ["GET", "POST"]
+      }
+    });
+    
+    this.activeOfficers = new Map();
+    this.setupSocketEvents();
+  }
+
+  setupSocketEvents() {
+    this.io.on('connection', (socket) => {
+      console.log('User connected:', socket.id);
+
+      socket.on('admin-join', (adminId) => {
+        socket.join('admin-room');
+        console.log(`Admin ${adminId} joined admin room`);
+        
+         this.sendActiveOfficersToAdmin();
+      });
+
+      socket.on('officer-join', async (officerId) => {
+        try {
+          const activeShift = await ClockInOut.findOne({
+            userId: officerId,
+            isComplete: false
+          }).populate('userId').populate('clientSiteId');
+
+          if (activeShift) {
+            socket.join(`officer-${officerId}`);
+            this.activeOfficers.set(officerId, socket.id);
+            
+            this.io.to('admin-room').emit('officer-clocked-in-live', {
+              officerId,
+              officerName: activeShift.userId.name,
+              siteName: activeShift.clientSiteId.siteName,
+              clockInTime: activeShift.inDate,
+              location: {
+                latitude: activeShift.latitude,
+                longitude: activeShift.longitude
+              },
+              socketId: socket.id
+            });
+            
+            console.log(`Officer ${officerId} joined live tracking`);
+          }
+        } catch (error) {
+          console.error('Error in officer-join:', error);
+        }
+      });
+
+      socket.on('update-location', (data) => {
+        this.io.to('admin-room').emit('officer-location-updated', data);
+      });
+
+      socket.on('disconnect', () => {
+        this.handleOfficerDisconnect(socket.id);
+      });
+    });
+  }
+
+  handleOfficerDisconnect(socketId) {
+    for (const [officerId, oSocketId] of this.activeOfficers.entries()) {
+      if (oSocketId === socketId) {
+        this.activeOfficers.delete(officerId);
+        this.io.to('admin-room').emit('officer-disconnected', { officerId });
+        console.log(`Officer ${officerId} disconnected`);
+        break;
+      }
+    }
+  }
+
+  async sendActiveOfficersToAdmin() {
+    try {
+      const activeShifts = await ClockInOut.find({
+        isComplete: false
+      })
+      .populate('userId', 'firstName')
+      .populate('clientSiteId', 'siteName geofenceCenter');
+
+      const activeOfficersData = activeShifts.map(shift => ({
+        officerId: shift.userId._id,
+        officerName: shift.userId.firstName,
+        siteName: shift.clientSiteId.siteName,
+        siteLocation: shift.clientSiteId.geofenceCenter,
+        clockInTime: shift.inDate,
+        currentLocation: {
+          latitude: shift.latitude,
+          longitude: shift.longitude
+        },
+        isOnline: this.activeOfficers.has(shift.userId._id.toString())
+      }));
+
+      this.io.to('admin-room').emit('active-officers-list', activeOfficersData);
+    } catch (error) {
+      console.error('Error sending active officers:', error);
+    }
+  }
+
+  async notifyOfficerClockOut(officerId) {
+    this.activeOfficers.delete(officerId);
+    this.io.to('admin-room').emit('officer-clocked-out-live', { officerId });
+  }
+
+  getIO() {
+    return this.io;
+  }
+}
+
+module.exports = SocketService;

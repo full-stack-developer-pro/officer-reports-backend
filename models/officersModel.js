@@ -22,18 +22,6 @@ const officersSchema = new mongoose.Schema({
     startDate: { type: Date, default: null },
     expiryDate: { type: Date, default: null },
   }],
-  officerSign: {
-    type: String,
-    default: ""
-  },
-  isHandbookSigned: {
-    type: Boolean,
-    default: false
-  },
-  officerSignDate: {
-    type: String,
-    default: ""
-  },
   notes: {
     type: String,
   },
@@ -65,8 +53,6 @@ const officersSchema = new mongoose.Schema({
   timeZoneId: { type: String },
   resetPasswordOTP: String,
   resetPasswordOTPExpires: Date,
-  resetPasswordToken: String,
-  resetPasswordExpires: Date,
   companyLogo: { type: Object, default: null },
   firstDayOfWeek: { type: Number, default: null },
   role: { type: String, enum: ['officer', 'clientUser', 'siteUser', 'CCR', 'admin'], default: 'officer' },

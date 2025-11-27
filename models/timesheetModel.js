@@ -19,7 +19,7 @@ const timeSheetSchema = new mongoose.Schema({
         type: String
     },
     totalHours: {
-        type: Number
+        type: String
     },
     officerApproval: {
         type: String,

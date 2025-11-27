@@ -45,76 +45,6 @@ async function sendEmail(to, subject, htmlContent) {
   }
 }
 
-// let brevoApi;
-// try {
-//   const apiInstance = new brevo.TransactionalEmailsApi();
-
-//   const apiKey = brevo.TransactionalEmailsApiApiKeys.apiKey;
-//   apiInstance.setApiKey(apiKey, BREVO_API_KEY);
-
-//   brevoApi = apiInstance;
-//   //console.log('Brevo API initialized successfully');
-// } catch (error) {
-//   console.error('Error initializing Brevo client:', error.message);
-//   try {
-//     const defaultClient = brevo.ApiClient.instance;
-//     if (defaultClient && defaultClient.authentications) {
-//       const apiKey = defaultClient.authentications['api-key'];
-//       apiKey.apiKey = BREVO_API_KEY;
-//       brevoApi = new brevo.TransactionalEmailsApi();
-//       console.log('Brevo API initialized with alternative method');
-//     }
-//   } catch (fallbackError) {
-//     console.error('Fallback initialization also failed:', fallbackError.message);
-//     brevoApi = null;
-//   }
-// }
-
-// if (!brevoApi) {
-//   try {
-//     brevoApi = new brevo.TransactionalEmailsApi();
-//     if (brevoApi && brevoApi.apiClient) {
-//       brevoApi.apiClient.authentications['api-key'].apiKey = BREVO_API_KEY;
-//     }
-//     console.log('Brevo API initialized with simple method');
-//   } catch (simpleError) {
-//     console.error('Simple initialization failed:', simpleError.message);
-//   }
-// }
-
-// async function sendEmail(to, subject, htmlContent) {
-//   try {
-//     const sendSmtpEmail = {
-//       sender: {
-//         name: 'Security Base Group',
-//         email: BREVO_SENDER_EMAIL
-//       },
-//       to: Array.isArray(to) ? to.map(email => ({ email })) : [{ email: to }],
-//       subject,
-//       htmlContent,
-//     };
-
-//     let response;
-
-//     if (brevoApi && typeof brevoApi.sendTransacEmail === 'function') {
-//       response = await brevoApi.sendTransacEmail(sendSmtpEmail);
-//     } else {
-//       const fallbackApi = new brevo.TransactionalEmailsApi();
-//       if (fallbackApi.apiClient) {
-//         fallbackApi.apiClient.authentications['api-key'].apiKey = BREVO_API_KEY;
-//       }
-//       response = await fallbackApi.sendTransacEmail(sendSmtpEmail);
-//     }
-
-//     console.log('Email sent successfully:', response.messageId || response);
-//     return response;
-//   } catch (error) {
-//     console.error('Error sending email:', error.message);
-//     console.error('Error details:', error);
-//     throw error;
-//   }
-// }
-
 async function sendOfficerLeftSiteEmail({ officerName, siteName, distance, allowedRadius, timestamp }) {
   try {
     const subject = `🚨 Officer Left Site Location - ${officerName}`;
@@ -293,7 +223,6 @@ async function sendClockInEmail(userId, siteId, clockInTime) {
     });
 
     await sendEmail(
-      //["vickyingenious@gmail.com", "ryanenterprise238@gmail.com"],
       ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
       subject,
       html
