@@ -5,6 +5,7 @@ const Site = require("../models/sitesModel");
 const ShiftAlert = require("../models/shiftAlertModel");
 const Officer = require("../models/officersModel");
 const TimeSheet = require("../models/timesheetModel");
+const ActiveSession = require('../models/visitorModel');
 const haversine = require('haversine');
 const mongoose = require("mongoose");
 const XLSX = require("xlsx");
@@ -54,6 +55,27 @@ module.exports.startShift = async (req, res) => {
             }
         }
 
+        // const activeSession = await ActiveSession.findOne({
+        //     userId,
+        //     isActive: true
+        // }).populate('clockInOutId');
+
+        // if (activeSession) {
+        //     if (activeSession.clientSiteId.toString() === clientSiteId) {
+        //         return res.status(400).json({
+        //             success: false,
+        //             message: "You have already started a shift at this site.",
+        //             data: null
+        //         });
+        //     } else {
+        //         return res.status(400).json({
+        //             success: false,
+        //             message: "You already have an ongoing shift at a different site. Complete it before starting a new shift.",
+        //             data: null
+        //         });
+        //     }
+        // }
+
         const siteLatitude = siteData.geofenceCenter.latitude;
         const siteLongitude = siteData.geofenceCenter.longitude;
         const geofenceRadius = siteData.geofenceRadius;
@@ -97,6 +119,23 @@ module.exports.startShift = async (req, res) => {
         });
 
         await newClockIn.save();
+
+        // const sessionToken = generateSessionToken();
+        // const activeSessionData = new ActiveSession({
+        //     userId,
+        //     clockInOutId: newClockIn._id,
+        //     clientSiteId,
+        //     deviceType,
+        //     deviceId: deviceId || generateDeviceId(req),
+        //     sessionToken
+        // });
+
+        // await activeSessionData.save();
+
+        // const responseData = {
+        //     ...newClockIn.toObject(),
+        //     sessionToken
+        // };
 
         // Live event for admin
 
