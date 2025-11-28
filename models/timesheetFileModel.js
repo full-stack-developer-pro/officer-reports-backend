@@ -5,10 +5,6 @@ const timeSheetFileSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "Officer"
     },
-    clientSiteId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Site"
-    },
     file: {
         type: String,
     }

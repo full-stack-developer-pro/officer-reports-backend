@@ -14,7 +14,7 @@ const fs = require("fs");
 const moment = require('moment-timezone');
 const { sendOfficerLeftSiteEmail, sendClockInEmail, sendClockOutEmail } = require('../services/emailService');
 const socket = require('../services/socketManager');
-const { formatHoursAndMinutes, formatHoursAndMinutesByMinutes } = require('../services/helper');
+const { formatHoursAndMinutes, formatHoursAndMinutesByMinutes, generateDeviceId, generateSessionToken } = require('../services/helper');
 
 module.exports.startShift = async (req, res) => {
     const { userId, clientSiteId, clockInType, latitude, longitude, deviceType } = req.body;
@@ -178,7 +178,7 @@ module.exports.startShift = async (req, res) => {
             sendClockInEmail(userId, clientSiteId, localTime);
         }
 
-        res.status(201).json({ success: true, message: "Shift started.", data: newClockIn });
+        res.status(201).json({ success: true, message: "Shift started.", data: responseData });
     } catch (error) {
         console.log(error)
         res.status(500).json({ success: false, message: "Internal Server Error.", error, data: null });

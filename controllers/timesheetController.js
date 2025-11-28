@@ -41,7 +41,7 @@ module.exports.updateTimeSheet = async (req, res) => {
         const hours = Math.floor(totalMinutes / 60);
         const minutes = totalMinutes % 60;
 
-        const totalHours = `${hours} hrs ${minutes} mins`;
+        const totalHours = `${hours} hr ${minutes} min`;
 
         const timeSheetData = await TimeSheet.findByIdAndUpdate(
             id,
@@ -203,11 +203,10 @@ module.exports.deleteTimeSheet = async (req, res) => {
 
 module.exports.timeSheetFileUpload = async (req, res) => {
     try {
-        const { userId, clientSiteId } = req.body;
+        const { userId } = req.body;
         const filePath = req.file.path;
         const timeSheetFileData = await TimeSheetFile.create({
             userId,
-            clientSiteId,
             file: filePath
         });
 
@@ -222,7 +221,6 @@ module.exports.getUserTimeSheetFiles = async (req, res) => {
     try {
         const { userId } = req.params;
         const files = await TimeSheetFile.find({ userId })
-        .populate({ path: "clientSiteId", select: "siteName" })
         .populate({ path: "userId", select: "firstName lastName" });
         return res.status(200).json({ success: true, message: "Files fetched successfully.", data: files });
     } catch (error) {

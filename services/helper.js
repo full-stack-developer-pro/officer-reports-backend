@@ -27,13 +27,13 @@ function formatHoursAndMinutesByMinutes(totalMinutes) {
     return result || "0 min";
 }
 
-// const generateSessionToken = () => {
-//   return require('crypto').randomBytes(32).toString('hex');
-// };
+const generateSessionToken = () => {
+  return require('crypto').randomBytes(32).toString('hex');
+};
 
-// const generateDeviceId = (req) => {
-//   return req.headers['user-agent'] + '-' + Date.now();
-// };
+const generateDeviceId = (req) => {
+  return req.headers['user-agent'] + '-' + Date.now();
+};
 
 const getActiveShift = async (userId) => {
   return await ActiveSession.findOne({ 
@@ -45,7 +45,7 @@ const getActiveShift = async (userId) => {
 module.exports = {
     formatHoursAndMinutes,
     formatHoursAndMinutesByMinutes,
-    // generateSessionToken,
-    // generateDeviceId,
+    generateSessionToken,
+    generateDeviceId,
     getActiveShift
 };
