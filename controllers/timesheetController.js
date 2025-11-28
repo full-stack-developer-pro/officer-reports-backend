@@ -1,6 +1,7 @@
 const TimeSheet = require("../models/timesheetModel");
 const TimeSheetFile = require("../models/timesheetFileModel");
 const moment = require("moment");
+const { formatHoursAndMinutes } = require("../services/helper");
 
 module.exports.createTimeSheet = async (req, res) => {
     try {
@@ -28,28 +29,18 @@ module.exports.updateTimeSheet = async (req, res) => {
         const start = new Date(startDateTime);
         const end = new Date(endDateTime);
 
-        const diffMs = end - start;
-
-        if (diffMs < 0) {
+        if (end < start) {
             return res.status(400).json({
                 success: false,
                 message: "endDateTime cannot be smaller than startDateTime"
             });
         }
 
-        const totalMinutes = Math.floor(diffMs / (1000 * 60));
-        const hours = Math.floor(totalMinutes / 60);
-        const minutes = totalMinutes % 60;
-
-        const totalHours = `${hours} hr ${minutes} min`;
+        const totalHours = formatHoursAndMinutes(start, end);
 
         const timeSheetData = await TimeSheet.findByIdAndUpdate(
             id,
-            {
-                startDateTime,
-                endDateTime,
-                totalHours
-            },
+            { startDateTime, endDateTime, totalHours },
             { new: true }
         );
 
