@@ -37,6 +37,7 @@ module.exports.clockOutSchema = Joi.object({
     clockOutType: Joi.number().required(),
     outLatitude: Joi.number().required(), 
     outLongitude: Joi.number().required(),
+    sessionToken: Joi.string().required(),
 });
 
 module.exports.clockAddSchema = Joi.object({

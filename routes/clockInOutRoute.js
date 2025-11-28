@@ -8,7 +8,8 @@ const auth = require("../services/roleService")
 
 
 app.post('/shift-start', checkUserAuth, auth.officer, Controller.startShift);
-app.post('/shift-end', checkUserAuth, auth.officer,  validator.body(clockValidator.clockOutSchema), Controller.endShift);  
+app.post('/shift-end', checkUserAuth, auth.officer,  validator.body(clockValidator.clockOutSchema), Controller.endShift); 
+app.get('/session/:userId', checkUserAuth, auth.officer, Controller.getActiveSession); 
 app.get('/get/:clientSiteId', checkUserAuth, auth.officer, Controller.getClockInOut);
 app.get('/getAll', checkUserAuth, auth.admin, Controller.getAll);
 app.get('/get-user-attendance/:siteId', checkUserAuth, auth.officer, Controller.getAllForUser);
@@ -21,6 +22,5 @@ app.get('/get-data/:userId', checkUserAuth, auth.admin, Controller.getUserAttend
 app.post('/check-location', checkUserAuth, Controller.checkOfficerLocation);
 app.get('/get-location-alerts', checkUserAuth, auth.admin, Controller.getOfficerLocationAlerts);
 app.get('/officers-on-site', checkUserAuth, Controller.getOfficersOnSite);
-app.post('/user-active-shift', checkUserAuth, auth.officer, Controller.getUserActiveShift);
 
 module.exports = (app);

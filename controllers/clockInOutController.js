@@ -5,7 +5,7 @@ const Site = require("../models/sitesModel");
 const ShiftAlert = require("../models/shiftAlertModel");
 const Officer = require("../models/officersModel");
 const TimeSheet = require("../models/timesheetModel");
-const ActiveSession = require('../models/visitorModel');
+const ActiveSession = require('../models/activeStatusModel');
 const haversine = require('haversine');
 const mongoose = require("mongoose");
 const XLSX = require("xlsx");
@@ -14,15 +14,40 @@ const fs = require("fs");
 const moment = require('moment-timezone');
 const { sendOfficerLeftSiteEmail, sendClockInEmail, sendClockOutEmail } = require('../services/emailService');
 const socket = require('../services/socketManager');
-const { formatHoursAndMinutes, formatHoursAndMinutesByMinutes, generateDeviceId, generateSessionToken } = require('../services/helper');
+const { formatHoursAndMinutes, formatHoursAndMinutesByMinutes, generateSessionToken } = require('../services/helper');
+
+function getClockInTypeString(type) {
+    switch (type) {
+        case 1: return "start-shift";
+        case 2: return "end-lunch";
+        case 3: return "end-break";
+        default: return "unknown";
+    }
+}
+
+function getClockOutTypeString(type) {
+    switch (type) {
+        case 1: return "end-shift";
+        case 2: return "start-lunch";
+        case 3: return "start-break";
+        default: return "unknown";
+    }
+}
+
+function getActionMessage(clockInType) {
+    switch (clockInType) {
+        case 1: return "Shift started";
+        case 2: return "Lunch break started";
+        case 3: return "Break started";
+        default: return "Action completed";
+    }
+}
 
 module.exports.startShift = async (req, res) => {
-    const { userId, clientSiteId, clockInType, latitude, longitude, deviceType } = req.body;
+    const { userId, clientSiteId, clockInType, latitude, longitude, deviceType, sessionToken } = req.body;
     try {
         const nowUtc = new Date();
-
         const localTime = moment.tz(nowUtc, "America/Los_Angeles");
-
         const day = localTime.format('dddd');
 
         const siteData = await Site.findById(clientSiteId);
@@ -33,48 +58,6 @@ module.exports.startShift = async (req, res) => {
                 data: null
             });
         }
-
-        const existingShift = await ClockInOut.findOne({
-            userId,
-            isComplete: false
-        });
-
-        if (existingShift) {
-            if (existingShift.clientSiteId.toString() === clientSiteId) {
-                return res.status(400).json({
-                    success: false,
-                    message: "You have already started a shift at this site.",
-                    data: null
-                });
-            } else {
-                return res.status(400).json({
-                    success: false,
-                    message: "You already have an ongoing shift at a different site. Complete it before starting a new shift.",
-                    data: null
-                });
-            }
-        }
-
-        // const activeSession = await ActiveSession.findOne({
-        //     userId,
-        //     isActive: true
-        // }).populate('clockInOutId');
-
-        // if (activeSession) {
-        //     if (activeSession.clientSiteId.toString() === clientSiteId) {
-        //         return res.status(400).json({
-        //             success: false,
-        //             message: "You have already started a shift at this site.",
-        //             data: null
-        //         });
-        //     } else {
-        //         return res.status(400).json({
-        //             success: false,
-        //             message: "You already have an ongoing shift at a different site. Complete it before starting a new shift.",
-        //             data: null
-        //         });
-        //     }
-        // }
 
         const siteLatitude = siteData.geofenceCenter.latitude;
         const siteLongitude = siteData.geofenceCenter.longitude;
@@ -102,43 +85,10 @@ module.exports.startShift = async (req, res) => {
             });
         }
 
-        const newClockIn = new ClockInOut({
-            userId,
-            clientSiteId,
-            inDate: nowUtc.toISOString(),
-            inDateLocal: localTime.format(),
-            isComplete: false,
-            minutesBetween: 0,
-            clockInType,
-            deviceType,
-            latitude,
-            longitude,
-            day,
-            distance: distance.toFixed(2),
-            locationRatingIn
-        });
+        const clockTypeString = getClockInTypeString(clockInType);
+        const actionMessage = getActionMessage(clockInType);
 
-        await newClockIn.save();
-
-        // const sessionToken = generateSessionToken();
-        // const activeSessionData = new ActiveSession({
-        //     userId,
-        //     clockInOutId: newClockIn._id,
-        //     clientSiteId,
-        //     deviceType,
-        //     deviceId: deviceId || generateDeviceId(req),
-        //     sessionToken
-        // });
-
-        // await activeSessionData.save();
-
-        // const responseData = {
-        //     ...newClockIn.toObject(),
-        //     sessionToken
-        // };
-
-        // Live event for admin
-
+        // Live event for admin (commented out as per your code)
         // const populatedClockIn = await ClockInOut.findById(newClockIn._id)
         //     .populate('userId', 'firstName')
         //     .populate('clientSiteId', 'siteName geofenceCenter');
@@ -148,55 +98,354 @@ module.exports.startShift = async (req, res) => {
         //         clockInData: populatedClockIn,
         //         timestamp: new Date()
         //     });
-
         //     socket.getInstance().sendActiveOfficersToAdmin();
         // }
 
-        const todayStart = localTime.clone().startOf("day").toDate();
-        const todayEnd = localTime.clone().endOf("day").toDate();
-
-        const schedule = await Schedule.findOne({
-            officerId: userId,
-            siteId: clientSiteId,
-            "dates.date": { $gte: todayStart, $lte: todayEnd }
-        });
-
-        if (schedule) {
-            const dateObj = schedule.dates.find(d =>
-                moment(d.date).isSame(localTime, "day")
-            );
-
-            if (dateObj) {
-                await Schedule.updateOne(
-                    { _id: schedule._id, "dates._id": dateObj._id },
-                    { $set: { "dates.$.lateNotified": true } }
-                );
-            }
-        }
-
         if (clockInType === 1) {
-            sendClockInEmail(userId, clientSiteId, localTime);
-        }
+            const activeSession = await ActiveSession.findOne({
+                userId,
+                isActive: true
+            });
 
-        res.status(201).json({ success: true, message: "Shift started.", data: newClockIn });
+            if (activeSession) {
+                if (activeSession.clientSiteId.toString() === clientSiteId) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "You have already started a shift at this site.",
+                        data: null
+                    });
+                } else {
+                    return res.status(400).json({
+                        success: false,
+                        message: "You already have an ongoing shift at a different site. Complete it before starting a new shift.",
+                        data: null
+                    });
+                }
+            }
+
+            const newClockIn = new ClockInOut({
+                userId,
+                clientSiteId,
+                inDate: nowUtc.toISOString(),
+                inDateLocal: localTime.format(),
+                isComplete: false,
+                minutesBetween: 0,
+                clockInType: 1,
+                deviceType,
+                latitude,
+                longitude,
+                day,
+                distance: distance.toFixed(2),
+                locationRatingIn
+            });
+
+            await newClockIn.save();
+
+            const newSessionToken = generateSessionToken();
+            const activeSessionData = new ActiveSession({
+                userId,
+                clockInOutId: newClockIn._id,
+                clientSiteId,
+                deviceType,
+                sessionToken: newSessionToken,
+                lastClockType: clockTypeString
+            });
+
+            await activeSessionData.save();
+
+            const todayStart = localTime.clone().startOf("day").toDate();
+            const todayEnd = localTime.clone().endOf("day").toDate();
+
+            const schedule = await Schedule.findOne({
+                officerId: userId,
+                siteId: clientSiteId,
+                "dates.date": { $gte: todayStart, $lte: todayEnd }
+            });
+
+            if (schedule) {
+                const dateObj = schedule.dates.find(d =>
+                    moment(d.date).isSame(localTime, "day")
+                );
+
+                if (dateObj) {
+                    await Schedule.updateOne(
+                        { _id: schedule._id, "dates._id": dateObj._id },
+                        { $set: { "dates.$.lateNotified": true } }
+                    );
+                }
+            }
+
+            if (clockInType === 1) {
+                sendClockInEmail(userId, clientSiteId, localTime);
+            }
+
+            const responseData = {
+                ...newClockIn.toObject(),
+                sessionToken: newSessionToken
+            };
+
+            res.status(201).json({
+                success: true,
+                message: actionMessage,
+                data: responseData
+            });
+
+        } else {
+            if (!sessionToken) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Session token is required to start lunch or break.",
+                    data: null
+                });
+            }
+
+            const activeSession = await ActiveSession.findOne({
+                userId,
+                isActive: true,
+                sessionToken: sessionToken
+            }).populate('clockInOutId');
+
+            if (!activeSession) {
+                return res.status(400).json({
+                    success: false,
+                    message: "No active shift found. Please start a shift first.",
+                    data: null
+                });
+            }
+
+            const newClockIn = new ClockInOut({
+                userId,
+                clientSiteId,
+                inDate: nowUtc.toISOString(),
+                inDateLocal: localTime.format(),
+                isComplete: false,
+                minutesBetween: 0,
+                clockInType,
+                deviceType,
+                latitude,
+                longitude,
+                day,
+                distance: distance.toFixed(2),
+                locationRatingIn
+            });
+
+            await newClockIn.save();
+
+            activeSession.clockInOutId = newClockIn._id;
+            activeSession.lastActivity = new Date();
+            activeSession.lastClockType = clockTypeString;
+            await activeSession.save();
+
+            const responseData = {
+                ...newClockIn.toObject(),
+                sessionToken: activeSession.sessionToken
+            };
+
+            res.status(201).json({
+                success: true,
+                message: actionMessage,
+                data: responseData
+            });
+        }
     } catch (error) {
         console.log(error)
-        res.status(500).json({ success: false, message: "Internal Server Error.", error, data: null });
+        res.status(500).json({ 
+            success: false, 
+            message: "Internal Server Error.", 
+            error, 
+            data: null 
+        });
     }
 };
 
+// module.exports.startShift = async (req, res) => {
+//     const { userId, clientSiteId, clockInType, latitude, longitude, deviceType } = req.body;
+//     try {
+//         const nowUtc = new Date();
+
+//         const localTime = moment.tz(nowUtc, "America/Los_Angeles");
+
+//         const day = localTime.format('dddd');
+
+//         const siteData = await Site.findById(clientSiteId);
+//         if (!siteData) {
+//             return res.status(404).json({
+//                 success: false,
+//                 message: "Site not found.",
+//                 data: null
+//             });
+//         }
+
+//         const existingShift = await ClockInOut.findOne({
+//             userId,
+//             isComplete: false
+//         });
+
+//         if (existingShift) {
+//             if (existingShift.clientSiteId.toString() === clientSiteId) {
+//                 return res.status(400).json({
+//                     success: false,
+//                     message: "You have already started a shift at this site.",
+//                     data: null
+//                 });
+//             } else {
+//                 return res.status(400).json({
+//                     success: false,
+//                     message: "You already have an ongoing shift at a different site. Complete it before starting a new shift.",
+//                     data: null
+//                 });
+//             }
+//         }
+
+//         // const activeSession = await ActiveSession.findOne({
+//         //     userId,
+//         //     isActive: true
+//         // }).populate('clockInOutId');
+
+//         // if (activeSession) {
+//         //     if (activeSession.clientSiteId.toString() === clientSiteId) {
+//         //         return res.status(400).json({
+//         //             success: false,
+//         //             message: "You have already started a shift at this site.",
+//         //             data: null
+//         //         });
+//         //     } else {
+//         //         return res.status(400).json({
+//         //             success: false,
+//         //             message: "You already have an ongoing shift at a different site. Complete it before starting a new shift.",
+//         //             data: null
+//         //         });
+//         //     }
+//         // }
+
+//         const siteLatitude = siteData.geofenceCenter.latitude;
+//         const siteLongitude = siteData.geofenceCenter.longitude;
+//         const geofenceRadius = siteData.geofenceRadius;
+
+//         const start = { latitude: parseFloat(latitude), longitude: parseFloat(longitude) };
+//         const end = { latitude: siteLatitude, longitude: siteLongitude };
+//         const distance = haversine(start, end, { unit: 'meter' });
+
+//         let locationRatingIn;
+//         if (distance <= 100) {
+//             locationRatingIn = "Very Good";
+//         } else if (distance <= 200) {
+//             locationRatingIn = "Good";
+//         } else {
+//             locationRatingIn = "Average";
+//         }
+
+//         if (distance > geofenceRadius) {
+//             return res.status(200).json({
+//                 success: true,
+//                 message: "You are not at the site location.",
+//                 distance,
+//                 data: null
+//             });
+//         }
+
+//         const newClockIn = new ClockInOut({
+//             userId,
+//             clientSiteId,
+//             inDate: nowUtc.toISOString(),
+//             inDateLocal: localTime.format(),
+//             isComplete: false,
+//             minutesBetween: 0,
+//             clockInType,
+//             deviceType,
+//             latitude,
+//             longitude,
+//             day,
+//             distance: distance.toFixed(2),
+//             locationRatingIn
+//         });
+
+//         await newClockIn.save();
+
+//         // const sessionToken = generateSessionToken();
+//         // const activeSessionData = new ActiveSession({
+//         //     userId,
+//         //     clockInOutId: newClockIn._id,
+//         //     clientSiteId,
+//         //     deviceType,
+//         //     deviceId: deviceId || generateDeviceId(req),
+//         //     sessionToken
+//         // });
+
+//         // await activeSessionData.save();
+
+//         // const responseData = {
+//         //     ...newClockIn.toObject(),
+//         //     sessionToken
+//         // };
+
+//         // Live event for admin
+
+//         // const populatedClockIn = await ClockInOut.findById(newClockIn._id)
+//         //     .populate('userId', 'firstName')
+//         //     .populate('clientSiteId', 'siteName geofenceCenter');
+//         // if (socket) {
+//         //     socket.getIO().to('admin-room').emit('new-clock-in', {
+//         //         officerId: userId,
+//         //         clockInData: populatedClockIn,
+//         //         timestamp: new Date()
+//         //     });
+
+//         //     socket.getInstance().sendActiveOfficersToAdmin();
+//         // }
+
+//         const todayStart = localTime.clone().startOf("day").toDate();
+//         const todayEnd = localTime.clone().endOf("day").toDate();
+
+//         const schedule = await Schedule.findOne({
+//             officerId: userId,
+//             siteId: clientSiteId,
+//             "dates.date": { $gte: todayStart, $lte: todayEnd }
+//         });
+
+//         if (schedule) {
+//             const dateObj = schedule.dates.find(d =>
+//                 moment(d.date).isSame(localTime, "day")
+//             );
+
+//             if (dateObj) {
+//                 await Schedule.updateOne(
+//                     { _id: schedule._id, "dates._id": dateObj._id },
+//                     { $set: { "dates.$.lateNotified": true } }
+//                 );
+//             }
+//         }
+
+//         if (clockInType === 1) {
+//             sendClockInEmail(userId, clientSiteId, localTime);
+//         }
+
+//         res.status(201).json({ success: true, message: "Shift started.", data: newClockIn });
+//     } catch (error) {
+//         console.log(error)
+//         res.status(500).json({ success: false, message: "Internal Server Error.", error, data: null });
+//     }
+// };
+
 module.exports.endShift = async (req, res) => {
-    const { userId, clockOutType, clientSiteId, outLatitude, outLongitude } = req.body;
+    const { userId, clockOutType, clientSiteId, outLatitude, outLongitude, sessionToken } = req.body;
 
     try {
-        const currentShift = await ClockInOut.findOne({
+        const activeSession = await ActiveSession.findOne({
             userId,
-            isComplete: false
-        });
+            isActive: true,
+            sessionToken
+        }).populate('clockInOutId');
 
-        if (!currentShift) {
-            return res.status(400).json({ success: false, message: "No active shift found", data: null });
+        if (!activeSession) {
+            return res.status(400).json({
+                success: false,
+                message: "No active shift found or session expired",
+                data: null
+            });
         }
+
+        const currentShift = activeSession.clockInOutId;
 
         const siteData = await Site.findById(clientSiteId);
         if (!siteData) {
@@ -233,6 +482,8 @@ module.exports.endShift = async (req, res) => {
             });
         }
 
+        const clockTypeString = getClockOutTypeString(clockOutType);
+
         const nowUtc = new Date();
         const localTime = moment.tz(nowUtc, "America/Los_Angeles");
 
@@ -255,6 +506,17 @@ module.exports.endShift = async (req, res) => {
         await currentShift.save();
 
         if (clockOutType === 1) {
+            activeSession.isActive = false;
+            activeSession.lastActivity = new Date();
+            activeSession.lastClockType = clockTypeString;
+            await activeSession.save();
+        } else {
+            activeSession.lastActivity = new Date();
+            activeSession.lastClockType = clockTypeString;
+            await activeSession.save();
+        }
+
+        if (clockOutType === 1) {
             const startShift = await ClockInOut.findOne({
                 userId,
                 clientSiteId,
@@ -264,7 +526,6 @@ module.exports.endShift = async (req, res) => {
             if (startShift) {
                 const startTime = moment(startShift.inDateLocal);
                 const endTime = moment(currentShift.outDateLocal);
-                //const totalHours = endTime.diff(startTime, "hours", true).toFixed(2);
                 const totalHours = formatHoursAndMinutes(startTime, endTime);
 
                 await TimeSheet.create({
@@ -301,6 +562,40 @@ module.exports.endShift = async (req, res) => {
     } catch (error) {
         console.log(error)
         res.status(500).json({ success: false, message: "Internal Server Error.", error, data: null });
+    }
+};
+
+module.exports.getActiveSession = async (req, res) => {
+    const { userId } = req.params;
+    try {
+        const activeSession = await ActiveSession.findOne({
+            userId,
+            isActive: true
+        }).populate('clockInOutId');
+
+        if (!activeSession) {
+            return res.status(200).json({
+                success: true,
+                hasActiveSession: false,
+                data: null
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            hasActiveSession: true,
+            data: {
+                shift: activeSession.clockInOutId,
+                sessionToken: activeSession.sessionToken,
+                lastClockType: activeSession.lastClockType
+            }
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            error
+        });
     }
 };
 
@@ -995,40 +1290,6 @@ module.exports.getOfficersOnSite = async (req, res) => {
             success: true,
             message: "Officers on site retrieved successfully.",
             data: activeShifts
-        });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ success: false, message: "Internal server error" });
-    }
-};
-
-module.exports.getUserActiveShift = async (req, res) => {
-    try {
-        const { userId, siteId } = req.body;
-
-        if (!userId || !siteId) {
-            return res.status(400).json({
-                success: false,
-                message: "Missing userId or siteId in request body."
-            });
-        }
-
-        const activeShift = await ClockInOut.findOne({
-            userId,
-            clientSiteId: siteId,
-            isComplete: false
-        });
-        if (!activeShift) {
-            return res.status(200).json({
-                success: true,
-                message: "No active shift found.",
-                data: null
-            });
-        }
-        return res.status(200).json({
-            success: true,
-            message: "User active shift retrieved successfully.",
-            data: activeShift
         });
     } catch (error) {
         console.error(error);
