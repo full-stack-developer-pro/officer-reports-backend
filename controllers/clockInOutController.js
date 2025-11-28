@@ -178,7 +178,7 @@ module.exports.startShift = async (req, res) => {
             sendClockInEmail(userId, clientSiteId, localTime);
         }
 
-        res.status(201).json({ success: true, message: "Shift started.", data: responseData });
+        res.status(201).json({ success: true, message: "Shift started.", data: newClockIn });
     } catch (error) {
         console.log(error)
         res.status(500).json({ success: false, message: "Internal Server Error.", error, data: null });
