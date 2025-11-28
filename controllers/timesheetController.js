@@ -1,4 +1,5 @@
 const TimeSheet = require("../models/timesheetModel");
+const TimeSheetFile = require("../models/timesheetFileModel");
 const moment = require("moment");
 
 module.exports.createTimeSheet = async (req, res) => {
@@ -22,23 +23,59 @@ module.exports.createTimeSheet = async (req, res) => {
 module.exports.updateTimeSheet = async (req, res) => {
     try {
         const { id } = req.params;
-        const { userId, clientSiteId, comment, startDateTime, endDateTime, totalHours } = req.body;
+        const { startDateTime, endDateTime } = req.body;
 
-        const timeSheetData = await TimeSheet.findByIdAndUpdate(id, {
-            userId, clientSiteId, comment, startDateTime, endDateTime, totalHours
-        }, { new: true });
+        const start = new Date(startDateTime);
+        const end = new Date(endDateTime);
 
-        if (!timeSheetData) {
-            return res.status(404).json({ success: false, message: "Sheet not found", data: null });
+        const diffMs = end - start;
+
+        if (diffMs < 0) {
+            return res.status(400).json({
+                success: false,
+                message: "endDateTime cannot be smaller than startDateTime"
+            });
         }
 
-        return res.status(200).json({ success: true, message: "Data Updated Successfully", data: timeSheetData });
+        const totalMinutes = Math.floor(diffMs / (1000 * 60));
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+
+        const totalHours = `${hours} hrs ${minutes} mins`;
+
+        const timeSheetData = await TimeSheet.findByIdAndUpdate(
+            id,
+            {
+                startDateTime,
+                endDateTime,
+                totalHours
+            },
+            { new: true }
+        );
+
+        if (!timeSheetData) {
+            return res.status(404).json({
+                success: false,
+                message: "Sheet not found",
+                data: null
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Data Updated Successfully",
+            data: timeSheetData
+        });
 
     } catch (error) {
         console.error(error);
-        return res.status(500).json({ success: false, message: "Internal Server Error", data: null });
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            data: null
+        });
     }
-}
+};
 
 module.exports.updateTimeSheetStatus = async (req, res) => {
     try {
@@ -158,6 +195,36 @@ module.exports.deleteTimeSheet = async (req, res) => {
         }
 
         return res.status(200).json({ success: true, message: "Time Sheet Deleted Successfully.", data: timeSheetData });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
+    }
+}
+
+module.exports.timeSheetFileUpload = async (req, res) => {
+    try {
+        const { userId, clientSiteId } = req.body;
+        const filePath = req.file.path;
+        const timeSheetFileData = await TimeSheetFile.create({
+            userId,
+            clientSiteId,
+            file: filePath
+        });
+
+        return res.status(201).json({ success: true, message: "Time Sheet File Uploaded Successfully.", data: timeSheetFileData });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
+    }
+}
+
+module.exports.getUserTimeSheetFiles = async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const files = await TimeSheetFile.find({ userId })
+        .populate({ path: "clientSiteId", select: "siteName" })
+        .populate({ path: "userId", select: "firstName lastName" });
+        return res.status(200).json({ success: true, message: "Files fetched successfully.", data: files });
     } catch (error) {
         console.error(error);
         return res.status(500).json({ success: false, message: "Internal Server Error.", data: null });
