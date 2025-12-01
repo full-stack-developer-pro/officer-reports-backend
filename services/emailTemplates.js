@@ -16,7 +16,7 @@ async function dailyActivityTemplate(report) {
         : "No observations provided.";
 
     const clientEmail = client?.emailAddress || null;
-    const adminEmail = "gurleenkaur58881@gmail.com";
+    const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
         to: [clientEmail, adminEmail].filter(e => !!e),    //[client.emailAddress, "gurleenkaur58881@gmail.com"],
@@ -40,7 +40,7 @@ async function incidentReportTemplate(report) {
     const officer = await Officer.findById(report.userId);
 
     const clientEmail = client?.emailAddress || null;
-    const adminEmail = "gurleenkaur58881@gmail.com";
+    const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
         to: [clientEmail, adminEmail].filter(e => !!e),
@@ -59,7 +59,7 @@ async function maintenanceReportTemplate(report) {
     const officer = await Officer.findById(report.userId);
 
     const clientEmail = client?.emailAddress || null;
-    const adminEmail = "gurleenkaur58881@gmail.com";
+    const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
         to: [clientEmail, adminEmail].filter(e => !!e),
@@ -80,7 +80,7 @@ async function parkingViolationReportTemplate(report) {
     const officer = await Officer.findById(report.userId);
 
     const clientEmail = client?.emailAddress || null;
-    const adminEmail = "gurleenkaur58881@gmail.com";
+    const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
         to: [clientEmail, adminEmail].filter(e => !!e),
@@ -103,7 +103,7 @@ async function passOnLogReportTemplate(report) {
     const officer = await Officer.findById(report.userId);
 
     const clientEmail = client?.emailAddress || null;
-    const adminEmail = "gurleenkaur58881@gmail.com";
+    const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
         to: [clientEmail, adminEmail].filter(e => !!e),
@@ -124,7 +124,7 @@ async function temperatureLogReportTemplate(report) {
     const officer = await Officer.findById(report.userId);
 
     const clientEmail = client?.emailAddress || null;
-    const adminEmail = "gurleenkaur58881@gmail.com";
+    const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
         to: [clientEmail, adminEmail].filter(e => !!e),
@@ -145,7 +145,7 @@ async function tourStopCheckInOutReportTemplate(report) {
     const officer = await Officer.findById(report.userId);
 
     const clientEmail = client?.emailAddress || null;
-    const adminEmail = "gurleenkaur58881@gmail.com";
+    const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
         to: [clientEmail, adminEmail].filter(e => !!e),
@@ -165,7 +165,7 @@ async function truckCheckInOutReportTemplate(report) {
     const officer = await Officer.findById(report.userId);
 
     const clientEmail = client?.emailAddress || null;
-    const adminEmail = "gurleenkaur58881@gmail.com";
+    const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
         to: [clientEmail, adminEmail].filter(e => !!e),
@@ -188,7 +188,7 @@ async function visitorLogTemplate(report) {
     const officer = await Officer.findById(report.userId);
 
     const clientEmail = client?.emailAddress || null;
-    const adminEmail = "gurleenkaur58881@gmail.com";
+    const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
         to: [clientEmail, adminEmail].filter(e => !!e),

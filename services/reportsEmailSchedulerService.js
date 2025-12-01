@@ -82,7 +82,7 @@ async function sendEmailAPI(to, subject, htmlContent) {
             htmlContent: htmlContent,
         };
 
-        const response = await axios.post(
+         await axios.post(
             "https://api.brevo.com/v3/smtp/email",
             payload,
             {

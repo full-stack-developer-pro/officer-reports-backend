@@ -18,7 +18,7 @@ const sendExpiryReminders = async (silent = false) => {
     });
 
     const ADMIN_EMAILS = [
-      "teamsupport@securitybasegroup.com", "gurleenkaur58881@gmail.com"
+      "teamsupport@securitybasegroup.com"
     ];
 
     const adminEmails = ADMIN_EMAILS;
@@ -375,7 +375,7 @@ async function sendLateOfficerNotification(officerName, siteName, startTime, now
     });
 
     await emailService.sendEmail(
-      ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
+      ['teamsupport@securitybasegroup.com', 'musa@securitybasegroup.com'],
       subject,
       html
     );

@@ -4,7 +4,6 @@ const Officer = require('../models/officersModel');
 const Site = require('../models/sitesModel');
 const IncidentReport = require("../models/incidentReportModel");
 const createNotification = require('./notificationService');
-const nodemailer = require('nodemailer');
 const axios = require('axios');
 
 async function sendEmail(to, subject, htmlContent) {
@@ -30,52 +29,13 @@ async function sendEmail(to, subject, htmlContent) {
       }
     );
 
-    console.log("Email sent successfully:", response.data.messageId || response.data);
+    //console.log("Email sent successfully:", response.data.messageId || response.data);
     return response.data;
   } catch (error) {
     console.error("Error sending email:", error.response?.data || error.message);
     throw error;
   }
 }
-
-// const transporter = nodemailer.createTransport({
-//   host: process.env.BREVO_SMTP_HOST,
-//   port: process.env.BREVO_SMTP_PORT,
-//   secure: false,
-//   auth: {
-//     user: process.env.BREVO_SMTP_USER,
-//     pass: process.env.BREVO_SMTP_PASSWORD,
-//   },
-// });
-
-// transporter.verify(function (error, success) {
-//   if (error) {
-//     console.error('SMTP connection error:', error);
-//   } else {
-//     //console.log('Brevo SMTP server is ready');
-//   }
-// });
-
-// async function sendEmail(to, subject, htmlContent) {
-//   try {
-//     const mailOptions = {
-//       from: {
-//         name: 'Security Base Group',
-//         address: process.env.BREVO_SENDER_EMAIL
-//       },
-//       to: Array.isArray(to) ? to : [to],
-//       subject: subject,
-//       html: htmlContent,
-//     };
-
-//     const result = await transporter.sendMail(mailOptions);
-//     console.log('Email sent successfully:', result.messageId);
-//     return result;
-//   } catch (error) {
-//     console.error('Error sending email:', error.message);
-//     throw error;
-//   }
-// }
 
 async function sendOfficerLeftSiteEmail({ officerName, siteName, distance, allowedRadius, timestamp }) {
   try {
