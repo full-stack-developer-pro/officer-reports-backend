@@ -3,7 +3,6 @@ const Site = require("../models/sitesModel");
 const Officer = require("../models/officersModel");
 const Client = require("../models/clientModel");
 const response = require("../services/response");
-const { transporter } = require("../services/emailService");
 const mongoose = require("mongoose");
 
 module.exports.sosSend = async (req, res) => {
@@ -32,25 +31,25 @@ module.exports.sosSend = async (req, res) => {
             });
         }
 
-        const client = await Client.findById(clientSite.clientId).populate("adminId");
+        // const client = await Client.findById(clientSite.clientId).populate("adminId");
 
-        const clientEmail = client.emailAddress;
-        const adminEmail = client.adminId.emailAddress;
+        // const clientEmail = client.emailAddress;
+        // const adminEmail = client.adminId.emailAddress;
 
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: [clientEmail, adminEmail],
-            subject: "New SOS Triggered.",
-            html: `
-                <h3>New SOS Triggered By ${user.firstName}</h3>
-                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
-                <p>Site Name: ${site.siteName}</p>
-            `
-        };
-        try {
-             transporter.sendMail(mailOptions);
-        } catch (emailError) {
-        }
+        // const mailOptions = {
+        //     from: process.env.EMAIL_USER,
+        //     to: [clientEmail, adminEmail],
+        //     subject: "New SOS Triggered.",
+        //     html: `
+        //         <h3>New SOS Triggered By ${user.firstName}</h3>
+        //         <p>Officer Name: ${user.firstName} ${user.lastName}</p>
+        //         <p>Site Name: ${site.siteName}</p>
+        //     `
+        // };
+        // try {
+        //      transporter.sendMail(mailOptions);
+        // } catch (emailError) {
+        // }
 
         return res.status(201).json({ success: true, message: "SOS send successfully.", data: savedData });
     } catch (error) {

@@ -3,7 +3,6 @@ const response = require("../services/response");
 const Site = require("../models/sitesModel");
 const Client = require("../models/clientModel");
 const Officer = require("../models/officersModel");
-const { transporter } = require("../services/emailService");
 
 module.exports.incedentChecklistAdd = async (req, res) => {
     try {
@@ -26,37 +25,37 @@ module.exports.incedentChecklistAdd = async (req, res) => {
 
         const savedData = await reportData.save();
 
-        const user = await Officer.findById(userData._id).select("firstName lastName");
+        // const user = await Officer.findById(userData._id).select("firstName lastName");
 
-        const clientSite = await Site.findById(clientSiteId);
-        if (!clientSite) {
-            return res.status(404).json({
-                success: false,
-                message: "Client site not found.",
-                data: null,
-            });
-        }
+        // const clientSite = await Site.findById(clientSiteId);
+        // if (!clientSite) {
+        //     return res.status(404).json({
+        //         success: false,
+        //         message: "Client site not found.",
+        //         data: null,
+        //     });
+        // }
 
-        const client = await Client.findById(clientSite.clientId).populate("adminId");
+        // const client = await Client.findById(clientSite.clientId).populate("adminId");
 
-        const clientEmail = client.emailAddress;
-        const adminEmail = client.adminId.emailAddress;
+        // const clientEmail = client.emailAddress;
+        // const adminEmail = client.adminId.emailAddress;
 
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: [clientEmail, adminEmail],
-            subject: "New Incedent Check List Report",
-            html: `
-                <h3>New Incedent Check List Report Added By ${user.firstName}</h3>
-                <p>Officer Name: ${user.firstName} ${user.lastName}</p>
-                <p>Site Name: ${site.siteName}</p>
-                <p>Incident Type: ${incidentType}</p>
-            `
-        };
-        try {
-            await transporter.sendMail(mailOptions);
-        } catch (emailError) {
-        }
+        // const mailOptions = {
+        //     from: process.env.EMAIL_USER,
+        //     to: [clientEmail, adminEmail],
+        //     subject: "New Incedent Check List Report",
+        //     html: `
+        //         <h3>New Incedent Check List Report Added By ${user.firstName}</h3>
+        //         <p>Officer Name: ${user.firstName} ${user.lastName}</p>
+        //         <p>Site Name: ${site.siteName}</p>
+        //         <p>Incident Type: ${incidentType}</p>
+        //     `
+        // };
+        // try {
+        //     await transporter.sendMail(mailOptions);
+        // } catch (emailError) {
+        // }
 
         return res.status(201).json({ success: true, message: "Incedent Checklist Add Successfully", data: savedData });
     } catch (error) {

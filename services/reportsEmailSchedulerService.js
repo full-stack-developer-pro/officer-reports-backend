@@ -1,4 +1,5 @@
 const Site = require('../models/sitesModel');
+const axios = require("axios");
 const moment = require('moment');
 const cron = require('node-cron');
 const { dailyActivityTemplate,
@@ -10,7 +11,6 @@ const { dailyActivityTemplate,
     temperatureLogReportTemplate,
     tourStopCheckInOutReportTemplate,
     truckCheckInOutReportTemplate } = require('./emailTemplates');
-const { transporter } = require('./emailService');
 const reportModels = [
     {
         name: 'DailyActivityReport',
@@ -68,37 +68,40 @@ const reportModels = [
     },
 ];
 
-async function sendSMTPEmail(to, subject, htmlContent) {
+async function sendEmailAPI(to, subject, htmlContent) {
     try {
-        const mailOptions = {
-            from: {
-                name: 'Security Base Group',
-                address: process.env.BREVO_SENDER_EMAIL
+        const payload = {
+            sender: {
+                name: "Security Base Group",
+                email: process.env.BREVO_SENDER_EMAIL,
             },
-            to: Array.isArray(to) ? to : [to],
-            subject,
-            html: htmlContent,
+            to: Array.isArray(to)
+                ? to.map(email => ({ email }))
+                : [{ email: to }],
+            subject: subject,
+            htmlContent: htmlContent,
         };
 
-        const result = await transporter.sendMail(mailOptions);
-        console.log("SMTP Email sent:", result.messageId);
+        const response = await axios.post(
+            "https://api.brevo.com/v3/smtp/email",
+            payload,
+            {
+                headers: {
+                    "api-key": process.env.BREVO_API_KEY,
+                    "Content-Type": "application/json",
+                },
+            }
+        );
         return true;
 
     } catch (error) {
-        console.error('Error sending SMTP email:', error.message);
+        console.error("Brevo API email error:", error.response?.data || error.message);
         throw error;
     }
 }
 
-
 async function sendEmail(emailData) {
-    try {
-        await sendSMTPEmail(emailData.to, emailData.subject, emailData.html);
-        return true;
-    } catch (error) {
-        console.error('Error sending email:', error);
-        throw error;
-    }
+    return sendEmailAPI(emailData.to, emailData.subject, emailData.html);
 }
 
 async function processReports() {
