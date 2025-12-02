@@ -165,3 +165,30 @@ module.exports.updateStatus = async (req, res) => {
     });
   }
 };
+
+module.exports.deleteVacation = async (req, res) => {
+    try {
+        const { _id } = req.params;
+        const deletedVacation = await Vacation.findByIdAndDelete(_id);
+
+        if (!deletedVacation) {
+            return res.status(404).json({
+                success: false,
+                message: "Vacation not found.",
+                data: null,
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Vacation deleted successfully.",
+            data: deletedVacation,
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};

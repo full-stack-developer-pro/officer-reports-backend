@@ -6,10 +6,11 @@ class SocketService {
     this.io = socketIO(server, {
       cors: {
         origin: process.env.CLIENT_URL || "http://localhost:3000",
-        methods: ["GET", "POST"]
+        methods: ["GET", "POST", "PUT", "DELETE"],
+        credentials: true
       }
     });
-    
+
     this.activeOfficers = new Map();
     this.setupSocketEvents();
   }
@@ -21,8 +22,8 @@ class SocketService {
       socket.on('admin-join', (adminId) => {
         socket.join('admin-room');
         console.log(`Admin ${adminId} joined admin room`);
-        
-         this.sendActiveOfficersToAdmin();
+
+        this.sendActiveOfficersToAdmin();
       });
 
       socket.on('officer-join', async (officerId) => {
@@ -35,7 +36,7 @@ class SocketService {
           if (activeShift) {
             socket.join(`officer-${officerId}`);
             this.activeOfficers.set(officerId, socket.id);
-            
+
             this.io.to('admin-room').emit('officer-clocked-in-live', {
               officerId,
               officerName: activeShift.userId.name,
@@ -47,7 +48,7 @@ class SocketService {
               },
               socketId: socket.id
             });
-            
+
             console.log(`Officer ${officerId} joined live tracking`);
           }
         } catch (error) {
@@ -55,8 +56,23 @@ class SocketService {
         }
       });
 
-      socket.on('update-location', (data) => {
-        this.io.to('admin-room').emit('officer-location-updated', data);
+      // socket.on('update-location', (data) => {
+      //   this.io.to('admin-room').emit('officer-location-updated', data);
+      // });
+
+      socket.on('update-location', async (data) => {
+        try {
+          await ClockInOut.findOneAndUpdate(
+            { userId: data.officerId, isComplete: false },
+            {
+              latitude: data.latitude,
+              longitude: data.longitude
+            }
+          );
+          this.io.to('admin-room').emit('officer-location-updated', data);
+        } catch (error) {
+          console.error('Error updating location:', error);
+        }
       });
 
       socket.on('disconnect', () => {
@@ -81,8 +97,8 @@ class SocketService {
       const activeShifts = await ClockInOut.find({
         isComplete: false
       })
-      .populate('userId', 'firstName')
-      .populate('clientSiteId', 'siteName geofenceCenter');
+        .populate('userId', 'firstName')
+        .populate('clientSiteId', 'siteName geofenceCenter');
 
       const activeOfficersData = activeShifts.map(shift => ({
         officerId: shift.userId._id,
