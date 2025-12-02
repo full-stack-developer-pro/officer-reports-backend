@@ -125,18 +125,18 @@ module.exports.startShift = async (req, res) => {
 
             await newClockIn.save();
 
-            // Live event for admin (commented out as per your code)
-            // const populatedClockIn = await ClockInOut.findById(newClockIn._id)
-            //     .populate('userId', 'firstName')
-            //     .populate('clientSiteId', 'siteName geofenceCenter');
-            // if (socket) {
-            //     socket.getIO().to('admin-room').emit('new-clock-in', {
-            //         officerId: userId,
-            //         clockInData: populatedClockIn,
-            //         timestamp: new Date()
-            //     });
-            //     socket.getInstance().sendActiveOfficersToAdmin();
-            // }
+            //Live event for admin (commented out as per your code)
+            const populatedClockIn = await ClockInOut.findById(newClockIn._id)
+                .populate('userId', 'firstName')
+                .populate('clientSiteId', 'siteName geofenceCenter');
+            if (socket) {
+                socket.getIO().to('admin-room').emit('new-clock-in', {
+                    officerId: userId,
+                    clockInData: populatedClockIn,
+                    timestamp: new Date()
+                });
+                socket.getInstance().sendActiveOfficersToAdmin();
+            }
 
             const newSessionToken = generateSessionToken();
             const activeSessionData = new ActiveSession({
@@ -370,21 +370,21 @@ module.exports.endShift = async (req, res) => {
 
         // Live event for admin
 
-        // socket.getIO().to("admin-room").emit("officer-clocked-out", {
-        //     officerId: userId,
-        //     siteId: clientSiteId,
-        //     timestamp: new Date(),
-        //     clockOutType,
-        //     outLatitude,
-        //     outLongitude,
-        // });
+        socket.getIO().to("admin-room").emit("officer-clocked-out", {
+            officerId: userId,
+            siteId: clientSiteId,
+            timestamp: new Date(),
+            clockOutType,
+            outLatitude,
+            outLongitude,
+        });
 
-        // socket.getIO().to("admin-room").emit("officer-left-site", {
-        //     officerId: userId,
-        //     siteId: clientSiteId
-        // });
+        socket.getIO().to("admin-room").emit("officer-left-site", {
+            officerId: userId,
+            siteId: clientSiteId
+        });
 
-        // socket.getInstance().sendActiveOfficersToAdmin();
+        socket.getInstance().sendActiveOfficersToAdmin();
 
         res.status(200).json({ success: true, message: "Shift ended successfully", data: currentShift });
     } catch (error) {

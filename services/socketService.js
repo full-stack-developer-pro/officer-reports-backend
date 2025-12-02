@@ -17,11 +17,11 @@ class SocketService {
 
   setupSocketEvents() {
     this.io.on('connection', (socket) => {
-      console.log('User connected:', socket.id);
+      //console.log('User connected:', socket.id);
 
       socket.on('admin-join', (adminId) => {
         socket.join('admin-room');
-        console.log(`Admin ${adminId} joined admin room`);
+        //console.log(`Admin ${adminId} joined admin room`);
 
         this.sendActiveOfficersToAdmin();
       });
@@ -49,7 +49,7 @@ class SocketService {
               socketId: socket.id
             });
 
-            console.log(`Officer ${officerId} joined live tracking`);
+            //console.log(`Officer ${officerId} joined live tracking`);
           }
         } catch (error) {
           console.error('Error in officer-join:', error);
