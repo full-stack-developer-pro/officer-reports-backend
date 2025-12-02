@@ -799,13 +799,12 @@ module.exports.markNotificationAsRead = async (req, res) => {
         data: null
       });
     }
-    notification.isRead = true;
-    await notification.save();
+    await Notification.findByIdAndDelete(id);
 
     return res.status(200).json({
       success: true,
       message: "Notification marked as read",
-      data: notification
+      data: null
     });
   } catch (error) {
     console.error(error);

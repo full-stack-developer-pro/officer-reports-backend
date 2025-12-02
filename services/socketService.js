@@ -5,7 +5,10 @@ class SocketService {
   constructor(server) {
     this.io = socketIO(server, {
       cors: {
-        origin: "https://officer-panel.vercel.app" || "https://officer-apps.vercel.app",
+        origin: [
+          "https://officer-panel.vercel.app",
+          "https://officer-apps.vercel.app"
+        ],
         methods: ["GET", "POST", "PUT", "DELETE"],
         credentials: true
       }
@@ -48,17 +51,11 @@ class SocketService {
               },
               socketId: socket.id
             });
-
-            //console.log(`Officer ${officerId} joined live tracking`);
           }
         } catch (error) {
           console.error('Error in officer-join:', error);
         }
       });
-
-      // socket.on('update-location', (data) => {
-      //   this.io.to('admin-room').emit('officer-location-updated', data);
-      // });
 
       socket.on('update-location', async (data) => {
         try {
@@ -110,7 +107,6 @@ class SocketService {
           latitude: shift.latitude,
           longitude: shift.longitude
         },
-        isOnline: this.activeOfficers.has(shift.userId._id.toString())
       }));
 
       this.io.to('admin-room').emit('active-officers-list', activeOfficersData);
