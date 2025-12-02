@@ -476,7 +476,7 @@ module.exports.getStatistics = async (req, res) => {
     const todayEnd = moment().tz(timezone).endOf('day').toDate();
 
     const dutyList = await ClockInOut.aggregate([
-      { $match: { clockInType: 1, outDate: null, isComplete: false } },
+      { $match: { outDate: null, isComplete: false } },
       { $lookup: { from: "officers", localField: "userId", foreignField: "_id", as: "officer" } },
       { $unwind: "$officer" },
       { $lookup: { from: "sites", localField: "clientSiteId", foreignField: "_id", as: "site" } },

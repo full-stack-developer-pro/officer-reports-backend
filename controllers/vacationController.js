@@ -1,6 +1,7 @@
 const Vacation = require("../models/vacationRequestModel");
 const Schedule = require('../models/scheduleModel');
 const response = require("../services/response");
+const { sendVacationRequestNotification } = require("../services/emailService");
 
 module.exports.vacationRequestCreate = async (req, res) => {
     try {
@@ -16,6 +17,13 @@ module.exports.vacationRequestCreate = async (req, res) => {
         });
 
         const savedData = await reportData.save();
+
+        try {
+            const adminEmail = "teamsupport@securitybasegroup.com";
+            await sendVacationRequestNotification(adminEmail, savedData);
+        } catch (emailError) {
+            console.error("Error sending vacation request notification email:", emailError);
+        }
 
         return res.status(201).json({ success: true, message: "vacation details submitted.", data: savedData });
     } catch (error) {

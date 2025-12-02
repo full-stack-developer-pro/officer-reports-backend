@@ -29,7 +29,7 @@ async function sendEmail(to, subject, htmlContent) {
       }
     );
 
-    //console.log("Email sent successfully:", response.data.messageId || response.data);
+    console.log("Email sent successfully:", response.data.messageId || response.data);
     return response.data;
   } catch (error) {
     console.error("Error sending email:", error.response?.data || error.message);
@@ -63,7 +63,7 @@ async function sendOfficerLeftSiteEmail({ officerName, siteName, distance, allow
     });
 
     await sendEmail(
-      ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
+      ['dar@securitybasegroup.com'],
       subject,
       html
     );
@@ -92,7 +92,7 @@ const sendSiteVisitReminderEmail = async (site) => {
     `;
 
     await sendEmail(
-      ['dar@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
+      ['dar@securitybasegroup.com'],
       subject,
       html
     );
@@ -215,7 +215,7 @@ async function sendClockInEmail(userId, siteId, clockInTime) {
     });
 
     await sendEmail(
-      ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
+      ['dar@securitybasegroup.com'],
       subject,
       html
     );
@@ -298,7 +298,7 @@ async function sendClockOutEmail(userId, siteId, clockOutTime, totalHours) {
     });
 
     await sendEmail(
-      ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
+      ['dar@securitybasegroup.com'],
       subject,
       html
     );
@@ -495,13 +495,63 @@ async function sendIncidentReportEmail(incidentReportId) {
     });
 
     await sendEmail(
-      ['mike@securitybasegroup.com', 'musa@securitybasegroup.com', 'gurleenkaur58881@gmail.com'],
+      ['dar@securitybasegroup.com'],
       subject,
       html
     );
-
   } catch (err) {
     console.error("Error sending incident report email:", err);
+  }
+}
+
+async function sendVacationRequestNotification(adminEmail, vacationData) {
+  try {
+    const subject = `New Vacation Request`;
+
+    const htmlContent = `
+      <div style="font-family: Arial, sans-serif; padding: 20px;">
+        <h2 style="color: #333;">New Vacation Request Submitted</h2>
+
+        <div style="background-color: #f5f5f5; padding: 15px; border-radius: 5px; margin: 20px 0;">
+          <h3 style="color: #555;">Request Details:</h3>
+
+          <table style="width: 100%; border-collapse: collapse;">
+            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Reason:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${vacationData.reason}</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Employee Email:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${vacationData.emailAddress}</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Phone:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${vacationData.phone || 'Not provided'}</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Start Date:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${new Date(vacationData.startDate).toLocaleDateString()}</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">End Date:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${new Date(vacationData.endDate).toLocaleDateString()}</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Status:</td><td style="padding: 8px; border-bottom: 1px solid #ddd; color: #ff9800; font-weight: bold;">${vacationData.vacationRequestStatus || 'Pending'}</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Submitted On:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${new Date(vacationData.createdAt).toLocaleString()}</td></tr>
+          </table>
+        </div>
+
+        <p style="color: #666; font-size: 14px;">
+          Please log into the system to review and approve/reject this request.
+        </p>
+
+        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee; color: #888; font-size: 12px;">
+          This is an automated notification from Security Base Group Vacation Management System.
+        </div>
+      </div>
+    `;
+
+    const result = await sendEmail(adminEmail, subject, htmlContent);
+
+    await createNotification({
+      title: 'New Vacation Request',
+      message: `A new vacation request has been submitted.`,
+      type: 'vacation_request',
+      officerId: vacationData.userId
+    });
+
+    return result.success
+      ? { success: true, message: 'Email sent successfully' }
+      : { success: false, message: 'Failed to send email' };
+
+  } catch (error) {
+    console.error("Error in sending vacation email:", error);
+    return { success: false, message: 'Error sending notification email' };
   }
 }
 
@@ -512,5 +562,6 @@ module.exports = {
   sendScheduleUpdateEmail,
   sendClockInEmail,
   sendClockOutEmail,
-  sendIncidentReportEmail
+  sendIncidentReportEmail,
+  sendVacationRequestNotification
 };

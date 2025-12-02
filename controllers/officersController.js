@@ -594,7 +594,7 @@ module.exports.forgotPassword = async (req, res) => {
       </div>
     `;
 
-    const adminEmail = "info@securitybasegroup.com"
+    const adminEmail = "teamsupport@securitybasegroup.com"
     try {
       await sendEmail(adminEmail, subject, htmlContent);
 
@@ -701,7 +701,7 @@ module.exports.verifyOTP = async (req, res) => {
       </div>
     `;
 
-    const adminEmail = "info@securitybasegroup.com"
+    const adminEmail = "teamsupport@securitybasegroup.com";
     try {
       await sendEmail(adminEmail, subject, htmlContent);
     } catch (emailError) {

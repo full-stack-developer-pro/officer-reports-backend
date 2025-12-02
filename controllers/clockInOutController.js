@@ -457,6 +457,7 @@ module.exports.getClockInOut = async (req, res) => {
 module.exports.getAll = async (req, res) => {
     try {
         const count = await ClockInOut.countDocuments();
+
         const getData = await ClockInOut.find()
             .populate({
                 path: "clientSiteId",
@@ -466,57 +467,99 @@ module.exports.getAll = async (req, res) => {
                 path: "userId",
                 select: "firstName lastName userName employeeNumber clientId",
                 populate: { path: "clientId", select: "companyName" },
-            });
+            })
+            .sort({ createdAt: -1 });
 
-        const validData = getData.filter(record => record.userId);
+        const validData = getData.filter(x => x.userId);
 
-        if (!validData || validData.length === 0) {
+        if (!validData.length) {
             return res.status(200).json({
                 success: true,
-                msg: "No valid Clock In Out Data Found",
-                data: null
+                msg: "No Clock In Out Data Found",
+                data: null,
             });
         }
-
-        const groupedData = validData.reduce((acc, record) => {
-            const userId = record.userId._id;
-            if (!acc[userId]) {
-                acc[userId] = {
-                    userId: record.userId,
-                    records: [],
-                    totalMinutes: 0
-                };
-            }
-            acc[userId].records.push(record);
-            acc[userId].totalMinutes += record.minutesBetween || 0;
-            return acc;
-        }, {});
-
-        const result = Object.values(groupedData).map(userData => {
-            const remainingMinutes = userData.totalMinutes % 60;
-            return {
-                userId: userData.userId,
-                records: userData.records,
-                totalMinutes: userData.totalMinutes,
-                totalHours: formatHoursAndMinutesByMinutes(userData.totalMinutes),
-                remainingMinutes
-            };
-        });
 
         return res.status(200).json({
             success: true,
             msg: "Data retrieved successfully",
-            data: result,
+            data: validData,
             count: count
         });
+
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
             success: false,
             msg: "Internal Server Error",
-            data: null
+            data: null,
         });
     }
 };
+
+// module.exports.getAll = async (req, res) => {
+//     try {
+//         const count = await ClockInOut.countDocuments();
+//         const getData = await ClockInOut.find()
+//             .populate({
+//                 path: "clientSiteId",
+//                 select: "siteName",
+//             })
+//             .populate({
+//                 path: "userId",
+//                 select: "firstName lastName userName employeeNumber clientId",
+//                 populate: { path: "clientId", select: "companyName" },
+//             });
+
+//         const validData = getData.filter(record => record.userId);
+
+//         if (!validData || validData.length === 0) {
+//             return res.status(200).json({
+//                 success: true,
+//                 msg: "No valid Clock In Out Data Found",
+//                 data: null
+//             });
+//         }
+
+//         const groupedData = validData.reduce((acc, record) => {
+//             const userId = record.userId._id;
+//             if (!acc[userId]) {
+//                 acc[userId] = {
+//                     userId: record.userId,
+//                     records: [],
+//                     totalMinutes: 0
+//                 };
+//             }
+//             acc[userId].records.push(record);
+//             acc[userId].totalMinutes += record.minutesBetween || 0;
+//             return acc;
+//         }, {});
+
+//         const result = Object.values(groupedData).map(userData => {
+//             const remainingMinutes = userData.totalMinutes % 60;
+//             return {
+//                 userId: userData.userId,
+//                 records: userData.records,
+//                 totalMinutes: userData.totalMinutes,
+//                 totalHours: formatHoursAndMinutesByMinutes(userData.totalMinutes),
+//                 remainingMinutes
+//             };
+//         });
+
+//         return res.status(200).json({
+//             success: true,
+//             msg: "Data retrieved successfully",
+//             data: result,
+//             count: count
+//         });
+//     } catch (error) {
+//         return res.status(500).json({
+//             success: false,
+//             msg: "Internal Server Error",
+//             data: null
+//         });
+//     }
+// };
 
 module.exports.getAllForUser = async (req, res) => {
     try {
@@ -704,6 +747,8 @@ module.exports.filterClockInOut = async (req, res) => {
                 updatedAt: 1
             }
         });
+
+        pipeline.push({ $sort: { createdAt: -1 } });
 
         const clockInOutData = await ClockInOut.aggregate(pipeline);
 
