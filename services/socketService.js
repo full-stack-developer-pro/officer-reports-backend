@@ -5,7 +5,7 @@ class SocketService {
   constructor(server) {
     this.io = socketIO(server, {
       cors: {
-        origin: process.env.CLIENT_URL || "http://localhost:3000",
+        origin: "https://officer-panel.vercel.app" || "https://officer-apps.vercel.app",
         methods: ["GET", "POST", "PUT", "DELETE"],
         credentials: true
       }
