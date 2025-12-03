@@ -393,9 +393,10 @@ module.exports.endShift = async (req, res) => {
 };
 
 module.exports.getActiveSession = async (req, res) => {
-    const { userId } = req.params;
+    const { userId, siteId } = req.params;
     try {
         const activeSession = await ActiveSession.findOne({
+            clientSiteId: siteId,
             userId,
             isActive: true
         }).populate('clockInOutId');
