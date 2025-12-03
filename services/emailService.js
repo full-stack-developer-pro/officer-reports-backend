@@ -206,9 +206,13 @@ async function sendClockInEmail(userId, siteId, clockInTime) {
       </div>
     `;
 
+    const clockInTimeFormatted = moment(clockInTime)
+      .tz("America/Los_Angeles")
+      .format("hh:mm A");
+
     await createNotification({
       title: `Clock-In-By - ${officerName}`,
-      message: `${officerName} clocked in at ${siteName}, in-time: ${clockInTime}`,
+      message: `${officerName} clocked in at ${siteName}, in-time: ${clockInTimeFormatted}`,
       type: "clock_in",
       officerId: userId,
       siteId: siteId
@@ -289,9 +293,13 @@ async function sendClockOutEmail(userId, siteId, clockOutTime, totalHours) {
       </div>
     `;
 
+    const clockOutTimeFormatted = moment(clockOutTime)
+      .tz("America/Los_Angeles")
+      .format("hh:mm A");
+
     await createNotification({
       title: `Clock-Out-By - ${officerName}`,
-      message: `${officerName} clocked out from ${siteName}. Total hours: ${totalHours}, out-time: ${clockOutTime}`,
+      message: `${officerName} clocked out from ${siteName}. Total hours: ${totalHours}, out-time: ${clockOutTimeFormatted}`,
       type: "clock_out",
       officerId: userId,
       siteId: siteId

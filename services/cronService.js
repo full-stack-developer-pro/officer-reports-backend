@@ -361,7 +361,7 @@ async function sendLateOfficerNotification(officerName, siteName, startTime, now
         </div>
 
         <div style="margin-top: 20px; font-size: 12px; color: #6c757d;">
-          <p>This is an automated notification. The system detected that the officer did not clock in within 5 minutes of their scheduled start time.</p>
+          <p>This is an automated notification. The system detected that the officer did not clock in within 10 minutes of their scheduled start time.</p>
         </div>
       </div>
     `;
@@ -444,7 +444,8 @@ cron.schedule("0 9 * * *", async () => {
 
 cron.schedule("* * * * *", async () => {
   try {
-    const nowUTC = moment.utc();
+    //const nowUTC = moment.utc();
+    const nowUTC = moment().tz("America/Los_Angeles").utc();
 
     const schedules = await Schedule.aggregate([
       {
@@ -454,8 +455,10 @@ cron.schedule("* * * * *", async () => {
         $match: {
           "dates.lateNotified": false,
           "dates.startDateTime": {
-            $lte: new Date(nowUTC.clone().subtract(5, 'minutes').toISOString()),
-            $gte: new Date(nowUTC.clone().subtract(6, 'minutes').toISOString())
+            $gte: nowUTC.clone().subtract(11, "minutes").toDate(),
+            $lte: nowUTC.clone().subtract(10, "minutes").toDate()
+            // $lte: new Date(nowUTC.clone().subtract(5, 'minutes').toISOString()),
+            // $gte: new Date(nowUTC.clone().subtract(6, 'minutes').toISOString())
           }
         }
       },
