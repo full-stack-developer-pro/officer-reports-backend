@@ -208,7 +208,7 @@ async function sendClockInEmail(userId, siteId, clockInTime) {
 
     await createNotification({
       title: `Clock-In-By - ${officerName}`,
-      message: `${officerName} clocked in at ${siteName}`,
+      message: `${officerName} clocked in at ${siteName}, in-time: ${clockInTime}`,
       type: "clock_in",
       officerId: userId,
       siteId: siteId
@@ -291,7 +291,7 @@ async function sendClockOutEmail(userId, siteId, clockOutTime, totalHours) {
 
     await createNotification({
       title: `Clock-Out-By - ${officerName}`,
-      message: `${officerName} clocked out from ${siteName}. Total hours: ${totalHours}`,
+      message: `${officerName} clocked out from ${siteName}. Total hours: ${totalHours}, out-time: ${clockOutTime}`,
       type: "clock_out",
       officerId: userId,
       siteId: siteId

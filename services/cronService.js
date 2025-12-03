@@ -368,7 +368,7 @@ async function sendLateOfficerNotification(officerName, siteName, startTime, now
 
     await createNotification({
       title: `Officer Late for Shift`,
-      message: `${officerName} is late for shift at ${siteName}`,
+      message: `${officerName} is late for shift at ${siteName} scheduled at ${startTime.format("h:mm A")}.`,
       type: "late_officer",
       officerId,
       siteId

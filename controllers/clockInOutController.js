@@ -125,7 +125,7 @@ module.exports.startShift = async (req, res) => {
 
             await newClockIn.save();
 
-            //Live event for admin (commented out as per your code)
+            //Live event for admin
             const populatedClockIn = await ClockInOut.findById(newClockIn._id)
                 .populate('userId', 'firstName')
                 .populate('clientSiteId', 'siteName geofenceCenter');
