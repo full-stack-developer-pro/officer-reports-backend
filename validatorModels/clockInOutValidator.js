@@ -54,7 +54,7 @@ module.exports.clockAddSchema = Joi.object({
         return value;
     }).required(),
     inDateLocal: Joi.string().required(),
-    outDateLocal: Joi.string().required(),
+    outDateLocal: Joi.string().optional(),
     day: Joi.string().required(), 
     comment: Joi.string().optional(),
     clockInType:  Joi.number().optional(), 

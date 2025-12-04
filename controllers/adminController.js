@@ -118,8 +118,8 @@ module.exports.forgotPassword = async (req, res) => {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const otpExpiration = Date.now() + 15 * 60 * 1000;
 
-    user.resetPasswordToken = otp;
-    user.resetPasswordExpires = otpExpiration;
+    user.resetPasswordOTP = otp;
+    user.resetPasswordOTPExpires = otpExpiration;
 
     await user.save();
 
@@ -145,8 +145,8 @@ module.exports.resetPassword = async (req, res) => {
     }
 
     const user = await Admin.findOne({
-      resetPasswordToken: token,
-      resetPasswordExpires: { $gt: Date.now() }
+      resetPasswordOTP: token,
+      resetPasswordOTPExpires: { $gt: Date.now() }
     });
 
     if (!user) {
@@ -156,8 +156,8 @@ module.exports.resetPassword = async (req, res) => {
     const hashedPassword = await bcryptService.hashPassword(password, 10);
     user.password = hashedPassword;
 
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpires = undefined;
+    user.resetPasswordOTP = undefined;
+    user.resetPasswordOTPExpires = undefined;
 
     await user.save();
 

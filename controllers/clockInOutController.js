@@ -710,45 +710,53 @@ module.exports.clockAdd = async (req, res) => {
         }
 
         const inDate = new Date(inDateLocal);
-        const outDate = new Date(outDateLocal);
 
-        if (outDate <= inDate) {
-            return res.status(400).json({
-                success: false,
-                message: "Out date and time must be after in date and time.",
-                data: null
-            });
+        let outDate = null;
+        let minutesBetween = 0;
+        let hoursBetween = "";
+
+        if (outDateLocal) {
+            outDate = new Date(outDateLocal);
+
+            if (outDate <= inDate) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Out date and time must be after in date and time.",
+                    data: null
+                });
+            }
+
+            const differenceInMilliseconds = outDate - inDate;
+            minutesBetween = Math.floor(differenceInMilliseconds / (1000 * 60));
+            hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
         }
-
-        const differenceInMilliseconds = outDate - inDate;
-        const minutesBetween = Math.floor(differenceInMilliseconds / (1000 * 60));
-        const hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
 
         const newClockIn = new ClockInOut({
             userId,
             clientSiteId,
             inDateLocal,
-            outDateLocal,
+            outDateLocal: outDateLocal || null,
             clockInType,
-            clockOutType,
-            isComplete: true,
-            minutesBetween: 0,
-            day,
-            comment,
+            clockOutType: outDateLocal ? clockOutType : null,
+            isComplete: !!outDateLocal,
             minutesBetween,
             hoursBetween,
+            day,
+            comment,
             addBy: "admin"
         });
 
         await newClockIn.save();
 
-        await TimeSheet.create({
-            userId,
-            clientSiteId,
-            startDateTime: inDateLocal,
-            endDateTime: outDateLocal,
-            totalHours: hoursBetween
-        });
+        if (outDateLocal) {
+            await TimeSheet.create({
+                userId,
+                clientSiteId,
+                startDateTime: inDateLocal,
+                endDateTime: outDateLocal,
+                totalHours: hoursBetween
+            });
+        }
 
         res.status(201).json({ success: true, message: "Submitted Successfully.", data: newClockIn });
     } catch (error) {
