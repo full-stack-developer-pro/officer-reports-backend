@@ -19,7 +19,7 @@ async function dailyActivityTemplate(report) {
     const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
-        to: adminEmail,  //[clientEmail, adminEmail].filter(e => !!e),
+        to: [adminEmail],  //[clientEmail, adminEmail].filter(e => !!e),
         subject: "New Daily Activity Report",
         html: `
             <h3>New Daily Activity Report Added By ${populated.userId.firstName}</h3>
@@ -43,7 +43,7 @@ async function incidentReportTemplate(report) {
     const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
-        to: adminEmail,  // [clientEmail, adminEmail].filter(e => !!e),
+        to: [adminEmail],  // [clientEmail, adminEmail].filter(e => !!e),
         subject: "New Incident Report",
         html: `
         <h3>New Incident Report Added By ${officer.firstName}</h3>
@@ -62,7 +62,7 @@ async function maintenanceReportTemplate(report) {
     const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
-        to: adminEmail,  // [clientEmail, adminEmail].filter(e => !!e),
+        to: [adminEmail],  // [clientEmail, adminEmail].filter(e => !!e),
         subject: "New Maintenance Report",
         html: `
                 <h3>New Maintenance Report Added By ${officer.firstName}</h3>
@@ -83,7 +83,7 @@ async function parkingViolationReportTemplate(report) {
     const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
-        to: adminEmail,  // [clientEmail, adminEmail].filter(e => !!e),
+        to: [adminEmail],  // [clientEmail, adminEmail].filter(e => !!e),
         subject: "New Parking Violation Report",
         html: `
             <h3>New Parking Violation Report Added By ${officer.firstName}</h3>
@@ -106,7 +106,7 @@ async function passOnLogReportTemplate(report) {
     const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
-        to: adminEmail,  // [clientEmail, adminEmail].filter(e => !!e),
+        to: [adminEmail],  // [clientEmail, adminEmail].filter(e => !!e),
         subject: "New Pass On Log Entry Report.",
         html: `
             <h3>New Pass On Log Entry Report Added By ${officer.firstName}</h3>
@@ -127,7 +127,7 @@ async function temperatureLogReportTemplate(report) {
     const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
-        to: adminEmail,  // [clientEmail, adminEmail].filter(e => !!e),
+        to: [adminEmail],  // [clientEmail, adminEmail].filter(e => !!e),
         subject: "New Temperature Log Entry Report.",
         html: `
             <h3>New Temperature Entry Report Added By ${officer.firstName}</h3>
@@ -148,7 +148,7 @@ async function tourStopCheckInOutReportTemplate(report) {
     const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
-        to: adminEmail,  // [clientEmail, adminEmail].filter(e => !!e),
+        to: [adminEmail],  // [clientEmail, adminEmail].filter(e => !!e),
         subject: "New Tour Stop Entry Report.",
         html: `
             <h3>New Tour Stop Check In Out Report Added By ${officer.firstName}</h3>
@@ -168,7 +168,7 @@ async function truckCheckInOutReportTemplate(report) {
     const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
-        to: adminEmail,  // [clientEmail, adminEmail].filter(e => !!e),
+        to: [adminEmail],  // [clientEmail, adminEmail].filter(e => !!e),
         subject: "New Truck Check In Report.",
         html: `
             <h3>New Truck Check In Report Added By ${officer.firstName}</h3>
@@ -191,7 +191,7 @@ async function visitorLogTemplate(report) {
     const adminEmail = "teamsupport@securitybasegroup.com";
 
     return {
-        to: adminEmail,  // [clientEmail, adminEmail].filter(e => !!e),
+        to: [adminEmail],  // [clientEmail, adminEmail].filter(e => !!e),
         subject: "New Visitor Check In Report.",
         html: `
             <h3>New Visitor Check In Report Added By ${officer.firstName}</h3>

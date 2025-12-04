@@ -334,9 +334,9 @@ module.exports.endShift = async (req, res) => {
         await currentShift.save();
 
         if (clockOutType === 1) {
-             await ActiveSession.deleteOne({ _id: activeSession._id });
-           
-             socket.getInstance().activeOfficers.delete(userId);
+            await ActiveSession.deleteOne({ _id: activeSession._id });
+
+            socket.getInstance().activeOfficers.delete(userId);
         } else {
             activeSession.lastActivity = new Date();
             activeSession.lastClockType = clockTypeString;
@@ -763,9 +763,12 @@ module.exports.updateClock = async (req, res) => {
         }
 
         const inDate = new Date(inDateLocal || clockInRecord.inDateLocal);
-        const outDate = new Date(outDateLocal || clockInRecord.outDateLocal);
+        let outDate = null;
+        if (outDateLocal || clockInRecord.outDateLocal) {
+            outDate = new Date(outDateLocal || clockInRecord.outDateLocal);
+        }
 
-        if (outDate <= inDate) {
+        if (outDate && outDate <= inDate) {
             return res.status(400).json({
                 success: false,
                 message: "Out date and time must be after the in date and time.",
@@ -773,20 +776,26 @@ module.exports.updateClock = async (req, res) => {
             });
         }
 
-        const differenceInMilliseconds = outDate - inDate;
-        const minutesBetween = Math.floor(differenceInMilliseconds / (1000 * 60));
+        let minutesBetween = clockInRecord.minutesBetween;
+        let hoursBetween = clockInRecord.hoursBetween;
 
-        const hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
+        if (outDate) {
+            const diff = outDate - inDate;
+            minutesBetween = Math.floor(diff / (1000 * 60));
+            hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
+        }
 
         clockInRecord.inDateLocal = inDateLocal || clockInRecord.inDateLocal;
         clockInRecord.outDateLocal = outDateLocal || clockInRecord.outDateLocal;
         clockInRecord.clockInType = clockInType || clockInRecord.clockInType;
+
         if (clockOutType !== undefined) {
             clockInRecord.clockOutType = clockOutType;
             if (clockOutType == 1) {
                 clockInRecord.isComplete = true;
             }
         }
+
         clockInRecord.day = day || clockInRecord.day;
         clockInRecord.minutesBetween = minutesBetween;
         clockInRecord.hoursBetween = hoursBetween;
