@@ -722,7 +722,7 @@ module.exports.clockAdd = async (req, res) => {
 
         const differenceInMilliseconds = outDate - inDate;
         const minutesBetween = Math.floor(differenceInMilliseconds / (1000 * 60));
-        const hoursBetween = (minutesBetween / 60).toFixed(2);
+        const hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
 
         const newClockIn = new ClockInOut({
             userId,
@@ -741,6 +741,15 @@ module.exports.clockAdd = async (req, res) => {
         });
 
         await newClockIn.save();
+
+        await TimeSheet.create({
+            userId,
+            clientSiteId,
+            startDateTime: inDateLocal,
+            endDateTime: outDateLocal,
+            totalHours: hoursBetween
+        });
+
         res.status(201).json({ success: true, message: "Submitted Successfully.", data: newClockIn });
     } catch (error) {
         console.log(error)
