@@ -468,7 +468,7 @@ module.exports.getAll = async (req, res) => {
                 select: "firstName lastName userName employeeNumber clientId",
                 populate: { path: "clientId", select: "companyName" },
             })
-            .sort({ createdAt: -1 });
+            .sort({ inDateLocal: -1 });
 
         const validData = getData.filter(x => x.userId);
 
@@ -684,7 +684,7 @@ module.exports.filterClockInOut = async (req, res) => {
             }
         });
 
-        pipeline.push({ $sort: { createdAt: -1 } });
+        pipeline.push({ $sort: { inDateLocal: -1 } });
 
         const clockInOutData = await ClockInOut.aggregate(pipeline);
 
@@ -731,6 +731,29 @@ module.exports.clockAdd = async (req, res) => {
             hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
         }
 
+        if (!outDateLocal) {
+            const activeSession = await ActiveSession.findOne({
+                userId,
+                isActive: true
+            });
+
+            if (activeSession) {
+                if (activeSession.clientSiteId.toString() === clientSiteId) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Officer already has an ongoing shift at this site.",
+                        data: null
+                    });
+                } else {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Officer already has an ongoing shift at a different site. Complete it before starting a new shift.",
+                        data: null
+                    });
+                }
+            }
+        }
+
         const newClockIn = new ClockInOut({
             userId,
             clientSiteId,
@@ -756,6 +779,36 @@ module.exports.clockAdd = async (req, res) => {
                 endDateTime: outDateLocal,
                 totalHours: hoursBetween
             });
+        }
+
+        if (!outDateLocal) {
+            const existingSession = await ActiveSession.findOne({
+                userId,
+                isActive: true
+            });
+
+            if (existingSession) {
+                await ActiveSession.updateOne(
+                    { _id: existingSession._id },
+                    { isActive: false }
+                );
+            }
+
+            const sessionToken = generateSessionToken();
+
+            const newSession = new ActiveSession({
+                userId,
+                clockInOutId: newClockIn._id,
+                clientSiteId,
+                sessionToken,
+                isActive: true,
+                lastClockType: "start-shift",
+                lastActivity: new Date()
+            });
+
+            await newSession.save();
+
+            newClockIn.sessionToken = sessionToken;
         }
 
         res.status(201).json({ success: true, message: "Submitted Successfully.", data: newClockIn });
@@ -820,6 +873,34 @@ module.exports.updateClock = async (req, res) => {
         clockInRecord.is_updated = true;
 
         await clockInRecord.save();
+
+        const shouldEndShift =
+            outDateLocal ||
+            clockOutType == 1 ||
+            clockInRecord.isComplete;
+
+        if (shouldEndShift) {
+            const activeSession = await ActiveSession.findOne({
+                userId: clockInRecord.userId,
+                isActive: true
+            });
+
+            if (activeSession) {
+                await ActiveSession.updateOne(
+                    { _id: activeSession._id },
+                    { isActive: false }
+                );
+
+                if (socket) {
+                    try {
+                        socket.getInstance().activeOfficers.delete(clockInRecord.userId);
+                        socket.getInstance().sendActiveOfficersToAdmin();
+                    } catch (e) {
+                        console.log("Socket cleanup error:", e);
+                    }
+                }
+            }
+        }
 
         res.status(200).json({
             success: true,
