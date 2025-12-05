@@ -324,24 +324,16 @@ module.exports.endShift = async (req, res) => {
         currentShift.distanceOutTime = distance.toFixed(2);
         currentShift.locationRatingOut = locationRatingOut;
 
-        const inDate = new Date(currentShift.inDate);
+        // const inDate = new Date(currentShift.inDate);
+        const inDate = new Date(currentShift.inDateLocal);
+
         const minutesBetween = Math.floor((nowUtc - inDate) / 60000);
         const hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
 
-        currentShift.minutesBetween = minutesBetween;
+        currentShift.minutesBetween = isNaN(minutesBetween) ? 0 : minutesBetween;
         currentShift.hoursBetween = hoursBetween;
 
         await currentShift.save();
-
-        // if (clockOutType === 1) {
-        //     await ActiveSession.deleteOne({ _id: activeSession._id });
-
-        //     socket.getInstance().activeOfficers.delete(userId);
-        // } else {
-        //     activeSession.lastActivity = new Date();
-        //     activeSession.lastClockType = clockTypeString;
-        //     await activeSession.save();
-        // }
 
         if (clockOutType === 1) {
             activeSession.lastActivity = new Date();
