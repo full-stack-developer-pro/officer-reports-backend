@@ -333,8 +333,21 @@ module.exports.endShift = async (req, res) => {
 
         await currentShift.save();
 
+        // if (clockOutType === 1) {
+        //     await ActiveSession.deleteOne({ _id: activeSession._id });
+
+        //     socket.getInstance().activeOfficers.delete(userId);
+        // } else {
+        //     activeSession.lastActivity = new Date();
+        //     activeSession.lastClockType = clockTypeString;
+        //     await activeSession.save();
+        // }
+
         if (clockOutType === 1) {
-            await ActiveSession.deleteOne({ _id: activeSession._id });
+            activeSession.lastActivity = new Date();
+            activeSession.lastClockType = clockTypeString;
+            activeSession.isActive = false;
+            await activeSession.save();
 
             socket.getInstance().activeOfficers.delete(userId);
         } else {
