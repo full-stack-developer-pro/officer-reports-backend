@@ -697,7 +697,13 @@ module.exports.filterClockInOut = async (req, res) => {
             }
         });
 
-        pipeline.push({ $sort: { inDateLocal: -1 } });
+        pipeline.push({
+            $addFields: {
+                sortDate: { $toDate: "$inDateLocal" }
+            }
+        });
+
+        pipeline.push({ $sort: { sortDate: -1 } });
 
         const clockInOutData = await ClockInOut.aggregate(pipeline);
 
