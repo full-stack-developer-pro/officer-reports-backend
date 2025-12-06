@@ -13,7 +13,7 @@ module.exports.officerCreate = async (req, res) => {
     const {
       clientId, hireDate, assignSiteIds, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
       state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword, notes,
-      timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily, role,
+      timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily, role, isPermanent,
       apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2
     } = req.body;
 
@@ -114,6 +114,7 @@ module.exports.officerCreate = async (req, res) => {
       documentDetails,
       hireDate,
       notes,
+      isPermanent,
       profileImage: profileImageFile
     });
 
@@ -132,7 +133,7 @@ module.exports.officerUpdate = async (req, res) => {
     const { _id } = req.params;
     const {
       firstName, hireDate, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2,
-      city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily,
+      city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily, isPermanent,
       apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName, isActive, notes
     } = req.body;
 
@@ -184,6 +185,7 @@ module.exports.officerUpdate = async (req, res) => {
       userName,
       companyName,
       isActive,
+      isPermanent,
       notes
     };
 
@@ -329,7 +331,7 @@ module.exports.officerGetById = async (req, res) => {
 
 module.exports.getAllOfficers = async (req, res) => {
   try {
-    const { role, isActive } = req.query;
+    const { role, isActive, isPermanent } = req.query;
 
     let query = {};
 
@@ -341,6 +343,10 @@ module.exports.getAllOfficers = async (req, res) => {
       query.isActive = isActive === "true";
     } else {
       query.isActive = true;
+    }
+
+    if (isPermanent) {
+      query.isPermanent = isPermanent;
     }
 
     const count = await Officer.countDocuments(query);
@@ -363,6 +369,7 @@ module.exports.getAllOfficers = async (req, res) => {
       });
     }
   } catch (error) {
+    console.error(error);
     return res.status(500).json({
       success: false,
       message: "Internal Server Error",

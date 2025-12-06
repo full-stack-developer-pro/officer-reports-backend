@@ -65,9 +65,9 @@ module.exports.startShift = async (req, res) => {
         const distance = haversine(start, end, { unit: 'meter' });
 
         let locationRatingIn;
-        if (distance <= 100) {
+        if (distance <= 25) {
             locationRatingIn = "Very Good";
-        } else if (distance <= 200) {
+        } else if (distance <= 50) {
             locationRatingIn = "Good";
         } else {
             locationRatingIn = "Average";
@@ -293,9 +293,9 @@ module.exports.endShift = async (req, res) => {
         const distance = haversine(start, end, { unit: 'meter' });
 
         let locationRatingOut;
-        if (distance <= 100) {
+        if (distance <= 25) {
             locationRatingOut = "Very Good";
-        } else if (distance <= 200) {
+        } else if (distance <= 50) {
             locationRatingOut = "Good";
         } else {
             locationRatingOut = "Average";
@@ -463,21 +463,88 @@ module.exports.getAll = async (req, res) => {
     try {
         const count = await ClockInOut.countDocuments();
 
-        const getData = await ClockInOut.find()
-            .populate({
-                path: "clientSiteId",
-                select: "siteName",
-            })
-            .populate({
-                path: "userId",
-                select: "firstName lastName userName employeeNumber clientId",
-                populate: { path: "clientId", select: "companyName" },
-            })
-            .sort({ inDateLocal: -1 });
+        const getData = await ClockInOut.aggregate([
+            {
+                $addFields: {
+                    inDateLocalParsed: { $toDate: "$inDateLocal" }
+                }
+            },
+            {
+                $sort: { inDateLocalParsed: -1 }
+            },
+            {
+                $lookup: {
+                    from: "sites",
+                    localField: "clientSiteId",
+                    foreignField: "_id",
+                    as: "clientSite"
+                }
+            },
+            { $unwind: { path: "$clientSite", preserveNullAndEmptyArrays: true } },
+            {
+                $lookup: {
+                    from: "officers",
+                    localField: "userId",
+                    foreignField: "_id",
+                    as: "user"
+                }
+            },
+            { $unwind: { path: "$user", preserveNullAndEmptyArrays: true } },
+            {
+                $lookup: {
+                    from: "clients",
+                    localField: "user.clientId",
+                    foreignField: "_id",
+                    as: "userClient"
+                }
+            },
+            { $unwind: { path: "$userClient", preserveNullAndEmptyArrays: true } },
+            {
+                $project: {
+                    _id: 1,
+                    userId: {
+                        _id: "$user._id",
+                        firstName: "$user.firstName",
+                        lastName: "$user.lastName",
+                        userName: "$user.userName",
+                        employeeNumber: "$user.employeeNumber",
+                        clientId: {
+                            _id: "$userClient._id",
+                            companyName: "$userClient.companyName"
+                        }
+                    },
+                    clientSiteId: {
+                        _id: "$clientSite._id",
+                        siteName: "$clientSite.siteName"
+                    },
+                    inDateLocal: 1,
+                    outDateLocal: 1,
+                    inDate: 1,
+                    outDate: 1,
+                    day: 1,
+                    isComplete: 1,
+                    deviceType: 1,
+                    minutesBetween: 1,
+                    hoursBetween: 1,
+                    latitude: 1,
+                    longitude: 1,
+                    outLatitude: 1,
+                    outLongitude: 1,
+                    distance: 1,
+                    distanceOutTime: 1,
+                    locationRatingIn: 1,
+                    locationRatingOut: 1,
+                    clockInType: 1,
+                    clockOutType: 1,
+                    addBy: 1,
+                    is_updated: 1,
+                    createdAt: 1,
+                    updatedAt: 1
+                }
+            }
+        ]);
 
-        const validData = getData.filter(x => x.userId);
-
-        if (!validData.length) {
+        if (!getData.length) {
             return res.status(200).json({
                 success: true,
                 msg: "No Clock In Out Data Found",
@@ -488,8 +555,8 @@ module.exports.getAll = async (req, res) => {
         return res.status(200).json({
             success: true,
             msg: "Data retrieved successfully",
-            data: validData,
-            count: count
+            data: getData,
+            count
         });
 
     } catch (error) {
@@ -602,6 +669,14 @@ module.exports.filterClockInOut = async (req, res) => {
         pipeline.push({ $match: matchStage });
 
         pipeline.push({
+            $addFields: {
+                sortDate: { $toDate: "$inDateLocal" }
+            }
+        });
+
+        pipeline.push({ $sort: { sortDate: -1 } });
+
+        pipeline.push({
             $lookup: {
                 from: 'sites',
                 localField: 'clientSiteId',
@@ -689,13 +764,13 @@ module.exports.filterClockInOut = async (req, res) => {
             }
         });
 
-        pipeline.push({
-            $addFields: {
-                sortDate: { $toDate: "$inDateLocal" }
-            }
-        });
+        // pipeline.push({
+        //     $addFields: {
+        //         sortDate: { $toDate: "$inDateLocal" }
+        //     }
+        // });
 
-        pipeline.push({ $sort: { sortDate: -1 } });
+        // pipeline.push({ $sort: { sortDate: -1 } });
 
         const clockInOutData = await ClockInOut.aggregate(pipeline);
 
