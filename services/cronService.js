@@ -478,6 +478,9 @@ cron.schedule("* * * * *", async () => {
         }
       },
       {
+        $unwind: "$officer"
+      },
+      {
         $lookup: {
           from: "sites",
           localField: "siteId",
@@ -486,10 +489,13 @@ cron.schedule("* * * * *", async () => {
         }
       },
       {
-        $unwind: "$officer"
+        $unwind: "$site"
       },
       {
-        $unwind: "$site"
+        $match: {
+          "officer.isActive": true,
+          "site.isActive": true
+        }
       }
     ]);
 
@@ -536,89 +542,3 @@ cron.schedule("* * * * *", async () => {
     console.error("Error in late check:", err);
   }
 });
-
-// cron.schedule("* * * * *", async () => {
-//   try {
-//     //const nowUTC = moment.utc();
-//     const nowPT = moment().tz("America/Los_Angeles");
-//     console.log("Late check running at (PT):", nowPT.format());
-
-//     const queryStartPT = nowPT.clone().subtract(10, "minutes").subtract(30, "seconds");
-//     const queryEndPT = nowPT.clone().subtract(10, "minutes").add(30, "seconds");
-
-//     const schedules = await Schedule.aggregate([
-//       {
-//         $unwind: "$dates"
-//       },
-//       {
-//         $match: {
-//           "dates.lateNotified": false,
-//           "dates.startDateTime": {
-//             $gte: queryStartPT.utc().toDate(),
-//             $lte: queryEndPT.utc().toDate()
-//           }
-//         }
-//       },
-//       {
-//         $lookup: {
-//           from: "officers",
-//           localField: "officerId",
-//           foreignField: "_id",
-//           as: "officer"
-//         }
-//       },
-//       {
-//         $lookup: {
-//           from: "sites",
-//           localField: "siteId",
-//           foreignField: "_id",
-//           as: "site"
-//         }
-//       },
-//       {
-//         $unwind: "$officer"
-//       },
-//       {
-//         $unwind: "$site"
-//       }
-//     ]);
-
-//     for (let sch of schedules) {
-//       const d = sch.dates;
-
-//       const startTimeUTC = moment.utc(d.startDateTime);
-
-//       const existingClockIn = await ClockInOut.findOne({
-//         userId: sch.officerId,
-//         clientSiteId: sch.siteId,
-//         inDate: {
-//           $gte: startTimeUTC.clone().subtract(10, "minutes").toDate(),
-//           $lte: startTimeUTC.clone().add(60, "minutes").toDate(),
-//         },
-//       });
-
-
-//       if (!existingClockIn) {
-
-//         const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
-//         const siteName = sch.site.siteName;
-
-//         await sendLateOfficerNotification(
-//           officerName,
-//           siteName,
-//           moment.utc(d.startDateTime),
-//           nowUTC,
-//           sch.officerId,
-//           sch.siteId
-//         );
-
-//         await Schedule.updateOne(
-//           { _id: sch._id, "dates._id": d._id },
-//           { $set: { "dates.$.lateNotified": true } }
-//         );
-//       }
-//     }
-//   } catch (err) {
-//     console.error("Error in late check:", err);
-//   }
-// });

@@ -1,6 +1,8 @@
 const socketIO = require('socket.io');
 const ClockInOut = require('../models/clockInOutModel');
 const Chat = require('../models/chatModel');
+const jwt = require("jsonwebtoken");
+const User = require("../models/officersModel");
 
 class SocketService {
   constructor(server) {
@@ -9,7 +11,7 @@ class SocketService {
         origin: [
           "https://officer-panel.vercel.app",
           "https://officer-apps.vercel.app",
-          "http://localhost:8000"
+          //"http://localhost:8000"
         ],
         methods: ["GET", "POST", "PUT", "DELETE"],
         credentials: true
@@ -21,6 +23,34 @@ class SocketService {
   }
 
   setupSocketEvents() {
+
+    // this.io.use(async (socket, next) => {
+    //   try {
+    //     const token = socket.handshake.auth.token;
+
+    //     if (!token) {
+    //       return next(new Error("Authentication required"));
+    //     }
+
+    //     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    //     const user = await User.findById(decoded.id);
+
+    //     if (!user) {
+    //       return next(new Error("User not found"));
+    //     }
+
+    //     socket.user = {
+    //       id: user._id.toString(),
+    //       role: user.role
+    //     };
+
+    //     next();
+    //   } catch (err) {
+    //     next(new Error("Invalid token"));
+    //   }
+    // });
+
     this.io.on('connection', (socket) => {
       //console.log('User connected:', socket.id);
 
@@ -180,3 +210,37 @@ class SocketService {
 }
 
 module.exports = SocketService;
+
+module.exports.getChatBetweenUsers = async (req, res) => {
+  try {
+    const { from, to } = req.query;
+
+    if (!from || !to) {
+      return res.status(400).json({
+        success: false,
+        message: "from and to are required"
+      });
+    }
+
+    const messages = await Chat.find({
+      $or: [
+        { from, to },
+        { from: to, to: from }
+      ]
+    })
+      .sort({ createdAt: 1 })
+      .populate("from to", "firstName lastName userName");
+
+    return res.status(200).json({
+      success: true,
+      messages
+    });
+
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      message: "Server error",
+      error: err.message
+    });
+  }
+};
