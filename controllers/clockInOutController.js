@@ -651,19 +651,30 @@ module.exports.filterClockInOut = async (req, res) => {
             matchStage.userId = new mongoose.Types.ObjectId(userId);
         }
 
+         pipeline.push({
+            $addFields: {
+                localDate: {
+                    $dateToString: {
+                        date: { $toDate: "$inDateLocal" },
+                        format: "%Y-%m-%d",
+                        timezone: "America/Los_Angeles"
+                    }
+                }
+            }
+        });
+
+        let dateMatch = {};
+
         if (fromDate && toDate) {
-            matchStage.createdAt = {
-                $gte: new Date(fromDate + "T00:00:00.000Z"),
-                $lte: new Date(toDate + "T23:59:59.999Z")
-            };
+            dateMatch.localDate = { $gte: fromDate, $lte: toDate };
         } else if (fromDate) {
-            matchStage.createdAt = {
-                $gte: new Date(fromDate + "T00:00:00.000Z")
-            };
+            dateMatch.localDate = { $gte: fromDate };
         } else if (toDate) {
-            matchStage.createdAt = {
-                $lte: new Date(toDate + "T23:59:59.999Z")
-            };
+            dateMatch.localDate = { $lte: toDate };
+        }
+
+        if (Object.keys(dateMatch).length > 0) {
+            pipeline.push({ $match: dateMatch });
         }
 
         pipeline.push({ $match: matchStage });
@@ -763,14 +774,6 @@ module.exports.filterClockInOut = async (req, res) => {
                 updatedAt: 1
             }
         });
-
-        // pipeline.push({
-        //     $addFields: {
-        //         sortDate: { $toDate: "$inDateLocal" }
-        //     }
-        // });
-
-        // pipeline.push({ $sort: { sortDate: -1 } });
 
         const clockInOutData = await ClockInOut.aggregate(pipeline);
 

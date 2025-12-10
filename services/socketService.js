@@ -1,5 +1,6 @@
 const socketIO = require('socket.io');
 const ClockInOut = require('../models/clockInOutModel');
+const Chat = require('../models/chatModel');
 
 class SocketService {
   constructor(server) {
@@ -7,7 +8,8 @@ class SocketService {
       cors: {
         origin: [
           "https://officer-panel.vercel.app",
-          "https://officer-apps.vercel.app"
+          "https://officer-apps.vercel.app",
+          "http://localhost:8000"
         ],
         methods: ["GET", "POST", "PUT", "DELETE"],
         credentials: true
@@ -71,6 +73,58 @@ class SocketService {
           console.error('Error updating location:', error);
         }
       });
+
+      //chat events
+      socket.on("officer-send-message", async (data) => {
+        const { officerId, adminId, message } = data;
+
+        const payload = {
+          from: officerId,
+          to: adminId,
+          message,
+        };
+
+        await Chat.create(payload);
+
+        this.io.to("admin-room").emit("receive-officer-message", payload);
+      });
+
+      socket.on("admin-send-message", async (data) => {
+        const { officerId, adminId, message } = data;
+
+        const payload = {
+          from: adminId,
+          to: officerId,
+          message,
+        };
+
+        await Chat.create(payload);
+
+        const officerSocketId = this.activeOfficers.get(officerId);
+
+        if (officerSocketId) {
+          this.io.to(officerSocketId).emit("receive-admin-message", payload);
+        }
+
+        socket.emit("admin-message-sent", payload);
+      });
+
+      // socket.on("admin-send-message", async (data) => {
+      //   const { officerId, adminId, message } = data;
+
+      //   const officerSocketId = this.activeOfficers.get(officerId);
+      //   if (officerSocketId) {
+      //     const payload = {
+      //       from: adminId,
+      //       to: officerId,
+      //       message,
+      //     };
+
+      //     await Chat.create(payload);
+
+      //     this.io.to(officerSocketId).emit("receive-admin-message", payload);
+      //   }
+      // });
 
       socket.on('disconnect', () => {
         this.handleOfficerDisconnect(socket.id);

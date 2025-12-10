@@ -5,6 +5,7 @@ var bodyParser = require('body-parser');
 const cors = require("cors");
 const path = require("path");
 const http = require("http");
+const rateLimit = require('express-rate-limit');
 const socket = require("./services/socketManager");
 require("./services/cronService");
 require("./services/reportsEmailSchedulerService");
@@ -12,10 +13,17 @@ require("./services/reportsEmailSchedulerService");
 const port = process.env.PORT
 const server = http.createServer(app);
 
+const limiter = rateLimit({
+  windowMs: 1 * 60 * 1000,
+  max: 100,
+  message: "Too many requests, please try again later."
+});
+
+app.use(limiter);
 app.use(bodyParser.urlencoded({ extended: false }));
 app.use(bodyParser.json());
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cors());
 app.use('/uploads', express.static('uploads'));
 
