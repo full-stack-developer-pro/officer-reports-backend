@@ -9,6 +9,10 @@ const timeSheetSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "Site"
     },
+    clockInOutId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "ClockInOut"
+    },
     comment: {
         type: String,
     },

@@ -258,7 +258,14 @@ module.exports.login = async (req, res) => {
     const { userName, password } = req.body;
     const userData = await Officer.findOne({ userName, role: "officer" });
 
-    if(userData.isActive === false){
+    if (!userData) {
+      response.success = false;
+      response.message = 'Provided username or password is incorrect.';
+      response.data = null;
+      return res.status(400).send(response);
+    }
+
+    if (userData.isActive === false) {
       response.success = false;
       response.message = 'Your account is deactivated. Please contact the administrator.';
       response.data = null;
