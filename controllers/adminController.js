@@ -27,7 +27,10 @@ const moment = require('moment-timezone');
 module.exports.login = async (req, res) => {
   try {
     const { userName, password } = req.body;
-    const userData = await Admin.findOne({ userName, role: "admin" });
+    // const userData = await Admin.findOne({ userName, role: "admin" });
+    const userData = await Admin.findOne({
+      userName, role: { $in: ["admin", "superadmin"] }
+    });
 
     if (userData) {
       const passwordMatch = await bcryptService.comparePasswords(password, userData.password);

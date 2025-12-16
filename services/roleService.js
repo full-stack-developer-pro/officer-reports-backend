@@ -1,3 +1,24 @@
+module.exports.superadmin = async (req, res, next) => {
+  try {
+    if (req.info.role === 'superadmin') {
+      next();
+    } else {
+      res.status(403).json({
+        success: false,
+        message: "Access denied. Admin privileges required.",
+        data: null
+      });
+    }
+  } catch (error) {
+    console.error("Authorization error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Internal server error during authorization.",
+      data: null
+    });
+  }
+};
+
 module.exports.admin = async (req, res, next) => {
   try {
     if (req.info.role === 'admin') {
