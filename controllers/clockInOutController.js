@@ -652,7 +652,7 @@ module.exports.filterClockInOut = async (req, res) => {
             matchStage.userId = new mongoose.Types.ObjectId(userId);
         }
 
-         pipeline.push({
+        pipeline.push({
             $addFields: {
                 localDate: {
                     $dateToString: {
@@ -795,6 +795,22 @@ module.exports.clockAdd = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: "Site not found.",
+                data: null
+            });
+        }
+
+        if (inDateLocal && !clockInType) {
+            return res.status(400).json({
+                success: false,
+                message: "Clock-in type is required to start a shift. Please choose one.",
+                data: null
+            });
+        }
+
+        if (outDateLocal && !clockOutType) {
+            return res.status(400).json({
+                success: false,
+                message: "Clock-out type is required to end a shift. Please choose one.",
                 data: null
             });
         }
@@ -968,7 +984,7 @@ module.exports.updateClock = async (req, res) => {
         await clockInRecord.save();
 
         const shouldUpdateTimeSheet = outDateLocal || clockOutType == 1;
-        
+
         if (shouldUpdateTimeSheet) {
             const existingTimeSheet = await TimeSheet.findOne({
                 startDateTime: originalOutDateLocal ? clockInRecord.inDateLocal : null,
@@ -1002,7 +1018,7 @@ module.exports.updateClock = async (req, res) => {
                     });
                 }
             }
-        } 
+        }
 
         const shouldEndShift = shouldUpdateTimeSheet || clockInRecord.isComplete;
 
