@@ -8,10 +8,10 @@ const auth = require("../services/roleService")
 
 
 app.post('/add', checkUserAuth, auth.officer, Controller.vacationRequestCreate); 
-app.get("/get/:_id", checkUserAuth, auth.adminOrOfficer, Controller.vacationGetById);
-app.get("/getAll", checkUserAuth, auth.admin, Controller.getAllVacations);
+app.get("/get/:_id", checkUserAuth, auth.officer, Controller.vacationGetById);
+app.get("/getAll", checkUserAuth, auth.superadmin, Controller.getAllVacations);
 app.get("/getByUserId/:userId", checkUserAuth, auth.officer, Controller.getAllVacationsByUserId);
-app.put("/update/:_id", checkUserAuth, auth.admin, Controller.updateStatus);
+app.put("/update/:_id", checkUserAuth, auth.superadmin, Controller.updateStatus);
 app.delete("/delete/:_id", checkUserAuth, Controller.deleteVacation);
 
 module.exports = (app);

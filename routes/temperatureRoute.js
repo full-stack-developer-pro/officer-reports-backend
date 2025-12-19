@@ -9,11 +9,11 @@ const upload = require('../services/multerService');
 
 
 app.post('/add', checkUserAuth, auth.officer, Controller.temperatureLogCreate);  
-app.get("/get/:_id", checkUserAuth, auth.adminOrOfficer, Controller.temperatureLogGetById);
-app.get("/getAll", checkUserAuth, auth.admin, Controller.getAllTemperatureLog);
-app.delete("/delete/:_id", checkUserAuth, auth.admin, Controller.temperatureLogDelete);
-app.put("/update/:id", checkUserAuth, auth.adminOrOfficer, upload.array("attachments"), Controller.updateAttachments);
-app.delete("/remove-file/:reportId/:attachmentId", checkUserAuth, auth.admin, Controller.removeAttachment);
-app.post("/filter", checkUserAuth, auth.admin, Controller.filterTemperatureReports);
+app.get("/get/:_id", checkUserAuth, auth.officer, Controller.temperatureLogGetById);
+app.get("/getAll", checkUserAuth, auth.superadmin, Controller.getAllTemperatureLog);
+app.delete("/delete/:_id", checkUserAuth, auth.superadmin, Controller.temperatureLogDelete);
+app.put("/update/:id", checkUserAuth, auth.officer, upload.array("attachments"), Controller.updateAttachments);
+app.delete("/remove-file/:reportId/:attachmentId", checkUserAuth, auth.superadmin, Controller.removeAttachment);
+app.post("/filter", checkUserAuth, auth.superadmin, Controller.filterTemperatureReports);
 
 module.exports = (app);

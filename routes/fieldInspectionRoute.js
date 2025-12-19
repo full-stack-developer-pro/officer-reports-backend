@@ -12,16 +12,16 @@ app.post('/add', checkUserAuth, auth.officer, upload.fields([
     { name: 'vehicleAttachments' }
 ]), Controller.fieldInspectionAdd);
 
-app.put('/update/:id', checkUserAuth, auth.admin, upload.fields([
+app.put('/update/:id', checkUserAuth, auth.superadmin, upload.fields([
     { name: 'officerAttachments' },
     { name: 'vehicleAttachments' }
 ]), Controller.fieldInspectionUpdate);
 
 
-app.get('/get/:_id',  checkUserAuth, auth.admin, Controller.fieldInspectionGetById );
-app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllfieldInspections );
-app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.fieldInspectionDelete );
-app.delete('/file/remove/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment );
-app.post('/filter', checkUserAuth, auth.admin, Controller.filterFieldInspections );
+app.get('/get/:_id',  checkUserAuth, auth.superadmin, Controller.fieldInspectionGetById );
+app.get('/getAll', checkUserAuth, auth.superadmin, Controller.getAllfieldInspections );
+app.delete('/delete/:_id', checkUserAuth, auth.superadmin, Controller.fieldInspectionDelete );
+app.delete('/file/remove/:reportId/:attachmentId', checkUserAuth, auth.superadmin, Controller.removeAttachment );
+app.post('/filter', checkUserAuth, auth.superadmin, Controller.filterFieldInspections );
 
 module.exports = (app);

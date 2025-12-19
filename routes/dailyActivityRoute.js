@@ -10,10 +10,10 @@ const upload = require('../services/multerService');
 app.post('/add', checkUserAuth, auth.officer,  upload.array('attachments'), Controller.addDailyActivityReport);
 app.put('/update/:_id',  upload.array('attachments'), Controller.updateDailyActivityReport);  
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.dailyActivityReportGetById);  
-app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllDailyActivityReports);  
-app.delete('/delete/:_id',  checkUserAuth, auth.admin, Controller.dailyActivityReportDelete); 
-app.delete('/remove/:reportId/:attachmentId',  checkUserAuth, auth.admin, Controller.removeAttachment); 
-app.post('/send-mail/:reportId', checkUserAuth, auth.admin, Controller.sendReportEmail); 
-app.post('/filter', checkUserAuth, auth.admin, Controller.filterDailyActivityReports);  
+app.get('/getAll', checkUserAuth, auth.superadmin, Controller.getAllDailyActivityReports);  
+app.delete('/delete/:_id',  checkUserAuth, auth.superadmin, Controller.dailyActivityReportDelete); 
+app.delete('/remove/:reportId/:attachmentId',  checkUserAuth, auth.superadmin, Controller.removeAttachment); 
+app.post('/send-mail/:reportId', checkUserAuth, auth.superadmin, Controller.sendReportEmail); 
+app.post('/filter', checkUserAuth, auth.superadmin, Controller.filterDailyActivityReports);  
 
 module.exports = (app);

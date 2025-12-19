@@ -1,11 +1,11 @@
 module.exports.superadmin = async (req, res, next) => {
   try {
-    if (req.info.role === 'superadmin') {
+    if (req.info.role === 'superadmin' || req.info.role === 'admin') {
       next();
     } else {
       res.status(403).json({
         success: false,
-        message: "Access denied. Admin privileges required.",
+        message: "Access denied. Superadmin or Admin privileges required.",
         data: null
       });
     }
@@ -42,7 +42,7 @@ module.exports.admin = async (req, res, next) => {
 
 module.exports.officer = async (req, res, next) => {
   try {
-    if (req.info.role === 'officer') {
+    if (req.info.role === 'officer' || req.info.role === 'admin' || req.info.role === 'superadmin') {
       next();
     } else {
       res.status(403).json({

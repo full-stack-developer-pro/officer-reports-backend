@@ -9,11 +9,11 @@ const upload = require('../services/multerService');
 
 app.post('/add', checkUserAuth, auth.officer, upload.array("attachments"), Controller.parkingViolationReportAdd);
 app.put('/update/:id', upload.array("attachments"), Controller.parkingViolationReportUpdate);
-app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.parkingViolationReportGetById);
-app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllParkingViolationReport);
-app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.parkingViolationReportDelete);
-app.delete('/file/remove/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment);
-app.post('/search', checkUserAuth, auth.adminOrOfficer, Controller.parkingViolationSearch);
-app.post('/filter', checkUserAuth, auth.admin, Controller.filterParkingViolationReports);
+app.get('/get/:_id', checkUserAuth, auth.officer, Controller.parkingViolationReportGetById);
+app.get('/getAll', checkUserAuth, auth.superadmin, Controller.getAllParkingViolationReport);
+app.delete('/delete/:_id', checkUserAuth, auth.superadmin, Controller.parkingViolationReportDelete);
+app.delete('/file/remove/:reportId/:attachmentId', checkUserAuth, auth.superadmin, Controller.removeAttachment);
+app.post('/search', checkUserAuth, auth.officer, Controller.parkingViolationSearch);
+app.post('/filter', checkUserAuth, auth.superadmin, Controller.filterParkingViolationReports);
 
 module.exports = (app);

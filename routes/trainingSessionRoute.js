@@ -7,6 +7,6 @@ const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 
 
-app.post('/create',checkUserAuth, auth.admin, Controller.trainingForm); 
+app.post('/create',checkUserAuth, auth.superadmin, Controller.trainingForm); 
 
 module.exports = (app);

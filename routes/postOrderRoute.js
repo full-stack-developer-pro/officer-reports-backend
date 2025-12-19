@@ -4,6 +4,6 @@ const app = express();
 const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService");
 
-app.put('/add/:siteId', checkUserAuth, auth.admin, Controller.postOrder);
+app.put('/add/:siteId', checkUserAuth, auth.superadmin, Controller.postOrder);
 
 module.exports = (app);

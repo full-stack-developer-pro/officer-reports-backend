@@ -7,9 +7,9 @@ const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 
 app.post('/check-in', checkUserAuth, auth.officer, Controller.checkInScan); 
-app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllTourCheckIn);
-app.get('/get/:id', checkUserAuth, auth.adminOrOfficer, Controller.getTourCheckIn);
-app.post('/filter', checkUserAuth, auth.admin, Controller.filterTourCheckIn);
+app.get('/getAll', checkUserAuth, auth.superadmin, Controller.getAllTourCheckIn);
+app.get('/get/:id', checkUserAuth, auth.officer, Controller.getTourCheckIn);
+app.post('/filter', checkUserAuth, auth.superadmin, Controller.filterTourCheckIn);
 app.get('/getByUser/:siteId', checkUserAuth, auth.officer, Controller.getAllUserTourCheckIn);
 
 module.exports = (app); 

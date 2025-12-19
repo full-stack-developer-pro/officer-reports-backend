@@ -6,11 +6,11 @@ const maintenanceValidator = require('../validatorModels/maintenanceReportValida
 const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 
-app.post('/add', checkUserAuth, auth.admin, Controller.incedentChecklistAdd);
-app.put('/update/:id', checkUserAuth, auth.admin, Controller.incedentChecklistUpdate);
-app.get('/get/:_id', checkUserAuth, auth.admin, Controller.incedentChecklistGetById);
-app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllIncedentChecklist);
-app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.incedentDelete );
+app.post('/add', checkUserAuth, auth.superadmin, Controller.incedentChecklistAdd);
+app.put('/update/:id', checkUserAuth, auth.superadmin, Controller.incedentChecklistUpdate);
+app.get('/get/:_id', checkUserAuth, auth.superadmin, Controller.incedentChecklistGetById);
+app.get('/getAll', checkUserAuth, auth.superadmin, Controller.getAllIncedentChecklist);
+app.delete('/delete/:_id', checkUserAuth, auth.superadmin, Controller.incedentDelete );
 app.get('/getBySiteId/:clientSiteId', checkUserAuth, auth.adminOrOfficer, Controller.incedentChecklistGetBySiteId);
 
 

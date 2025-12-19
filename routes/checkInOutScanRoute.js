@@ -9,7 +9,7 @@ const auth = require("../services/roleService")
 
 app.post('/checkIn', checkUserAuth, auth.officer, validator.body(checkInOutValidator.checkInScanSchema), Controller.checkInScan); 
 app.put('/checkOut', checkUserAuth, auth.officer, validator.body(checkInOutValidator.checkOutScanSchema), Controller.checkOutScan); 
-app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllCheckInOut); 
-app.post('/checkInOut/filter', checkUserAuth, auth.admin, Controller.filterCheckInOut);  
+app.get('/getAll', checkUserAuth, auth.superadmin, Controller.getAllCheckInOut); 
+app.post('/checkInOut/filter', checkUserAuth, auth.superadmin, Controller.filterCheckInOut);  
 
 module.exports = (app); 

@@ -10,9 +10,9 @@ const upload = require('../services/multerService');
 app.post('/add', checkUserAuth, auth.officer, upload.array("attachments"), Controller.maintenanceReportAdd);
 app.put('/update/:id', checkUserAuth, auth.admin, upload.array("attachments"), Controller.maintenanceReportUpdate);
 app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.maintenanceReportGetById);
-app.get('/getAll', checkUserAuth, auth.admin, Controller.getAllMaintenanceReport);
-app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.maintenanceReportDelete );
-app.delete('/file/remove/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment );
-app.post('/filter', checkUserAuth, auth.admin, Controller.filterMaintenanceReports );
+app.get('/getAll', checkUserAuth, auth.superadmin, Controller.getAllMaintenanceReport);
+app.delete('/delete/:_id', checkUserAuth, auth.superadmin, Controller.maintenanceReportDelete );
+app.delete('/file/remove/:reportId/:attachmentId', checkUserAuth, auth.superadmin, Controller.removeAttachment );
+app.post('/filter', checkUserAuth, auth.superadmin, Controller.filterMaintenanceReports );
 
 module.exports = (app);

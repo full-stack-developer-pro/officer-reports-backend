@@ -8,12 +8,12 @@ const auth = require("../services/roleService")
 const upload = require('../services/multerService');
 
 app.post('/add', checkUserAuth, auth.officer, upload.array("attachments"), Controller.passOnLogCreate);
-app.get('/get/:_id', checkUserAuth, auth.adminOrOfficer, Controller.passLogGetById);
-app.get('/getAll', checkUserAuth, auth.adminOrOfficer, Controller.getAllPassLog);
-app.delete('/delete/:_id', checkUserAuth, auth.admin, Controller.passLogDelete);
+app.get('/get/:_id', checkUserAuth, auth.officer, Controller.passLogGetById);
+app.get('/getAll', checkUserAuth, auth.officer, Controller.getAllPassLog);
+app.delete('/delete/:_id', checkUserAuth, auth.superadmin, Controller.passLogDelete);
 app.get('/getByUserId/:userId', checkUserAuth, auth.officer, Controller.getAllPassLogByUserId);
-app.put('/update/:_id', checkUserAuth, auth.adminOrOfficer, upload.array("attachments"), Controller.passOnLogUpdate);
-app.delete('/remove-file/:reportId/:attachmentId', checkUserAuth, auth.admin, Controller.removeAttachment);
-app.post('/filter', checkUserAuth, auth.admin, Controller.filterPassOnLogReports);
+app.put('/update/:_id', checkUserAuth, auth.officer, upload.array("attachments"), Controller.passOnLogUpdate);
+app.delete('/remove-file/:reportId/:attachmentId', checkUserAuth, auth.superadmin, Controller.removeAttachment);
+app.post('/filter', checkUserAuth, auth.superadmin, Controller.filterPassOnLogReports);
 
 module.exports = (app);

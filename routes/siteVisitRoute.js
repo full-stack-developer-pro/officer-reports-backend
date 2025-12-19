@@ -6,6 +6,6 @@ const auth = require("../services/roleService")
 
 
 app.post('/create', checkUserAuth, Controller.addSiteVisit); 
-app.get('/get', checkUserAuth, auth.admin, Controller.getSiteVisits); 
+app.get('/get', checkUserAuth, auth.superadmin, Controller.getSiteVisits); 
 
 module.exports = (app);
