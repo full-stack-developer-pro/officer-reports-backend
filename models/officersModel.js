@@ -56,7 +56,7 @@ const officersSchema = new mongoose.Schema({
   resetPasswordOTPExpires: Date,
   companyLogo: { type: Object, default: null },
   firstDayOfWeek: { type: Number, default: null },
-  role: { type: String, enum: ['officer','superadmin', 'admin'], default: 'officer' },
+  role: { type: String, enum: ['officer','superadmin', 'admin', 'organization'], default: 'officer' },
 
 }, { timestamps: true });
 
