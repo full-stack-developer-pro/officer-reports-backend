@@ -105,6 +105,15 @@ class SocketService {
       });
 
       //chat events
+
+      socket.on("admin-chat-join", (adminId) => {
+        socket.join("admin-room");
+      });
+
+      socket.on("officer-chat-join", (officerId) => {
+        socket.join(`chat-officer-${officerId}`);
+      });
+
       socket.on("officer-send-message", async (data) => {
         const { officerId, adminId, message } = data;
 
@@ -130,29 +139,13 @@ class SocketService {
 
         await Chat.create(payload);
 
-        //const officerSocketId = this.activeOfficers.get(officerId);
-
-        this.io.to(officerSocketId).emit("receive-admin-message", payload);
+        this.io
+          .to(`chat-officer-${officerId}`)
+          .emit("receive-admin-message", payload);
 
         socket.emit("admin-message-sent", payload);
       });
 
-      // socket.on("admin-send-message", async (data) => {
-      //   const { officerId, adminId, message } = data;
-
-      //   const officerSocketId = this.activeOfficers.get(officerId);
-      //   if (officerSocketId) {
-      //     const payload = {
-      //       from: adminId,
-      //       to: officerId,
-      //       message,
-      //     };
-
-      //     await Chat.create(payload);
-
-      //     this.io.to(officerSocketId).emit("receive-admin-message", payload);
-      //   }
-      // });
 
       socket.on('disconnect', () => {
         this.handleOfficerDisconnect(socket.id);
