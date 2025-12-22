@@ -130,11 +130,9 @@ class SocketService {
 
         await Chat.create(payload);
 
-        const officerSocketId = this.activeOfficers.get(officerId);
+        //const officerSocketId = this.activeOfficers.get(officerId);
 
-        if (officerSocketId) {
-          this.io.to(officerSocketId).emit("receive-admin-message", payload);
-        }
+        this.io.to(officerSocketId).emit("receive-admin-message", payload);
 
         socket.emit("admin-message-sent", payload);
       });
