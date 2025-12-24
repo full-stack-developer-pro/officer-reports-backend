@@ -52,7 +52,6 @@ class SocketService {
     // });
 
     this.io.on('connection', (socket) => {
-      //console.log('User connected:', socket.id);
 
       socket.on('admin-join', (adminId) => {
         socket.join('admin-room');

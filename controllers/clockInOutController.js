@@ -883,6 +883,7 @@ module.exports.clockAdd = async (req, res) => {
                 clientSiteId,
                 startDateTime: inDateLocal,
                 endDateTime: outDateLocal,
+                clockInOutId: newClockIn._id,
                 totalHours: hoursBetween
             });
         }
@@ -1060,123 +1061,26 @@ module.exports.updateClock = async (req, res) => {
     }
 };
 
-// module.exports.updateClock = async (req, res) => {
-//     const { _id } = req.params;
-//     const { inDateLocal, outDateLocal, clockInType, clockOutType, day, comment } = req.body;
-
-//     try {
-//         const clockInRecord = await ClockInOut.findById(_id);
-//         if (!clockInRecord) {
-//             return res.status(404).json({
-//                 success: false,
-//                 message: "Clock-in record not found.",
-//                 data: null
-//             });
-//         }
-
-//         const inDate = new Date(inDateLocal || clockInRecord.inDateLocal);
-//         let outDate = null;
-//         if (outDateLocal || clockInRecord.outDateLocal) {
-//             outDate = new Date(outDateLocal || clockInRecord.outDateLocal);
-//         }
-
-//         if (outDate && outDate <= inDate) {
-//             return res.status(400).json({
-//                 success: false,
-//                 message: "Out date and time must be after the in date and time.",
-//                 data: null
-//             });
-//         }
-
-//         let minutesBetween = clockInRecord.minutesBetween;
-//         let hoursBetween = clockInRecord.hoursBetween;
-
-//         if (outDate) {
-//             const diff = outDate - inDate;
-//             minutesBetween = Math.floor(diff / (1000 * 60));
-//             hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
-//         }
-
-//         clockInRecord.inDateLocal = inDateLocal || clockInRecord.inDateLocal;
-//         clockInRecord.outDateLocal = outDateLocal || clockInRecord.outDateLocal;
-//         clockInRecord.clockInType = clockInType || clockInRecord.clockInType;
-
-//         if (clockOutType !== undefined) {
-//             clockInRecord.clockOutType = clockOutType;
-//             if (clockOutType == 1) {
-//                 clockInRecord.isComplete = true;
-//             }
-//         }
-
-//         clockInRecord.day = day || clockInRecord.day;
-//         clockInRecord.minutesBetween = minutesBetween;
-//         clockInRecord.hoursBetween = hoursBetween;
-//         clockInRecord.comment = comment || clockInRecord.comment;
-//         clockInRecord.is_updated = true;
-
-//         await clockInRecord.save();
-
-//         const shouldEndShift =
-//             outDateLocal ||
-//             clockOutType == 1 ||
-//             clockInRecord.isComplete;
-
-//         if (shouldEndShift) {
-//             const activeSession = await ActiveSession.findOne({
-//                 userId: clockInRecord.userId,
-//                 isActive: true
-//             });
-
-//             if (activeSession) {
-//                 await ActiveSession.updateOne(
-//                     { _id: activeSession._id },
-//                     { isActive: false }
-//                 );
-
-//                 if (socket) {
-//                     try {
-//                         socket.getInstance().activeOfficers.delete(clockInRecord.userId);
-//                         socket.getInstance().sendActiveOfficersToAdmin();
-//                     } catch (e) {
-//                         console.log("Socket cleanup error:", e);
-//                     }
-//                 }
-//             }
-//         }
-
-//         res.status(200).json({
-//             success: true,
-//             message: "Clock record updated successfully.",
-//             data: clockInRecord
-//         });
-//     } catch (error) {
-//         console.log(error);
-//         res.status(500).json({
-//             success: false,
-//             message: "Internal Server Error.",
-//             data: null
-//         });
-//     }
-// };
-
 module.exports.clockRecordDelete = async (req, res) => {
     try {
         const { _id } = req.params;
         const deletedData = await ClockInOut.findByIdAndDelete(_id);
 
-        if (!deletedData || deletedData.length === 0) {
-            res.status(404).json({
+        if (!deletedData) {
+            return res.status(404).json({
                 success: false,
-                message: "Data Not Found.",
+                message: "Clock-in record not found.",
                 data: null
             });
-        } else {
-            res.status(200).json({
-                success: false,
-                message: "Clock Record Deleted Successfully.",
-                data: deletedData
-            });
         }
+
+        await TimeSheet.deleteOne({ clockInOutId: _id });
+
+        res.status(200).json({
+            success: true,
+            message: "Clock-in record deleted successfully.",
+            data: deletedData
+        });
     } catch (error) {
         res.status(500).json({
             success: false,
