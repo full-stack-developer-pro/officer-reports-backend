@@ -258,7 +258,7 @@ module.exports.officerUpdate = async (req, res) => {
 module.exports.login = async (req, res) => {
   try {
     const { userName, password } = req.body;
-    const userData = await Officer.findOne({ userName, role: "officer" });
+    const userData = await Officer.findOne({ userName });
 
     if (!userData) {
       response.success = false;
