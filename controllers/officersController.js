@@ -12,7 +12,7 @@ module.exports.officerCreate = async (req, res) => {
   try {
     const {
       clientId, hireDate, assignSiteIds, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
-      state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword, notes,
+      state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword, notes, organizationId,
       timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily, role, isPermanent,
       apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2
     } = req.body;
@@ -111,6 +111,7 @@ module.exports.officerCreate = async (req, res) => {
       payRateOvertime,
       payRateOvertime2,
       role,
+      organizationId,
       documentDetails,
       hireDate,
       notes,
@@ -132,7 +133,7 @@ module.exports.officerUpdate = async (req, res) => {
   try {
     const { _id } = req.params;
     const {
-      firstName, hireDate, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2,
+      firstName, hireDate, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2, organizationId,
       city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily, isPermanent,
       apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName, isActive, notes
     } = req.body;
@@ -170,6 +171,7 @@ module.exports.officerUpdate = async (req, res) => {
       postalCode,
       country,
       assignSiteIds,
+      organizationId,
       timeZoneId,
       payrollEmployeeNumber,
       overtimePaidWeekly,
@@ -525,6 +527,23 @@ module.exports.officerDelete = async (req, res) => {
     // );
 
     return res.status(200).json({ success: true, message: 'Officer Deleted Successfully', data: deletedOfficer });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+  }
+};
+
+module.exports.organizationDelete = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const deletedOrganization = await Officer.findById({ id });
+
+    if (!deletedOrganization) {
+      return res.status(404).json({ success: false, message: 'Organization Not Found', data: null });
+    }
+    await Officer.deleteMany({ organizationId: id });
+
+    return res.status(200).json({ success: true, message: 'Organization Deleted Successfully', data: deletedOrganization });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });

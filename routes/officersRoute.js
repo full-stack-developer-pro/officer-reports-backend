@@ -19,5 +19,6 @@ app.delete("/delete/:_id", checkUserAuth, auth.superadmin, Controller.officerDel
 app.post("/fire", checkUserAuth, auth.superadmin, Controller.officerFire);
 app.post("/forgot-password",  checkUserAuth, auth.superadmin, Controller.forgotPassword);
 app.post("/verify-otp", checkUserAuth, auth.superadmin, Controller.verifyOTP);
+app.delete("/organization/:id", checkUserAuth, Controller.organizationDelete);
 
 module.exports = (app);

@@ -338,7 +338,7 @@ const sendSiteVisitReminders = async () => {
   }
 };
 
-async function sendLateOfficerNotification(officerName, siteName, startTime, nowCA, officerId, siteId) {
+async function sendLateOfficerNotification(officerName, phoneNumber, siteName, startTime, nowCA, officerId, siteId) {
   try {
     const subject = `🚨 Officer Late for Shift - Immediate Attention Required`;
     const html = `
@@ -347,6 +347,7 @@ async function sendLateOfficerNotification(officerName, siteName, startTime, now
         
         <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; border-left: 4px solid #d9534f;">
           <p><strong>Officer:</strong> ${officerName}</p>
+          <p><strong>Phone Number:</strong> ${phoneNumber}</p>
           <p><strong>Site:</strong> ${siteName}</p>
           <p><strong>Scheduled Shift Start:</strong> ${startTime.format("dddd, MMMM D, YYYY")} at ${startTime.format("h:mm A")} (Pacific Time)</p>
           <p><strong>Current Time:</strong> ${nowCA.format("h:mm A")} (Pacific Time)</p>
@@ -521,10 +522,12 @@ cron.schedule("* * * * *", async () => {
 
       if (!existingClockIn) {
         const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
+        const phoneNumber = sch.officer.phoneNumber;
         const siteName = sch.site.siteName;
 
         await sendLateOfficerNotification(
           officerName,
+          phoneNumber,
           siteName,
           representedPT,
           nowPT,
