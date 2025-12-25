@@ -258,7 +258,7 @@ module.exports.officerUpdate = async (req, res) => {
 module.exports.login = async (req, res) => {
   try {
     const { userName, password } = req.body;
-    const userData = await Officer.findOne({ userName });
+    const userData = await Officer.findOne({ userName, role: { $ne: 'admin' } });
 
     if (!userData) {
       response.success = false;
@@ -759,6 +759,55 @@ module.exports.verifyOTP = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Internal server error"
+    });
+  }
+};
+
+module.exports.officersGetByOrganization = async (req, res) => {
+  try {
+    const loggedOrganization = req.info;
+
+    const { isActive, isPermanent } = req.query;
+
+    let query = {
+      organizationId: loggedOrganization._id
+    };
+
+    if (isActive === "true" || isActive === "false") {
+      query.isActive = isActive === "true";
+    } else {
+      query.isActive = true;
+    }
+
+    if (isPermanent !== undefined) {
+      query.isPermanent = isPermanent;
+    }
+
+    const count = await Officer.countDocuments(query);
+    const getData = await Officer.find(query);
+
+    if (!getData.length) {
+      return res.status(200).json({
+        success: true,
+        message: "Officers Not Found.",
+        data: [],
+        count: 0
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Officers Get Successfully.",
+      data: getData,
+      count
+    });
+
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      data: null,
     });
   }
 };
