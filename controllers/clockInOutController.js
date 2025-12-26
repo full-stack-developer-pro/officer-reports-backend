@@ -257,147 +257,304 @@ module.exports.startShift = async (req, res) => {
 };
 
 module.exports.endShift = async (req, res) => {
-    const { userId, clockOutType, clientSiteId, outLatitude, outLongitude, sessionToken } = req.body;
+  const {
+    userId,
+    clockOutType,
+    clientSiteId,
+    outLatitude,
+    outLongitude,
+    sessionToken
+  } = req.body;
 
-    try {
-        const activeSession = await ActiveSession.findOne({
-            userId,
-            isActive: true,
-            sessionToken
-        }).populate('clockInOutId');
+  try {
+    const activeSession = await ActiveSession.findOne({
+      userId,
+      isActive: true,
+      sessionToken
+    }).populate("clockInOutId");
 
-        if (!activeSession) {
-            return res.status(400).json({
-                success: false,
-                message: "No active shift found or session expired",
-                data: null
-            });
-        }
-
-        const currentShift = activeSession.clockInOutId;
-
-        const siteData = await Site.findById(clientSiteId);
-        if (!siteData) {
-            return res.status(404).json({
-                success: false,
-                message: "Site not found.",
-                data: null
-            });
-        }
-
-        const siteLatitude = siteData.geofenceCenter.latitude;
-        const siteLongitude = siteData.geofenceCenter.longitude;
-        const geofenceRadius = siteData.geofenceRadius;
-
-        const start = { latitude: parseFloat(outLatitude), longitude: parseFloat(outLongitude) };
-        const end = { latitude: siteLatitude, longitude: siteLongitude };
-        const distance = haversine(start, end, { unit: 'meter' });
-
-        let locationRatingOut;
-        if (distance <= 25) {
-            locationRatingOut = "Very Good";
-        } else if (distance <= 50) {
-            locationRatingOut = "Good";
-        } else {
-            locationRatingOut = "Average";
-        }
-
-        if (distance > geofenceRadius) {
-            return res.status(200).json({
-                success: true,
-                message: "You are not at the site location.",
-                distance,
-                data: null
-            });
-        }
-
-        const clockTypeString = getClockOutTypeString(clockOutType);
-
-        const nowUtc = new Date();
-        const localTime = moment.tz(nowUtc, SITE_TZ);
-
-        currentShift.outDate = nowUtc.toISOString();
-        currentShift.outDateLocal = localTime.format();
-        currentShift.isComplete = true;
-        currentShift.clockOutType = clockOutType;
-        currentShift.outLatitude = outLatitude;
-        currentShift.outLongitude = outLongitude;
-        currentShift.distanceOutTime = distance.toFixed(2);
-        currentShift.locationRatingOut = locationRatingOut;
-
-        // const inDate = new Date(currentShift.inDate);
-        const inDate = new Date(currentShift.inDateLocal);
-
-        const minutesBetween = Math.floor((nowUtc - inDate) / 60000);
-        const hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
-
-        currentShift.minutesBetween = isNaN(minutesBetween) ? 0 : minutesBetween;
-        currentShift.hoursBetween = hoursBetween;
-
-        await currentShift.save();
-
-        if (clockOutType === 1) {
-            activeSession.lastActivity = new Date();
-            activeSession.lastClockType = clockTypeString;
-            activeSession.isActive = false;
-            await activeSession.save();
-
-            socket.getInstance().activeOfficers.delete(userId);
-        } else {
-            activeSession.lastActivity = new Date();
-            activeSession.lastClockType = clockTypeString;
-            await activeSession.save();
-        }
-
-        if (clockOutType === 1) {
-            const startShift = await ClockInOut.findOne({
-                userId,
-                clientSiteId,
-                clockInType: 1
-            }).sort({ createdAt: -1 });
-
-            if (startShift) {
-                const startTime = moment(startShift.inDateLocal);
-                const endTime = moment(currentShift.outDateLocal);
-                const totalHours = formatHoursAndMinutes(startTime, endTime);
-
-                await TimeSheet.create({
-                    userId,
-                    clientSiteId,
-                    clockInOutId: currentShift._id,
-                    startDateTime: startTime.format(),
-                    endDateTime: endTime.format(),
-                    totalHours: totalHours
-                });
-
-                sendClockOutEmail(userId, clientSiteId, localTime, totalHours);
-            }
-        }
-
-        // Live event for admin
-
-        socket.getIO().to("admin-room").emit("officer-clocked-out", {
-            officerId: userId,
-            siteId: clientSiteId,
-            timestamp: new Date(),
-            clockOutType,
-            outLatitude,
-            outLongitude,
-        });
-
-        socket.getIO().to("admin-room").emit("officer-left-site", {
-            officerId: userId,
-            siteId: clientSiteId
-        });
-
-        socket.getInstance().sendActiveOfficersToAdmin();
-
-        res.status(200).json({ success: true, message: "Shift ended successfully", data: currentShift });
-    } catch (error) {
-        console.log(error)
-        res.status(500).json({ success: false, message: "Internal Server Error.", error, data: null });
+    if (!activeSession) {
+      return res.status(400).json({
+        success: false,
+        message: "No active shift found or session expired",
+        data: null
+      });
     }
+
+    const currentShift = activeSession.clockInOutId;
+
+    const siteData = await Site.findById(clientSiteId);
+    if (!siteData) {
+      return res.status(404).json({
+        success: false,
+        message: "Site not found.",
+        data: null
+      });
+    }
+
+    const start = {
+      latitude: parseFloat(outLatitude),
+      longitude: parseFloat(outLongitude)
+    };
+    const end = {
+      latitude: siteData.geofenceCenter.latitude,
+      longitude: siteData.geofenceCenter.longitude
+    };
+
+    const distance = haversine(start, end, { unit: "meter" });
+
+    let locationRatingOut;
+    if (distance <= 25) {
+      locationRatingOut = "Very Good";
+    } else if (distance <= 50) {
+      locationRatingOut = "Good";
+    } else {
+      locationRatingOut = "Average";
+    }
+
+    if (distance > siteData.geofenceRadius) {
+      return res.status(200).json({
+        success: true,
+        message: "You are not at the site location.",
+        distance,
+        data: null
+      });
+    }
+
+    const clockTypeString = getClockOutTypeString(clockOutType);
+
+    const outUtc = new Date();
+    const outLocal = moment(outUtc).tz(SITE_TZ);
+    const inUtc = currentShift.inDate;
+    const inLocal = moment.tz(currentShift.inDateLocal, SITE_TZ);
+
+    const minutesBetween = Math.floor((outUtc - inUtc) / 60000);
+    const hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
+
+    currentShift.outDate = outUtc;
+    currentShift.outDateLocal = outLocal.format();
+    currentShift.isComplete = true;
+    currentShift.clockOutType = clockOutType;
+    currentShift.outLatitude = outLatitude;
+    currentShift.outLongitude = outLongitude;
+    currentShift.distanceOutTime = distance.toFixed(2);
+    currentShift.locationRatingOut = locationRatingOut;
+    currentShift.minutesBetween = isNaN(minutesBetween) ? 0 : minutesBetween;
+    currentShift.hoursBetween = hoursBetween;
+
+    await currentShift.save();
+
+    if (clockOutType === 1) {
+      activeSession.lastActivity = new Date();
+      activeSession.lastClockType = clockTypeString;
+      activeSession.isActive = false;
+      await activeSession.save();
+
+      socket.getInstance().activeOfficers.delete(userId);
+    } else {
+      activeSession.lastActivity = new Date();
+      activeSession.lastClockType = clockTypeString;
+      await activeSession.save();
+    }
+
+    if (clockOutType === 1) {
+      const startShift = await ClockInOut.findOne({
+        userId,
+        clientSiteId,
+        clockInType: 1
+      }).sort({ createdAt: -1 });
+
+      if (startShift) {
+        await TimeSheet.create({
+          userId,
+          clientSiteId,
+          clockInOutId: currentShift._id,
+          startDateTime: startShift.inDateLocal,
+          endDateTime: currentShift.outDateLocal,
+          totalHours: hoursBetween
+        });
+
+        sendClockOutEmail(
+          userId,
+          clientSiteId,
+          outLocal,
+          hoursBetween
+        );
+      }
+    }
+    socket.getIO().to("admin-room").emit("officer-clocked-out", {
+      officerId: userId,
+      siteId: clientSiteId,
+      timestamp: new Date(),
+      clockOutType,
+      outLatitude,
+      outLongitude
+    });
+
+    socket.getIO().to("admin-room").emit("officer-left-site", {
+      officerId: userId,
+      siteId: clientSiteId
+    });
+
+    socket.getInstance().sendActiveOfficersToAdmin();
+
+    return res.status(200).json({
+      success: true,
+      message: "Shift ended successfully",
+      data: currentShift
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error.",
+      data: null
+    });
+  }
 };
+
+// module.exports.endShift = async (req, res) => {
+//     const { userId, clockOutType, clientSiteId, outLatitude, outLongitude, sessionToken } = req.body;
+
+//     try {
+//         const activeSession = await ActiveSession.findOne({
+//             userId,
+//             isActive: true,
+//             sessionToken
+//         }).populate('clockInOutId');
+
+//         if (!activeSession) {
+//             return res.status(400).json({
+//                 success: false,
+//                 message: "No active shift found or session expired",
+//                 data: null
+//             });
+//         }
+
+//         const currentShift = activeSession.clockInOutId;
+
+//         const siteData = await Site.findById(clientSiteId);
+//         if (!siteData) {
+//             return res.status(404).json({
+//                 success: false,
+//                 message: "Site not found.",
+//                 data: null
+//             });
+//         }
+
+//         const siteLatitude = siteData.geofenceCenter.latitude;
+//         const siteLongitude = siteData.geofenceCenter.longitude;
+//         const geofenceRadius = siteData.geofenceRadius;
+
+//         const start = { latitude: parseFloat(outLatitude), longitude: parseFloat(outLongitude) };
+//         const end = { latitude: siteLatitude, longitude: siteLongitude };
+//         const distance = haversine(start, end, { unit: 'meter' });
+
+//         let locationRatingOut;
+//         if (distance <= 25) {
+//             locationRatingOut = "Very Good";
+//         } else if (distance <= 50) {
+//             locationRatingOut = "Good";
+//         } else {
+//             locationRatingOut = "Average";
+//         }
+
+//         if (distance > geofenceRadius) {
+//             return res.status(200).json({
+//                 success: true,
+//                 message: "You are not at the site location.",
+//                 distance,
+//                 data: null
+//             });
+//         }
+
+//         const clockTypeString = getClockOutTypeString(clockOutType);
+
+//         const nowUtc = new Date();
+//         const localTime = moment.tz(nowUtc, SITE_TZ);
+
+//         currentShift.outDate = nowUtc.toISOString();
+//         currentShift.outDateLocal = localTime.format();
+//         currentShift.isComplete = true;
+//         currentShift.clockOutType = clockOutType;
+//         currentShift.outLatitude = outLatitude;
+//         currentShift.outLongitude = outLongitude;
+//         currentShift.distanceOutTime = distance.toFixed(2);
+//         currentShift.locationRatingOut = locationRatingOut;
+
+//         // const inDate = new Date(currentShift.inDate);
+//         const inDate = new Date(currentShift.inDateLocal);
+
+//         const minutesBetween = Math.floor((nowUtc - inDate) / 60000);
+//         const hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
+
+//         currentShift.minutesBetween = isNaN(minutesBetween) ? 0 : minutesBetween;
+//         currentShift.hoursBetween = hoursBetween;
+
+//         await currentShift.save();
+
+//         if (clockOutType === 1) {
+//             activeSession.lastActivity = new Date();
+//             activeSession.lastClockType = clockTypeString;
+//             activeSession.isActive = false;
+//             await activeSession.save();
+
+//             socket.getInstance().activeOfficers.delete(userId);
+//         } else {
+//             activeSession.lastActivity = new Date();
+//             activeSession.lastClockType = clockTypeString;
+//             await activeSession.save();
+//         }
+
+//         if (clockOutType === 1) {
+//             const startShift = await ClockInOut.findOne({
+//                 userId,
+//                 clientSiteId,
+//                 clockInType: 1
+//             }).sort({ createdAt: -1 });
+
+//             if (startShift) {
+//                 const startTime = moment(startShift.inDateLocal);
+//                 const endTime = moment(currentShift.outDateLocal);
+//                 const totalHours = formatHoursAndMinutes(startTime, endTime);
+
+//                 await TimeSheet.create({
+//                     userId,
+//                     clientSiteId,
+//                     clockInOutId: currentShift._id,
+//                     startDateTime: startTime.format(),
+//                     endDateTime: endTime.format(),
+//                     totalHours: totalHours
+//                 });
+
+//                 sendClockOutEmail(userId, clientSiteId, localTime, totalHours);
+//             }
+//         }
+
+//         // Live event for admin
+
+//         socket.getIO().to("admin-room").emit("officer-clocked-out", {
+//             officerId: userId,
+//             siteId: clientSiteId,
+//             timestamp: new Date(),
+//             clockOutType,
+//             outLatitude,
+//             outLongitude,
+//         });
+
+//         socket.getIO().to("admin-room").emit("officer-left-site", {
+//             officerId: userId,
+//             siteId: clientSiteId
+//         });
+
+//         socket.getInstance().sendActiveOfficersToAdmin();
+
+//         res.status(200).json({ success: true, message: "Shift ended successfully", data: currentShift });
+//     } catch (error) {
+//         console.log(error)
+//         res.status(500).json({ success: false, message: "Internal Server Error.", error, data: null });
+//     }
+// };
 
 module.exports.getActiveSession = async (req, res) => {
     const { userId, siteId } = req.params;
