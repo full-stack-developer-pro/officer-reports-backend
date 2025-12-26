@@ -38,7 +38,7 @@ const officersSchema = new mongoose.Schema({
   clientId: { type: mongoose.Schema.ObjectId, ref: "Client" },
   adminId: { type: mongoose.Schema.ObjectId, ref: "Officer" },
   assignSiteIds: [{ type: mongoose.Schema.ObjectId, ref: "Site" }],
-  organizationId: [{ type: mongoose.Schema.ObjectId, ref: "Officer" }],
+  organizationId: { type: mongoose.Schema.ObjectId, ref: "Officer" },
   isSupervisor: { type: Boolean, default: false },
   customerSourceId: { type: Number },
   payrollEmployeeNumber: { type: String },

@@ -360,7 +360,7 @@ module.exports.getAllOfficers = async (req, res) => {
 
     const count = await Officer.countDocuments(query);
 
-    const getData = await Officer.find(query);
+    const getData = await Officer.find(query).populate({ path: "organizationId", select: "firstName" });
 
     if (!getData || getData.length === 0) {
       res.status(200).json({
@@ -784,7 +784,10 @@ module.exports.officersGetByOrganization = async (req, res) => {
     }
 
     const count = await Officer.countDocuments(query);
-    const getData = await Officer.find(query);
+    const getData = await Officer.find(query).populate({
+      path: "organizationId",
+      select: "firstName"
+    });
 
     if (!getData.length) {
       return res.status(200).json({
