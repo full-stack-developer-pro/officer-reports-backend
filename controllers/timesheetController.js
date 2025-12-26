@@ -1,6 +1,8 @@
 const TimeSheet = require("../models/timesheetModel");
 const TimeSheetFile = require("../models/timesheetFileModel");
-const moment = require("moment");
+const moment = require("moment-timezone");
+const SITE_TZ = "America/Los_Angeles";
+
 const { formatHoursAndMinutes } = require("../services/helper");
 
 module.exports.createTimeSheet = async (req, res) => {
@@ -144,10 +146,16 @@ module.exports.getAll = async (req, res) => {
         const filter = {};
 
         if (startDate || endDate) {
-            const start = startDate ? moment(startDate).startOf("day").toDate() : new Date(0);
-            const end = endDate ? moment(endDate).endOf("day").toDate() : new Date();
+            const start = startDate
+                ? moment.tz(startDate, SITE_TZ).startOf("day").format()
+                : moment.tz("1970-01-01", SITE_TZ).startOf("day").format();
 
-            filter.createdAt = { $gte: start, $lte: end };
+            const end = endDate
+                ? moment.tz(endDate, SITE_TZ).endOf("day").format()
+                : moment.tz(SITE_TZ).endOf("day").format();
+
+            filter.startDateTime = { $lte: end };
+            filter.endDateTime = { $gte: start };
         }
 
         if (userId) {
@@ -212,7 +220,7 @@ module.exports.getUserTimeSheetFiles = async (req, res) => {
     try {
         const { userId } = req.params;
         const files = await TimeSheetFile.find({ userId })
-        .populate({ path: "userId", select: "firstName lastName" });
+            .populate({ path: "userId", select: "firstName lastName" });
         return res.status(200).json({ success: true, message: "Files fetched successfully.", data: files });
     } catch (error) {
         console.error(error);

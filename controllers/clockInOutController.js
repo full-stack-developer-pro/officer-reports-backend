@@ -9,6 +9,7 @@ const ActiveSession = require('../models/activeStatusModel');
 const haversine = require('haversine');
 const mongoose = require("mongoose");
 const moment = require('moment-timezone');
+const SITE_TZ = "America/Los_Angeles";
 const { sendOfficerLeftSiteEmail, sendClockInEmail, sendClockOutEmail } = require('../services/emailService');
 const socket = require('../services/socketManager');
 const { formatHoursAndMinutes, formatHoursAndMinutesByMinutes, generateSessionToken } = require('../services/helper');
@@ -44,7 +45,7 @@ module.exports.startShift = async (req, res) => {
     const { userId, clientSiteId, clockInType, latitude, longitude, deviceType, sessionToken } = req.body;
     try {
         const nowUtc = new Date();
-        const localTime = moment.tz(nowUtc, "America/Los_Angeles");
+        const localTime = moment.tz(nowUtc, SITE_TZ);
         const day = localTime.format('dddd');
 
         const siteData = await Site.findById(clientSiteId);
@@ -313,7 +314,7 @@ module.exports.endShift = async (req, res) => {
         const clockTypeString = getClockOutTypeString(clockOutType);
 
         const nowUtc = new Date();
-        const localTime = moment.tz(nowUtc, "America/Los_Angeles");
+        const localTime = moment.tz(nowUtc, SITE_TZ);
 
         currentShift.outDate = nowUtc.toISOString();
         currentShift.outDateLocal = localTime.format();
@@ -364,8 +365,8 @@ module.exports.endShift = async (req, res) => {
                     userId,
                     clientSiteId,
                     clockInOutId: currentShift._id,
-                    startDateTime: startTime.toISOString(),
-                    endDateTime: endTime.toISOString(),
+                    startDateTime: startTime.format(),
+                    endDateTime: endTime.format(),
                     totalHours: totalHours
                 });
 
@@ -815,14 +816,14 @@ module.exports.clockAdd = async (req, res) => {
             });
         }
 
-        const inDate = new Date(inDateLocal);
+        const inDate = moment.tz(inDateLocal, SITE_TZ);
 
         let outDate = null;
         let minutesBetween = 0;
         let hoursBetween = "";
 
         if (outDateLocal) {
-            outDate = new Date(outDateLocal);
+            outDate = moment.tz(outDateLocal, SITE_TZ);
 
             if (outDate <= inDate) {
                 return res.status(400).json({
@@ -939,11 +940,16 @@ module.exports.updateClock = async (req, res) => {
             });
         }
 
-        const inDate = new Date(inDateLocal || clockInRecord.inDateLocal);
-        let outDate = null;
-        if (outDateLocal || clockInRecord.outDateLocal) {
-            outDate = new Date(outDateLocal || clockInRecord.outDateLocal);
-        }
+        const inDate = moment.tz(
+            inDateLocal || clockInRecord.inDateLocal,
+            SITE_TZ
+        );
+
+        const outDate = outDateLocal
+            ? moment.tz(outDateLocal, SITE_TZ)
+            : clockInRecord.outDateLocal
+                ? moment.tz(clockInRecord.outDateLocal, SITE_TZ)
+                : null;
 
         if (outDate && outDate <= inDate) {
             return res.status(400).json({
