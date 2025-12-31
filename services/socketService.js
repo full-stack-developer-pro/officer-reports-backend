@@ -145,6 +145,35 @@ class SocketService {
         socket.emit("admin-message-sent", payload);
       });
 
+      socket.on("officer-send-file", async (data) => {
+        const { officerId, adminId, file } = data;
+
+        const payload = {
+          from: officerId,
+          to: adminId,
+          file
+        };
+
+        await Chat.create(payload);
+
+        this.io.to("admin-room").emit("receive-officer-file", payload);
+      });
+
+      socket.on("admin-send-file", async (data) => {
+        const { officerId, adminId, file } = data;
+
+        const payload = {
+          from: adminId,
+          to: officerId,
+          file
+        };
+
+        await Chat.create(payload);
+
+        this.io.to(`chat-officer-${officerId}`).emit("receive-admin-file", payload);
+
+        socket.emit("admin-file-sent", payload);
+      });
 
       socket.on('disconnect', () => {
         this.handleOfficerDisconnect(socket.id);
@@ -232,5 +261,15 @@ module.exports.getChatBetweenUsers = async (req, res) => {
       message: "Server error",
       error: err.message
     });
+  }
+};
+
+module.exports.fileSend = async (req, res) => {
+  try {
+    return res.status(200).json({
+      url: req.file.path,
+    });
+  } catch (err) {
+    return res.status(500).json({ message: "File upload failed" });
   }
 };

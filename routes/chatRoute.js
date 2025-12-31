@@ -2,9 +2,11 @@ const Socket = require('../services/socketService')
 const express = require('express');
 const app = express();
 const {checkUserAuth} = require("../middleware/auth")
-const auth = require("../services/roleService")
+const auth = require("../services/roleService");
+const upload = require('../services/multerService');
 
 
 app.get('/get', checkUserAuth, Socket.getChatBetweenUsers); 
+app.post('/file-send', checkUserAuth, upload.single("file"), Socket.fileSend);
 
 module.exports = (app);
