@@ -37,6 +37,7 @@ module.exports.set_routes = (app) => {
   const TimeSheet = require('../routes/timeSheetRoute');
   const siteVisit = require('../routes/siteVisitRoute');
   const Chat = require('../routes/chatRoute');
+  const Contact = require('../routes/contactRoute');
 
   app.use('/api/admin', admin);
   app.use('/api/client', client);
@@ -76,4 +77,5 @@ module.exports.set_routes = (app) => {
   app.use('/api/time-sheet', TimeSheet);
   app.use('/api/site-visit', siteVisit);
   app.use('/api/chat', Chat);
+  app.use('/api/contact', Contact);
 };
