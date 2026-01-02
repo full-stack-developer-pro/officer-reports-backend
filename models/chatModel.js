@@ -5,7 +5,7 @@ const chatSchema = new mongoose.Schema({
   to: { type: mongoose.Schema.Types.ObjectId, ref: "Officer" },
   message: String,
   file: {
-    url: String,
+    type: String,
   },
   type: {
     type: String,

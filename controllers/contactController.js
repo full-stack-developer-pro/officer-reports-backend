@@ -3,15 +3,36 @@ const Contact = require('../models/contactModel');
 module.exports.addContact = async (req, res) => {
     try {
         const contactData = req.body;
-        const attachments = req.files ? req.files.map(file => file.path) : [];
+
+        const attachments = {
+            contracts: [],
+            ndas: [],
+            postOrders: [],
+            photos: [],
+            complianceDocs: []
+        };
+
+        if (req.files) {
+            Object.keys(req.files).forEach((field) => {
+                req.files[field].forEach(file => {
+                    if (attachments[field]) {
+                        attachments[field].push(file.path);
+                    }
+                });
+            });
+        }
+
         contactData.attachments = attachments;
+
         const newContact = new Contact(contactData);
         await newContact.save();
+
         return res.status(201).json({
             success: true,
             message: 'Contact added successfully',
             contact: newContact
         });
+
     } catch (err) {
         return res.status(500).json({
             success: false,
@@ -72,20 +93,27 @@ module.exports.updateContact = async (req, res) => {
         if (!contact) {
             return res.status(404).json({
                 success: false,
-                message: 'Contact not found',
-                data: null
+                message: 'Contact not found'
             });
         }
-        
-        if (req.files && req.files.length > 0) {
-            const newAttachments = req.files.map(file => file.path);
-            contactData.attachments = [
-                ...(contact.attachments || []),
-                ...newAttachments
-            ];
-        } else {
-            contactData.attachments = contact.attachments;
+
+        const attachments = {
+            contracts: contact.attachments?.contracts || [],
+            ndas: contact.attachments?.ndas || [],
+            postOrders: contact.attachments?.postOrders || [],
+            photos: contact.attachments?.photos || [],
+            complianceDocs: contact.attachments?.complianceDocs || []
+        };
+
+        if (req.files) {
+            Object.keys(req.files).forEach(field => {
+                if (attachments.hasOwnProperty(field)) {
+                    attachments[field] = req.files[field].map(file => file.path);
+                }
+            });
         }
+
+        contactData.attachments = attachments;
 
         const updatedContact = await Contact.findByIdAndUpdate(
             id,
@@ -107,7 +135,6 @@ module.exports.updateContact = async (req, res) => {
         });
     }
 };
-
 
 module.exports.deleteContact = async (req, res) => {
     try {

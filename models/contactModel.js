@@ -4,6 +4,12 @@ const contactSchema = new mongoose.Schema({
     companyName: {
         type: String,
     },
+    industryCategory: {
+        type: String,
+    },
+    subCategory: {
+        type: String,
+    },
     address: {
         type: String,
     },
@@ -43,6 +49,9 @@ const contactSchema = new mongoose.Schema({
     startDate: {
         type: String,
     },
+    siteRiskLevel: {
+        type: String,
+    },
     leadSource: {
         type: String,
     },
@@ -55,11 +64,27 @@ const contactSchema = new mongoose.Schema({
     proposalSent: {
         type: Boolean,
     },
+    decisionMakerIdentified: {
+        type: Boolean,
+    },
     status: {
         type: String,
     },
+    relationshipHistory: {
+        type: String,
+    },
+    pricingDiscussed: {
+        type: String,
+    },
+    competitorsMentioned: {
+        type: String,
+    },
     attachments: {
-        type: [String],
+        contracts: [String],
+        ndas: [String],
+        postOrders: [String],
+        photos: [String],
+        complianceDocs: [String]
     }
 }, { timestamps: true });
 
