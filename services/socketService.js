@@ -11,7 +11,6 @@ class SocketService {
         origin: [
           "https://officer-panel.vercel.app",
           "https://officer-apps.vercel.app",
-          //"http://localhost:8000"
         ],
         methods: ["GET", "POST", "PUT", "DELETE"],
         credentials: true
@@ -24,39 +23,37 @@ class SocketService {
 
   setupSocketEvents() {
 
-    // this.io.use(async (socket, next) => {
-    //   try {
-    //     const token = socket.handshake.auth.token;
+    this.io.use(async (socket, next) => {
+      try {
+        const token = socket.handshake.auth.token;
 
-    //     if (!token) {
-    //       return next(new Error("Authentication required"));
-    //     }
+        if (!token) {
+          return next(new Error("Authentication required"));
+        }
 
-    //     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    //     const user = await User.findById(decoded.id);
+        const user = await User.findById(decoded.id);
 
-    //     if (!user) {
-    //       return next(new Error("User not found"));
-    //     }
+        if (!user) {
+          return next(new Error("User not found"));
+        }
 
-    //     socket.user = {
-    //       id: user._id.toString(),
-    //       role: user.role
-    //     };
+        socket.user = {
+          id: user._id.toString(),
+          role: user.role
+        };
 
-    //     next();
-    //   } catch (err) {
-    //     next(new Error("Invalid token"));
-    //   }
-    // });
+        next();
+      } catch (err) {
+        next(new Error("Invalid token"));
+      }
+    });
 
     this.io.on('connection', (socket) => {
 
-      socket.on('admin-join', (adminId) => {
+      socket.on('admin-join', () => {
         socket.join('admin-room');
-        //console.log(`Admin ${adminId} joined admin room`);
-
         this.sendActiveOfficersToAdmin();
       });
 
@@ -88,6 +85,8 @@ class SocketService {
         }
       });
 
+      // location update events
+
       socket.on('update-location', async (data) => {
         try {
           await ClockInOut.findOneAndUpdate(
@@ -103,7 +102,7 @@ class SocketService {
         }
       });
 
-      //chat events
+      //chat events for messages
 
       socket.on("admin-chat-join", (adminId) => {
         socket.join("admin-room");
@@ -144,6 +143,8 @@ class SocketService {
 
         socket.emit("admin-message-sent", payload);
       });
+
+      // file transfer events
 
       socket.on("officer-send-file", async (data) => {
         const { officerId, adminId, file } = data;
@@ -258,7 +259,7 @@ module.exports.getChatBetweenUsers = async (req, res) => {
   } catch (err) {
     return res.status(500).json({
       success: false,
-      message: "Server error",
+      message: "Internal Server Error",
       error: err.message
     });
   }
@@ -270,6 +271,6 @@ module.exports.fileSend = async (req, res) => {
       url: req.file.path,
     });
   } catch (err) {
-    return res.status(500).json({ message: "File upload failed" });
+    return res.status(500).json({ message: "File upload failed, Internal Server Error" });
   }
 };

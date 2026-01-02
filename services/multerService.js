@@ -8,8 +8,8 @@ cloudinary.config({
   api_secret: process.env.CLOUD_SECRET_KEY,
 });
 
-const allowedImageFormats = ["jpg", "png", "jpeg", "JPG", "PNG", "JPEG"];
-const allowedVideoFormats = ["mp4", "mov", "avi", "MP4", "MOV", "AVI"];
+const allowedImageFormats = ["jpg", "png", "jpeg", "JPG", "PNG", "JPEG", "gif", "GIF", "bmp", "BMP", "tiff", "TIFF","webp", "WEBP"];
+const allowedVideoFormats = ["mp4", "mov", "avi", "MP4", "MOV", "AVI", "wmv", "WMV", "flv", "FLV", "mkv", "MKV"];
 const allowedFileFormats = [
   "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
   "txt", "csv", "PDF", "DOC", "DOCX", "XLS", "XLSX", "PPT", "PPTX", "TXT", "CSV"

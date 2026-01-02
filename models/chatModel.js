@@ -7,11 +7,6 @@ const chatSchema = new mongoose.Schema({
   file: {
     type: String,
   },
-  type: {
-    type: String,
-    enum: ['text', 'file'],
-    default: 'text'
-  },
   isRead: { type: Boolean, default: false },
 },
   { timestamps: true });
