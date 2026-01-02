@@ -23,32 +23,32 @@ class SocketService {
 
   setupSocketEvents() {
 
-    this.io.use(async (socket, next) => {
-      try {
-        const token = socket.handshake.auth.token;
+    // this.io.use(async (socket, next) => {
+    //   try {
+    //     const token = socket.handshake.auth.token;
 
-        if (!token) {
-          return next(new Error("Authentication required"));
-        }
+    //     if (!token) {
+    //       return next(new Error("Authentication required"));
+    //     }
 
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    //     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        const user = await User.findById(decoded.id);
+    //     const user = await User.findById(decoded.id);
 
-        if (!user) {
-          return next(new Error("User not found"));
-        }
+    //     if (!user) {
+    //       return next(new Error("User not found"));
+    //     }
 
-        socket.user = {
-          id: user._id.toString(),
-          role: user.role
-        };
+    //     socket.user = {
+    //       id: user._id.toString(),
+    //       role: user.role
+    //     };
 
-        next();
-      } catch (err) {
-        next(new Error("Invalid token"));
-      }
-    });
+    //     next();
+    //   } catch (err) {
+    //     next(new Error("Invalid token"));
+    //   }
+    // });
 
     this.io.on('connection', (socket) => {
 
@@ -104,7 +104,7 @@ class SocketService {
 
       //chat events for messages
 
-      socket.on("admin-chat-join", (adminId) => {
+      socket.on("admin-chat-join", () => {
         socket.join("admin-room");
       });
 
@@ -175,6 +175,35 @@ class SocketService {
 
         socket.emit("admin-file-sent", payload);
       });
+
+      // mark messages as read event
+
+      // socket.on("mark-messages-read", async ({ fromUserId }) => {
+      //   try {
+      //     const toUserId = socket.user.id;
+
+      //     await Chat.updateMany(
+      //       {
+      //         from: fromUserId,
+      //         to: toUserId,
+      //         isRead: false
+      //       },
+      //       {
+      //         $set: {
+      //           isRead: true,
+      //         }
+      //       }
+      //     );
+
+      //     this.io.emit("messages-read", {
+      //       from: fromUserId,
+      //       to: toUserId
+      //     });
+
+      //   } catch (error) {
+      //     console.error("Error marking messages as read:", error);
+      //   }
+      // });
 
       socket.on('disconnect', () => {
         this.handleOfficerDisconnect(socket.id);
