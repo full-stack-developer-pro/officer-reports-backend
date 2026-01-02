@@ -178,32 +178,32 @@ class SocketService {
 
       // mark messages as read event
 
-      // socket.on("mark-messages-read", async ({ fromUserId }) => {
-      //   try {
-      //     const toUserId = socket.user.id;
+      socket.on("mark-messages-read", async ({ fromUserId, toUserId }) => {
+        try {
+          if (!fromUserId || !toUserId) return;
 
-      //     await Chat.updateMany(
-      //       {
-      //         from: fromUserId,
-      //         to: toUserId,
-      //         isRead: false
-      //       },
-      //       {
-      //         $set: {
-      //           isRead: true,
-      //         }
-      //       }
-      //     );
+          await Chat.updateMany(
+            {
+              from: fromUserId,
+              to: toUserId,
+              isRead: false
+            },
+            {
+              $set: {
+                isRead: true,
+              }
+            }
+          );
 
-      //     this.io.emit("messages-read", {
-      //       from: fromUserId,
-      //       to: toUserId
-      //     });
+          this.io.to(`chat-officer-${fromUserId}`).emit("messages-read", {
+            from: fromUserId,
+            to: toUserId
+          });
 
-      //   } catch (error) {
-      //     console.error("Error marking messages as read:", error);
-      //   }
-      // });
+        } catch (error) {
+          console.error("Error marking messages as read:", error);
+        }
+      });
 
       socket.on('disconnect', () => {
         this.handleOfficerDisconnect(socket.id);
@@ -216,7 +216,6 @@ class SocketService {
       if (oSocketId === socketId) {
         this.activeOfficers.delete(officerId);
         this.io.to('admin-room').emit('officer-disconnected', { officerId });
-        console.log(`Officer ${officerId} disconnected`);
         break;
       }
     }
