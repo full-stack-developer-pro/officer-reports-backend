@@ -1,4 +1,6 @@
 const ActiveSession = require('../models/visitorModel');
+const ClockInOut = require("../models/clockInOutModel");
+const TimeSheet = require("../models/timesheetModel");
 
 function formatHoursAndMinutes(start, end) {
     const diffMs = end - start;
@@ -42,10 +44,48 @@ const getActiveShift = async (userId) => {
   }).populate('clockInOutId');
 };
 
+async function createOrUpdateTimeSheet({
+  userId,
+  clientSiteId,
+  endClock
+}) {
+  const shiftStart = await ClockInOut.findOne({
+    userId,
+    clientSiteId,
+    clockInType: 1,
+    inDate: { $lte: endClock.outDate }
+  }).sort({ inDate: -1 });
+
+  if (!shiftStart) return null;
+
+  const totalMinutes = Math.floor(
+    (endClock.outDate - shiftStart.inDate) / 60000
+  );
+
+  const totalHours = formatHoursAndMinutesByMinutes(
+    Math.max(0, totalMinutes)
+  );
+
+  return await TimeSheet.findOneAndUpdate(
+    { clockInOutId: endClock._id },
+    {
+      userId,
+      clientSiteId,
+      clockInOutId: endClock._id,
+      startDateTime: shiftStart.inDateLocal,
+      endDateTime: endClock.outDateLocal,
+      totalHours
+    },
+    { upsert: true, new: true }
+  );
+}
+
+
 module.exports = {
     formatHoursAndMinutes,
     formatHoursAndMinutesByMinutes,
     generateSessionToken,
     generateDeviceId,
-    getActiveShift
+    getActiveShift,
+    createOrUpdateTimeSheet
 };

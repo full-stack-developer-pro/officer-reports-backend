@@ -12,7 +12,7 @@ const moment = require('moment-timezone');
 const SITE_TZ = "America/Los_Angeles";
 const { sendOfficerLeftSiteEmail, sendClockInEmail, sendClockOutEmail } = require('../services/emailService');
 const socket = require('../services/socketManager');
-const { formatHoursAndMinutes, formatHoursAndMinutesByMinutes, generateSessionToken } = require('../services/helper');
+const { createOrUpdateTimeSheet, formatHoursAndMinutesByMinutes, generateSessionToken } = require('../services/helper');
 
 function getClockInTypeString(type) {
     switch (type) {
@@ -111,7 +111,7 @@ module.exports.startShift = async (req, res) => {
             const newClockIn = new ClockInOut({
                 userId,
                 clientSiteId,
-                inDate: nowUtc.toISOString(),
+                inDate: nowUtc,
                 inDateLocal: localTime.format(),
                 isComplete: false,
                 minutesBetween: 0,
@@ -214,7 +214,7 @@ module.exports.startShift = async (req, res) => {
             const newClockIn = new ClockInOut({
                 userId,
                 clientSiteId,
-                inDate: nowUtc.toISOString(),
+                inDate: nowUtc,
                 inDateLocal: localTime.format(),
                 isComplete: false,
                 minutesBetween: 0,
@@ -257,304 +257,173 @@ module.exports.startShift = async (req, res) => {
 };
 
 module.exports.endShift = async (req, res) => {
-  const {
-    userId,
-    clockOutType,
-    clientSiteId,
-    outLatitude,
-    outLongitude,
-    sessionToken
-  } = req.body;
-
-  try {
-    const activeSession = await ActiveSession.findOne({
-      userId,
-      isActive: true,
-      sessionToken
-    }).populate("clockInOutId");
-
-    if (!activeSession) {
-      return res.status(400).json({
-        success: false,
-        message: "No active shift found or session expired",
-        data: null
-      });
-    }
-
-    const currentShift = activeSession.clockInOutId;
-
-    const siteData = await Site.findById(clientSiteId);
-    if (!siteData) {
-      return res.status(404).json({
-        success: false,
-        message: "Site not found.",
-        data: null
-      });
-    }
-
-    const start = {
-      latitude: parseFloat(outLatitude),
-      longitude: parseFloat(outLongitude)
-    };
-    const end = {
-      latitude: siteData.geofenceCenter.latitude,
-      longitude: siteData.geofenceCenter.longitude
-    };
-
-    const distance = haversine(start, end, { unit: "meter" });
-
-    let locationRatingOut;
-    if (distance <= 25) {
-      locationRatingOut = "Very Good";
-    } else if (distance <= 50) {
-      locationRatingOut = "Good";
-    } else {
-      locationRatingOut = "Average";
-    }
-
-    if (distance > siteData.geofenceRadius) {
-      return res.status(200).json({
-        success: true,
-        message: "You are not at the site location.",
-        distance,
-        data: null
-      });
-    }
-
-    const clockTypeString = getClockOutTypeString(clockOutType);
-
-    const outUtc = new Date();
-    const outLocal = moment(outUtc).tz(SITE_TZ);
-    const inUtc = currentShift.inDate;
-    const inLocal = moment.tz(currentShift.inDateLocal, SITE_TZ);
-
-    const minutesBetween = Math.floor((outUtc - inUtc) / 60000);
-    const hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
-
-    currentShift.outDate = outUtc;
-    currentShift.outDateLocal = outLocal.format();
-    currentShift.isComplete = true;
-    currentShift.clockOutType = clockOutType;
-    currentShift.outLatitude = outLatitude;
-    currentShift.outLongitude = outLongitude;
-    currentShift.distanceOutTime = distance.toFixed(2);
-    currentShift.locationRatingOut = locationRatingOut;
-    currentShift.minutesBetween = isNaN(minutesBetween) ? 0 : minutesBetween;
-    currentShift.hoursBetween = hoursBetween;
-
-    await currentShift.save();
-
-    if (clockOutType === 1) {
-      activeSession.lastActivity = new Date();
-      activeSession.lastClockType = clockTypeString;
-      activeSession.isActive = false;
-      await activeSession.save();
-
-      socket.getInstance().activeOfficers.delete(userId);
-    } else {
-      activeSession.lastActivity = new Date();
-      activeSession.lastClockType = clockTypeString;
-      await activeSession.save();
-    }
-
-    if (clockOutType === 1) {
-      const startShift = await ClockInOut.findOne({
+    const {
         userId,
+        clockOutType,
         clientSiteId,
-        clockInType: 1
-      }).sort({ createdAt: -1 });
+        outLatitude,
+        outLongitude,
+        sessionToken
+    } = req.body;
 
-      if (startShift) {
-        await TimeSheet.create({
-          userId,
-          clientSiteId,
-          clockInOutId: currentShift._id,
-          startDateTime: startShift.inDateLocal,
-          endDateTime: currentShift.outDateLocal,
-          totalHours: hoursBetween
+    try {
+        const activeSession = await ActiveSession.findOne({
+            userId,
+            isActive: true,
+            sessionToken
+        }).populate("clockInOutId");
+
+        if (!activeSession) {
+            return res.status(400).json({
+                success: false,
+                message: "No active shift found or session expired",
+                data: null
+            });
+        }
+
+        const currentShift = activeSession.clockInOutId;
+
+        const siteData = await Site.findById(clientSiteId);
+        if (!siteData) {
+            return res.status(404).json({
+                success: false,
+                message: "Site not found.",
+                data: null
+            });
+        }
+
+        const start = {
+            latitude: parseFloat(outLatitude),
+            longitude: parseFloat(outLongitude)
+        };
+        const end = {
+            latitude: siteData.geofenceCenter.latitude,
+            longitude: siteData.geofenceCenter.longitude
+        };
+
+        const distance = haversine(start, end, { unit: "meter" });
+
+        let locationRatingOut;
+        if (distance <= 25) {
+            locationRatingOut = "Very Good";
+        } else if (distance <= 50) {
+            locationRatingOut = "Good";
+        } else {
+            locationRatingOut = "Average";
+        }
+
+        if (distance > siteData.geofenceRadius) {
+            return res.status(200).json({
+                success: true,
+                message: "You are not at the site location.",
+                distance,
+                data: null
+            });
+        }
+
+        const clockTypeString = getClockOutTypeString(clockOutType);
+
+        const outUtc = new Date();
+        const outLocal = moment(outUtc).tz(SITE_TZ);
+        const inUtc = currentShift.inDate;
+        const inLocal = moment.tz(currentShift.inDateLocal, SITE_TZ);
+
+        const minutesBetween = Math.floor((outUtc - inUtc) / 60000);
+        const hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
+
+        currentShift.outDate = outUtc;
+        currentShift.outDateLocal = outLocal.format();
+        currentShift.isComplete = true;
+        currentShift.clockOutType = clockOutType;
+        currentShift.outLatitude = outLatitude;
+        currentShift.outLongitude = outLongitude;
+        currentShift.distanceOutTime = distance.toFixed(2);
+        currentShift.locationRatingOut = locationRatingOut;
+        currentShift.minutesBetween = isNaN(minutesBetween) ? 0 : minutesBetween;
+        currentShift.hoursBetween = hoursBetween;
+
+        await currentShift.save();
+
+        if (clockOutType === 1) {
+            activeSession.lastActivity = new Date();
+            activeSession.lastClockType = clockTypeString;
+            activeSession.isActive = false;
+            await activeSession.save();
+
+            socket.getInstance().activeOfficers.delete(userId);
+        } else {
+            activeSession.lastActivity = new Date();
+            activeSession.lastClockType = clockTypeString;
+            await activeSession.save();
+        }
+
+        if (clockOutType === 1) {
+
+            const shiftStart = await ClockInOut.findOne({
+                userId,
+                clientSiteId,
+                clockInType: 1,
+                isComplete: true,
+                inDate: { $lte: currentShift.outDate }
+            }).sort({ inDate: -1 });
+
+            if (!shiftStart) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Shift start not found"
+                });
+            }
+
+            const totalMinutes = Math.floor(
+                (currentShift.outDate - shiftStart.inDate) / 60000
+            );
+
+            const totalHours = formatHoursAndMinutesByMinutes(
+                Math.max(0, totalMinutes)
+            );
+
+            await TimeSheet.create({
+                userId,
+                clientSiteId,
+                clockInOutId: currentShift._id,
+                startDateTime: shiftStart.inDateLocal,
+                endDateTime: currentShift.outDateLocal,
+                totalHours
+            });
+
+            sendClockOutEmail(userId, clientSiteId, outLocal, totalHours);
+        }
+
+        socket.getIO().to("admin-room").emit("officer-clocked-out", {
+            officerId: userId,
+            siteId: clientSiteId,
+            timestamp: new Date(),
+            clockOutType,
+            outLatitude,
+            outLongitude
         });
 
-        sendClockOutEmail(
-          userId,
-          clientSiteId,
-          outLocal,
-          hoursBetween
-        );
-      }
+        socket.getIO().to("admin-room").emit("officer-left-site", {
+            officerId: userId,
+            siteId: clientSiteId
+        });
+
+        socket.getInstance().sendActiveOfficersToAdmin();
+
+        return res.status(200).json({
+            success: true,
+            message: "Shift ended successfully",
+            data: currentShift
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null
+        });
     }
-    socket.getIO().to("admin-room").emit("officer-clocked-out", {
-      officerId: userId,
-      siteId: clientSiteId,
-      timestamp: new Date(),
-      clockOutType,
-      outLatitude,
-      outLongitude
-    });
-
-    socket.getIO().to("admin-room").emit("officer-left-site", {
-      officerId: userId,
-      siteId: clientSiteId
-    });
-
-    socket.getInstance().sendActiveOfficersToAdmin();
-
-    return res.status(200).json({
-      success: true,
-      message: "Shift ended successfully",
-      data: currentShift
-    });
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error.",
-      data: null
-    });
-  }
 };
-
-// module.exports.endShift = async (req, res) => {
-//     const { userId, clockOutType, clientSiteId, outLatitude, outLongitude, sessionToken } = req.body;
-
-//     try {
-//         const activeSession = await ActiveSession.findOne({
-//             userId,
-//             isActive: true,
-//             sessionToken
-//         }).populate('clockInOutId');
-
-//         if (!activeSession) {
-//             return res.status(400).json({
-//                 success: false,
-//                 message: "No active shift found or session expired",
-//                 data: null
-//             });
-//         }
-
-//         const currentShift = activeSession.clockInOutId;
-
-//         const siteData = await Site.findById(clientSiteId);
-//         if (!siteData) {
-//             return res.status(404).json({
-//                 success: false,
-//                 message: "Site not found.",
-//                 data: null
-//             });
-//         }
-
-//         const siteLatitude = siteData.geofenceCenter.latitude;
-//         const siteLongitude = siteData.geofenceCenter.longitude;
-//         const geofenceRadius = siteData.geofenceRadius;
-
-//         const start = { latitude: parseFloat(outLatitude), longitude: parseFloat(outLongitude) };
-//         const end = { latitude: siteLatitude, longitude: siteLongitude };
-//         const distance = haversine(start, end, { unit: 'meter' });
-
-//         let locationRatingOut;
-//         if (distance <= 25) {
-//             locationRatingOut = "Very Good";
-//         } else if (distance <= 50) {
-//             locationRatingOut = "Good";
-//         } else {
-//             locationRatingOut = "Average";
-//         }
-
-//         if (distance > geofenceRadius) {
-//             return res.status(200).json({
-//                 success: true,
-//                 message: "You are not at the site location.",
-//                 distance,
-//                 data: null
-//             });
-//         }
-
-//         const clockTypeString = getClockOutTypeString(clockOutType);
-
-//         const nowUtc = new Date();
-//         const localTime = moment.tz(nowUtc, SITE_TZ);
-
-//         currentShift.outDate = nowUtc.toISOString();
-//         currentShift.outDateLocal = localTime.format();
-//         currentShift.isComplete = true;
-//         currentShift.clockOutType = clockOutType;
-//         currentShift.outLatitude = outLatitude;
-//         currentShift.outLongitude = outLongitude;
-//         currentShift.distanceOutTime = distance.toFixed(2);
-//         currentShift.locationRatingOut = locationRatingOut;
-
-//         // const inDate = new Date(currentShift.inDate);
-//         const inDate = new Date(currentShift.inDateLocal);
-
-//         const minutesBetween = Math.floor((nowUtc - inDate) / 60000);
-//         const hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
-
-//         currentShift.minutesBetween = isNaN(minutesBetween) ? 0 : minutesBetween;
-//         currentShift.hoursBetween = hoursBetween;
-
-//         await currentShift.save();
-
-//         if (clockOutType === 1) {
-//             activeSession.lastActivity = new Date();
-//             activeSession.lastClockType = clockTypeString;
-//             activeSession.isActive = false;
-//             await activeSession.save();
-
-//             socket.getInstance().activeOfficers.delete(userId);
-//         } else {
-//             activeSession.lastActivity = new Date();
-//             activeSession.lastClockType = clockTypeString;
-//             await activeSession.save();
-//         }
-
-//         if (clockOutType === 1) {
-//             const startShift = await ClockInOut.findOne({
-//                 userId,
-//                 clientSiteId,
-//                 clockInType: 1
-//             }).sort({ createdAt: -1 });
-
-//             if (startShift) {
-//                 const startTime = moment(startShift.inDateLocal);
-//                 const endTime = moment(currentShift.outDateLocal);
-//                 const totalHours = formatHoursAndMinutes(startTime, endTime);
-
-//                 await TimeSheet.create({
-//                     userId,
-//                     clientSiteId,
-//                     clockInOutId: currentShift._id,
-//                     startDateTime: startTime.format(),
-//                     endDateTime: endTime.format(),
-//                     totalHours: totalHours
-//                 });
-
-//                 sendClockOutEmail(userId, clientSiteId, localTime, totalHours);
-//             }
-//         }
-
-//         // Live event for admin
-
-//         socket.getIO().to("admin-room").emit("officer-clocked-out", {
-//             officerId: userId,
-//             siteId: clientSiteId,
-//             timestamp: new Date(),
-//             clockOutType,
-//             outLatitude,
-//             outLongitude,
-//         });
-
-//         socket.getIO().to("admin-room").emit("officer-left-site", {
-//             officerId: userId,
-//             siteId: clientSiteId
-//         });
-
-//         socket.getInstance().sendActiveOfficersToAdmin();
-
-//         res.status(200).json({ success: true, message: "Shift ended successfully", data: currentShift });
-//     } catch (error) {
-//         console.log(error)
-//         res.status(500).json({ success: false, message: "Internal Server Error.", error, data: null });
-//     }
-// };
 
 module.exports.getActiveSession = async (req, res) => {
     const { userId, siteId } = req.params;
@@ -973,16 +842,19 @@ module.exports.clockAdd = async (req, res) => {
             });
         }
 
-        const inDate = moment.tz(inDateLocal, SITE_TZ);
+        const inDateMoment = moment.tz(inDateLocal, SITE_TZ);
+        const inDateUtc = inDateMoment.utc().toDate();
 
-        let outDate = null;
+        let outDateMoment = null;
+        let outDateUtc = null;
         let minutesBetween = 0;
         let hoursBetween = "";
 
         if (outDateLocal) {
-            outDate = moment.tz(outDateLocal, SITE_TZ);
+            outDateMoment = moment.tz(outDateLocal, SITE_TZ);
+            outDateUtc = outDateMoment.utc().toDate();
 
-            if (outDate <= inDate) {
+            if (outDateMoment.isSameOrBefore(inDateMoment)) {
                 return res.status(400).json({
                     success: false,
                     message: "Out date and time must be after in date and time.",
@@ -990,8 +862,8 @@ module.exports.clockAdd = async (req, res) => {
                 });
             }
 
-            const differenceInMilliseconds = outDate - inDate;
-            minutesBetween = Math.floor(differenceInMilliseconds / (1000 * 60));
+            const diffMs = outDateUtc - inDateUtc;
+            minutesBetween = Math.floor(diffMs / (1000 * 60));
             hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
         }
 
@@ -1021,7 +893,9 @@ module.exports.clockAdd = async (req, res) => {
         const newClockIn = new ClockInOut({
             userId,
             clientSiteId,
+            inDate: inDateUtc,
             inDateLocal,
+            outDate: outDateUtc,
             outDateLocal: outDateLocal || null,
             clockInType,
             clockOutType: outDateLocal ? clockOutType : null,
@@ -1034,17 +908,6 @@ module.exports.clockAdd = async (req, res) => {
         });
 
         await newClockIn.save();
-
-        if (outDateLocal) {
-            await TimeSheet.create({
-                userId,
-                clientSiteId,
-                startDateTime: inDateLocal,
-                endDateTime: outDateLocal,
-                clockInOutId: newClockIn._id,
-                totalHours: hoursBetween
-            });
-        }
 
         if (!outDateLocal) {
             const existingSession = await ActiveSession.findOne({
@@ -1076,6 +939,19 @@ module.exports.clockAdd = async (req, res) => {
             newClockIn.sessionToken = sessionToken;
         }
 
+        if (clockOutType === 1 && outDateUtc) {
+            await createOrUpdateTimeSheet({
+                userId,
+                clientSiteId,
+                endClock: newClockIn
+            });
+
+            await ActiveSession.updateMany(
+                { userId, isActive: true },
+                { isActive: false }
+            );
+        }
+
         res.status(201).json({ success: true, message: "Submitted Successfully.", data: newClockIn });
     } catch (error) {
         console.log(error)
@@ -1085,138 +961,107 @@ module.exports.clockAdd = async (req, res) => {
 
 module.exports.updateClock = async (req, res) => {
     const { _id } = req.params;
-    const { inDateLocal, outDateLocal, clockInType, clockOutType, day, comment } = req.body;
+    const {
+        inDateLocal,
+        outDateLocal,
+        clockInType,
+        clockOutType,
+        day,
+        comment
+    } = req.body;
 
     try {
-        const clockInRecord = await ClockInOut.findById(_id);
-        if (!clockInRecord) {
+        const clock = await ClockInOut.findById(_id);
+        if (!clock) {
             return res.status(404).json({
                 success: false,
-                message: "Clock-in record not found.",
+                message: "Clock record not found.",
                 data: null
             });
         }
 
-        const inDate = moment.tz(
-            inDateLocal || clockInRecord.inDateLocal,
-            SITE_TZ
-        );
-
-        const outDate = outDateLocal
-            ? moment.tz(outDateLocal, SITE_TZ)
-            : clockInRecord.outDateLocal
-                ? moment.tz(clockInRecord.outDateLocal, SITE_TZ)
-                : null;
-
-        if (outDate && outDate <= inDate) {
+        if(!clockOutType){
             return res.status(400).json({
                 success: false,
-                message: "Out date and time must be after the in date and time.",
+                message: "Clock-out type is required to update the record. Please choose one.",
                 data: null
             });
         }
 
-        let minutesBetween = clockInRecord.minutesBetween;
-        let hoursBetween = clockInRecord.hoursBetween;
+        const finalInLocal = inDateLocal || clock.inDateLocal;
+        const inMoment = moment.tz(finalInLocal, SITE_TZ);
+        const inDateUtc = inMoment.utc().toDate();
 
-        if (outDate) {
-            const diff = outDate - inDate;
-            minutesBetween = Math.floor(diff / (1000 * 60));
+        let outMoment = null;
+        let outDateUtc = null;
+        let minutesBetween = clock.minutesBetween || 0;
+        let hoursBetween = clock.hoursBetween || "";
+
+        if (outDateLocal) {
+            outMoment = moment.tz(outDateLocal, SITE_TZ);
+
+            if (outMoment.isSameOrBefore(inMoment)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Out date must be after in date.",
+                    data: null
+                });
+            }
+
+            outDateUtc = outMoment.utc().toDate();
+
+            const diffMs = outDateUtc - inDateUtc;
+            minutesBetween = Math.floor(diffMs / (1000 * 60));
             hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
         }
 
-        const originalOutDateLocal = clockInRecord.outDateLocal;
+        clock.inDateLocal = finalInLocal;
+        clock.inDate = inDateUtc;
 
-        clockInRecord.inDateLocal = inDateLocal || clockInRecord.inDateLocal;
-        clockInRecord.outDateLocal = outDateLocal || clockInRecord.outDateLocal;
-        clockInRecord.clockInType = clockInType || clockInRecord.clockInType;
-
-        if (clockOutType !== undefined) {
-            clockInRecord.clockOutType = clockOutType;
-            if (clockOutType == 1) {
-                clockInRecord.isComplete = true;
-            }
+        if (outDateLocal) {
+            clock.outDateLocal = outDateLocal;
+            clock.outDate = outDateUtc;
+            clock.minutesBetween = minutesBetween;
+            clock.hoursBetween = hoursBetween;
+            clock.isComplete = true;
         }
 
-        clockInRecord.day = day || clockInRecord.day;
-        clockInRecord.minutesBetween = minutesBetween;
-        clockInRecord.hoursBetween = hoursBetween;
-        clockInRecord.comment = comment || clockInRecord.comment;
-        clockInRecord.isComplete = true;
-        clockInRecord.is_updated = true;
+        if (clockInType !== undefined) clock.clockInType = clockInType;
+        if (clockOutType !== undefined) clock.clockOutType = clockOutType;
+        if (day) clock.day = day;
+        if (comment) clock.comment = comment;
 
-        await clockInRecord.save();
+        clock.is_updated = true;
 
-        const shouldUpdateTimeSheet = outDateLocal || clockOutType == 1;
+        await clock.save();
 
-        if (shouldUpdateTimeSheet) {
-            const existingTimeSheet = await TimeSheet.findOne({
-                startDateTime: originalOutDateLocal ? clockInRecord.inDateLocal : null,
-                endDateTime: originalOutDateLocal || null,
-                userId: clockInRecord.userId
+        if (clock.clockOutType === 1 && clock.outDate) {
+            await createOrUpdateTimeSheet({
+                userId: clock.userId,
+                clientSiteId: clock.clientSiteId,
+                endClock: clock
             });
 
-            if (existingTimeSheet) {
-                existingTimeSheet.startDateTime = clockInRecord.inDateLocal;
-                existingTimeSheet.endDateTime = clockInRecord.outDateLocal;
-                existingTimeSheet.totalHours = clockInRecord.hoursBetween;
-                await existingTimeSheet.save();
-            } else {
-                const alternativeTimeSheet = await TimeSheet.findOne({
-                    clockInOutId: clockInRecord._id
-                });
+            await ActiveSession.updateMany(
+                { userId: clock.userId, isActive: true },
+                { isActive: false }
+            );
 
-                if (alternativeTimeSheet) {
-                    alternativeTimeSheet.startDateTime = clockInRecord.inDateLocal;
-                    alternativeTimeSheet.endDateTime = clockInRecord.outDateLocal;
-                    alternativeTimeSheet.totalHours = clockInRecord.hoursBetween;
-                    await alternativeTimeSheet.save();
-                } else {
-                    await TimeSheet.create({
-                        userId: clockInRecord.userId,
-                        clientSiteId: clockInRecord.clientSiteId,
-                        clockInOutId: clockInRecord._id,
-                        startDateTime: clockInRecord.inDateLocal,
-                        endDateTime: clockInRecord.outDateLocal,
-                        totalHours: clockInRecord.hoursBetween
-                    });
-                }
+            if (socket) {
+                socket.getInstance().activeOfficers.delete(clock.userId.toString());
+                socket.getInstance().sendActiveOfficersToAdmin();
             }
         }
 
-        const shouldEndShift = shouldUpdateTimeSheet || clockInRecord.isComplete;
-
-        if (shouldEndShift) {
-            const activeSession = await ActiveSession.findOne({
-                userId: clockInRecord.userId,
-                isActive: true
-            });
-
-            if (activeSession) {
-                await ActiveSession.updateOne(
-                    { _id: activeSession._id },
-                    { isActive: false }
-                );
-
-                if (socket) {
-                    try {
-                        socket.getInstance().activeOfficers.delete(clockInRecord.userId);
-                        socket.getInstance().sendActiveOfficersToAdmin();
-                    } catch (e) {
-                        console.log("Socket cleanup error:", e);
-                    }
-                }
-            }
-        }
-
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             message: "Clock record updated successfully.",
-            data: clockInRecord
+            data: clock
         });
+
     } catch (error) {
-        console.log(error);
-        res.status(500).json({
+        console.error(error);
+        return res.status(500).json({
             success: false,
             message: "Internal Server Error.",
             data: null
@@ -1237,7 +1082,7 @@ module.exports.clockRecordDelete = async (req, res) => {
             });
         }
 
-        await TimeSheet.deleteOne({ clockInOutId: _id });
+        // await TimeSheet.deleteOne({ clockInOutId: _id });
 
         res.status(200).json({
             success: true,
