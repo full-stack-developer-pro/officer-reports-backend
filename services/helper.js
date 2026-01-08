@@ -1,32 +1,32 @@
-const ActiveSession = require('../models/visitorModel');
+const ActiveSession = require('../models/activeStatusModel');
 const ClockInOut = require("../models/clockInOutModel");
 const TimeSheet = require("../models/timesheetModel");
 
 function formatHoursAndMinutes(start, end) {
-    const diffMs = end - start;
-    const totalMinutes = Math.floor(diffMs / 60000);
+  const diffMs = end - start;
+  const totalMinutes = Math.floor(diffMs / 60000);
 
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
 
-    let result = "";
+  let result = "";
 
-    if (hours > 0) result += `${hours} hr${hours > 1 ? "s" : ""}`;
-    if (minutes > 0) result += `${hours > 0 ? " " : ""}${minutes} min${minutes > 1 ? "s" : ""}`;
+  if (hours > 0) result += `${hours} hr${hours > 1 ? "s" : ""}`;
+  if (minutes > 0) result += `${hours > 0 ? " " : ""}${minutes} min${minutes > 1 ? "s" : ""}`;
 
-    return result || "0 min";
+  return result || "0 min";
 }
 
 function formatHoursAndMinutesByMinutes(totalMinutes) {
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
 
-    let result = "";
+  let result = "";
 
-    if (hours > 0) result += `${hours} hr${hours > 1 ? "s" : ""}`;
-    if (minutes > 0) result += `${hours > 0 ? " " : ""}${minutes} min${minutes > 1 ? "s" : ""}`;
+  if (hours > 0) result += `${hours} hr${hours > 1 ? "s" : ""}`;
+  if (minutes > 0) result += `${hours > 0 ? " " : ""}${minutes} min${minutes > 1 ? "s" : ""}`;
 
-    return result || "0 min";
+  return result || "0 min";
 }
 
 const generateSessionToken = () => {
@@ -38,54 +38,39 @@ const generateDeviceId = (req) => {
 };
 
 const getActiveShift = async (userId) => {
-  return await ActiveSession.findOne({ 
-    userId, 
-    isActive: true 
+  return await ActiveSession.findOne({
+    userId,
+    isActive: true
   }).populate('clockInOutId');
 };
 
-async function createOrUpdateTimeSheet({
-  userId,
-  clientSiteId,
-  endClock
-}) {
+async function createOrUpdateTimeSheet({ userId, clientSiteId, endClock }) {
+  const activeSession = await ActiveSession.findOne({ userId, isActive: true });
+  if (!activeSession || !activeSession.clockIds?.length) return null;
   const shiftStart = await ClockInOut.findOne({
-    userId,
-    clientSiteId,
-    clockInType: 1,
-    inDate: { $lte: endClock.outDate }
-  }).sort({ inDate: -1 });
-
+    _id: { $in: activeSession.clockIds },
+    clockInType: 1
+  }).sort({ inDate: 1 });
   if (!shiftStart) return null;
-
-  const totalMinutes = Math.floor(
-    (endClock.outDate - shiftStart.inDate) / 60000
-  );
-
-  const totalHours = formatHoursAndMinutesByMinutes(
-    Math.max(0, totalMinutes)
-  );
-
-  return await TimeSheet.findOneAndUpdate(
-    { clockInOutId: endClock._id },
+  const totalMinutes = Math.floor((endClock.outDate - shiftStart.inDate) / 60000);
+  const totalHours = formatHoursAndMinutesByMinutes(Math.max(0, totalMinutes));
+  return await TimeSheet.findOneAndUpdate({ clockInOutId: endClock._id },
     {
       userId,
       clientSiteId,
       clockInOutId: endClock._id,
+      clockIds: activeSession.clockIds,
       startDateTime: shiftStart.inDateLocal,
-      endDateTime: endClock.outDateLocal,
-      totalHours
+      endDateTime: endClock.outDateLocal, totalHours
     },
-    { upsert: true, new: true }
-  );
+    { upsert: true, new: true });
 }
 
-
 module.exports = {
-    formatHoursAndMinutes,
-    formatHoursAndMinutesByMinutes,
-    generateSessionToken,
-    generateDeviceId,
-    getActiveShift,
-    createOrUpdateTimeSheet
+  formatHoursAndMinutes,
+  formatHoursAndMinutesByMinutes,
+  generateSessionToken,
+  generateDeviceId,
+  getActiveShift,
+  createOrUpdateTimeSheet
 };

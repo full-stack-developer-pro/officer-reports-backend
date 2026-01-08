@@ -16,7 +16,7 @@ app.get('/get-user-attendance/:siteId', checkUserAuth, auth.officer, Controller.
 app.post('/filter', checkUserAuth, auth.superadmin, Controller.filterClockInOut);
 app.post('/add', checkUserAuth, auth.superadmin, validator.body(clockValidator.clockAddSchema), Controller.clockAdd);
 app.put('/update/:_id', checkUserAuth, auth.superadmin, Controller.updateClock);
-app.delete('/delete/:_id', checkUserAuth, auth.superadmin, Controller.clockRecordDelete);
+app.delete('/delete/:clockId', checkUserAuth, auth.superadmin, Controller.clockRecordDelete);
 app.post('/officers-filter', checkUserAuth, auth.superadmin, validator.body(clockValidator.officersAttendanceFilter), Controller.officersAttendenceFilter);
 app.get('/get-data/:userId', checkUserAuth, auth.superadmin, Controller.getUserAttendance);
 app.post('/check-location', checkUserAuth, Controller.checkOfficerLocation);

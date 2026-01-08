@@ -35,6 +35,15 @@ function getClockOutTypeString(type) {
 function getActionMessage(clockInType) {
     switch (clockInType) {
         case 1: return "Shift started";
+        case 2: return "Lunch break ended";
+        case 3: return "Break ended";
+        default: return "Action completed";
+    }
+}
+
+function getOutActionMessage(clockOutType) {
+    switch (clockOutType) {
+        case 1: return "Shift ended";
         case 2: return "Lunch break started";
         case 3: return "Break started";
         default: return "Action completed";
@@ -146,7 +155,8 @@ module.exports.startShift = async (req, res) => {
                 clientSiteId,
                 deviceType,
                 sessionToken: newSessionToken,
-                lastClockType: clockTypeString
+                lastClockType: clockTypeString,
+                clockIds: [newClockIn._id]
             });
 
             await activeSessionData.save();
@@ -232,6 +242,7 @@ module.exports.startShift = async (req, res) => {
             activeSession.clockInOutId = newClockIn._id;
             activeSession.lastActivity = new Date();
             activeSession.lastClockType = clockTypeString;
+            activeSession.clockIds.push(newClockIn._id);
             await activeSession.save();
 
             const responseData = {
@@ -322,6 +333,7 @@ module.exports.endShift = async (req, res) => {
         }
 
         const clockTypeString = getClockOutTypeString(clockOutType);
+        const actionMessage = getOutActionMessage(clockOutType);
 
         const outUtc = new Date();
         const outLocal = moment(outUtc).tz(SITE_TZ);
@@ -343,6 +355,11 @@ module.exports.endShift = async (req, res) => {
         currentShift.hoursBetween = hoursBetween;
 
         await currentShift.save();
+
+        await ActiveSession.updateOne(
+            { _id: activeSession._id },
+            { $addToSet: { clockIds: currentShift._id } }
+        );
 
         if (clockOutType === 1) {
             activeSession.lastActivity = new Date();
@@ -388,7 +405,8 @@ module.exports.endShift = async (req, res) => {
                 clockInOutId: currentShift._id,
                 startDateTime: shiftStart.inDateLocal,
                 endDateTime: currentShift.outDateLocal,
-                totalHours
+                totalHours,
+                clockIds: activeSession.clockIds,
             });
 
             sendClockOutEmail(userId, clientSiteId, outLocal, totalHours);
@@ -412,7 +430,7 @@ module.exports.endShift = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: "Shift ended successfully",
+            message: actionMessage,
             data: currentShift
         });
     } catch (error) {
@@ -909,6 +927,18 @@ module.exports.clockAdd = async (req, res) => {
 
         await newClockIn.save();
 
+        const activeSessionForClock = await ActiveSession.findOne({
+            userId,
+            isActive: true
+        });
+
+        if (activeSessionForClock) {
+            await ActiveSession.updateOne(
+                { _id: activeSessionForClock._id },
+                { $addToSet: { clockIds: newClockIn._id } }
+            );
+        }
+
         if (!outDateLocal) {
             const existingSession = await ActiveSession.findOne({
                 userId,
@@ -931,7 +961,8 @@ module.exports.clockAdd = async (req, res) => {
                 sessionToken,
                 isActive: true,
                 lastClockType: "start-shift",
-                lastActivity: new Date()
+                lastActivity: new Date(),
+                clockIds: [newClockIn._id]
             });
 
             await newSession.save();
@@ -980,7 +1011,7 @@ module.exports.updateClock = async (req, res) => {
             });
         }
 
-        if(!clockOutType){
+        if (clockOutType === undefined || clockOutType === null) {
             return res.status(400).json({
                 success: false,
                 message: "Clock-out type is required to update the record. Please choose one.",
@@ -1035,6 +1066,19 @@ module.exports.updateClock = async (req, res) => {
 
         await clock.save();
 
+        const activeSession = await ActiveSession.findOne({
+            userId: clock.userId,
+            clientSiteId: clock.clientSiteId,
+            isActive: true
+        });
+
+        if (activeSession) {
+            await ActiveSession.updateOne(
+                { _id: activeSession._id },
+                { $addToSet: { clockIds: clock._id } }
+            );
+        }
+
         if (clock.clockOutType === 1 && clock.outDate) {
             await createOrUpdateTimeSheet({
                 userId: clock.userId,
@@ -1070,33 +1114,85 @@ module.exports.updateClock = async (req, res) => {
 };
 
 module.exports.clockRecordDelete = async (req, res) => {
+    const { clockId } = req.params;
     try {
-        const { _id } = req.params;
-        const deletedData = await ClockInOut.findByIdAndDelete(_id);
-
-        if (!deletedData) {
+        const clockEntry = await ClockInOut.findById(clockId);
+        if (!clockEntry) {
             return res.status(404).json({
                 success: false,
-                message: "Clock-in record not found.",
-                data: null
+                message: "Clock entry not found"
             });
         }
 
-        // await TimeSheet.deleteOne({ clockInOutId: _id });
+        const { userId, clientSiteId, minutesBetween = 0 } = clockEntry;
 
-        res.status(200).json({
+        const timeSheet = await TimeSheet.findOne({
+            userId,
+            clientSiteId,
+            clockIds: clockId
+        });
+
+        if (!timeSheet) {
+            await ClockInOut.findByIdAndDelete(clockId);
+            return res.status(200).json({
+                success: true,
+                message: "Clock entry deleted"
+            });
+        }
+
+        if (timeSheet.clockIds.length === 1) {
+            await ClockInOut.findByIdAndDelete(clockId);
+            await TimeSheet.findByIdAndDelete(timeSheet._id);
+            return res.status(200).json({
+                success: true,
+                message: "Clock entry and timesheet deleted"
+            });
+        }
+
+        const allClockEntries = await ClockInOut.find({
+            _id: { $in: timeSheet.clockIds }
+        });
+
+        let totalMinutes = 0;
+        const remainingClockIds = [];
+
+        for (const entry of allClockEntries) {
+            if (entry._id.toString() !== clockId) {
+                totalMinutes += (entry.minutesBetween || 0);
+                remainingClockIds.push(entry._id);
+            }
+        }
+
+        timeSheet.clockIds = remainingClockIds;
+        timeSheet.totalMinutes = totalMinutes;
+        timeSheet.totalHours = formatHoursAndMinutesByMinutes(totalMinutes);
+
+        if (remainingClockIds.length > 0) {
+            const latestClock = await ClockInOut.findById(
+                remainingClockIds[remainingClockIds.length - 1]
+            ).sort({ outDate: -1 });
+
+            if (latestClock && latestClock.outDateLocal) {
+                timeSheet.endDateTime = latestClock.outDateLocal;
+            }
+        }
+
+        await timeSheet.save();
+        await ClockInOut.findByIdAndDelete(clockId);
+
+        return res.status(200).json({
             success: true,
-            message: "Clock-in record deleted successfully.",
-            data: deletedData
+            message: "Clock entry deleted and timesheet updated",
+            data: timeSheet
         });
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
-            message: "Internal Server Error.",
-            data: null
+            message: "Internal Server Error",
+            error: error.message
         });
     }
-}
+};
 
 module.exports.officersAttendenceFilter = async (req, res) => {
     try {

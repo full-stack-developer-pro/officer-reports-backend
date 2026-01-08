@@ -13,6 +13,10 @@ const activeSessionSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: "Site",
   },
+  clockIds: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "ClockInOut"
+  }],
   sessionToken: String,
   isActive: {
     type: Boolean,
