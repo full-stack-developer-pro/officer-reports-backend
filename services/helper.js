@@ -66,11 +66,56 @@ async function createOrUpdateTimeSheet({ userId, clientSiteId, endClock }) {
     { upsert: true, new: true });
 }
 
+async function createTimeSheetFromSessionClockIds({ userId, clientSiteId, endClock }) {
+
+  const session = await ActiveSession.findOne({
+    userId,
+    clientSiteId,
+    clockIds: endClock._id
+  });
+
+  if (!session || !session.clockIds?.length) {
+    return null;
+  }
+
+  const clocks = await ClockInOut.find({
+    _id: { $in: session.clockIds }
+  }).sort({ inDate: 1 });
+
+  if (!clocks.length) return null;
+
+  const shiftStart = clocks.find(c => c.clockInType === 1);
+  if (!shiftStart || !endClock.outDate) return null;
+
+  const totalMinutes = Math.floor(
+    (endClock.outDate - shiftStart.inDate) / 60000
+  );
+
+  const totalHours = formatHoursAndMinutesByMinutes(
+    Math.max(0, totalMinutes)
+  );
+
+  return TimeSheet.findOneAndUpdate(
+    { clockInOutId: endClock._id },
+    {
+      userId,
+      clientSiteId,
+      clockInOutId: endClock._id,
+      clockIds: session.clockIds,
+      startDateTime: shiftStart.inDateLocal,
+      endDateTime: endClock.outDateLocal,
+      totalHours,
+    },
+    { upsert: true, new: true }
+  );
+}
+
 module.exports = {
   formatHoursAndMinutes,
   formatHoursAndMinutesByMinutes,
   generateSessionToken,
   generateDeviceId,
   getActiveShift,
-  createOrUpdateTimeSheet
+  createOrUpdateTimeSheet,
+  createTimeSheetFromSessionClockIds
 };

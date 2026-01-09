@@ -171,7 +171,7 @@ module.exports.officerUpdate = async (req, res) => {
       postalCode,
       country,
       assignSiteIds,
-      organizationId,
+      //organizationId,
       timeZoneId,
       payrollEmployeeNumber,
       overtimePaidWeekly,
@@ -191,34 +191,41 @@ module.exports.officerUpdate = async (req, res) => {
       notes
     };
 
-    const files = req.files || [];
+    const updateQuery = { $set: updateFields };
 
-    const profileImageFile = files.find(file => file.fieldname === 'profileImage');
-    if (profileImageFile) {
-      updateFields.profileImage = profileImageFile;
-    } else {
-      updateFields.profileImage = officer.profileImage;
+    if (
+      req.body.organizationId === null ||
+      req.body.organizationId === 'null' ||
+      req.body.organizationId === ''
+    ) {
+      updateQuery.$set.organizationId = null;
+    } else if (req.body.organizationId !== undefined) {
+      updateQuery.$set.organizationId = req.body.organizationId;
     }
 
-    const fixedDocuments = ["handbook", "i9", "w4", "employeeRecord"];
+    const files = req.files || [];
 
+    const profileImageFile = files.find(f => f.fieldname === 'profileImage');
+    updateQuery.$set.profileImage = profileImageFile || officer.profileImage;
+
+    const fixedDocuments = ['handbook', 'i9', 'w4', 'employeeRecord'];
     fixedDocuments.forEach(field => {
       const file = files.find(f => f.fieldname === field);
-      updateFields[field] = file || officer[field];
+      updateQuery.$set[field] = file || officer[field];
     });
 
     if (req.body.documentDetails === '[]') {
-      updateFields.documentDetails = [];
+      updateQuery.$set.documentDetails = [];
     } else if (req.body.documentName || req.body.documentNumber) {
-      const files = req.files.filter(file => file.fieldname.startsWith('documentFile['));
-      const fileMap = {};
 
-      files.forEach(file => {
+      const docFiles = files.filter(f =>
+        f.fieldname.startsWith('documentFile[')
+      );
+
+      const fileMap = {};
+      docFiles.forEach(file => {
         const match = file.fieldname.match(/documentFile\[(\d+)\]/);
-        if (match) {
-          const index = parseInt(match[1]);
-          fileMap[index] = file;
-        }
+        if (match) fileMap[parseInt(match[1])] = file;
       });
 
       const docNames = req.body.documentName || [];
@@ -226,26 +233,85 @@ module.exports.officerUpdate = async (req, res) => {
       const startDates = req.body.startDate || [];
       const expiryDates = req.body.expiryDate || [];
 
-      const totalDocs = Array.isArray(docNames) ? docNames.length : (docNames ? 1 : 0);
+      const totalDocs = Array.isArray(docNames) ? docNames.length : 1;
       const documentDetails = [];
 
       for (let i = 0; i < totalDocs; i++) {
-        const doc = {
+        documentDetails.push({
           documentName: Array.isArray(docNames) ? docNames[i] : docNames,
           documentNumber: Array.isArray(docNumbers) ? docNumbers[i] || null : docNumbers || null,
           startDate: Array.isArray(startDates) ? startDates[i] || null : startDates || null,
           expiryDate: Array.isArray(expiryDates) ? expiryDates[i] || null : expiryDates || null,
           documentFile: fileMap[i] || null
-        };
-        documentDetails.push(doc);
+        });
       }
 
-      updateFields.documentDetails = documentDetails;
+      updateQuery.$set.documentDetails = documentDetails;
     } else {
-      updateFields.documentDetails = officer.documentDetails;
+      updateQuery.$set.documentDetails = officer.documentDetails;
     }
 
-    const updatedData = await Officer.findByIdAndUpdate(_id, updateFields, { new: true });
+    const updatedData = await Officer.findByIdAndUpdate(
+      _id,
+      updateQuery,
+      { new: true }
+    );
+
+    // const files = req.files || [];
+
+    // const profileImageFile = files.find(file => file.fieldname === 'profileImage');
+    // if (profileImageFile) {
+    //   updateFields.profileImage = profileImageFile;
+    // } else {
+    //   updateFields.profileImage = officer.profileImage;
+    // }
+
+    // const fixedDocuments = ["handbook", "i9", "w4", "employeeRecord"];
+
+    // fixedDocuments.forEach(field => {
+    //   const file = files.find(f => f.fieldname === field);
+    //   updateFields[field] = file || officer[field];
+    // });
+
+    // if (req.body.documentDetails === '[]') {
+    //   updateFields.documentDetails = [];
+    // } else if (req.body.documentName || req.body.documentNumber) {
+    //   const files = req.files.filter(file => file.fieldname.startsWith('documentFile['));
+    //   const fileMap = {};
+
+    //   files.forEach(file => {
+    //     const match = file.fieldname.match(/documentFile\[(\d+)\]/);
+    //     if (match) {
+    //       const index = parseInt(match[1]);
+    //       fileMap[index] = file;
+    //     }
+    //   });
+
+    //   const docNames = req.body.documentName || [];
+    //   const docNumbers = req.body.documentNumber || [];
+    //   const startDates = req.body.startDate || [];
+    //   const expiryDates = req.body.expiryDate || [];
+
+    //   const totalDocs = Array.isArray(docNames) ? docNames.length : (docNames ? 1 : 0);
+    //   const documentDetails = [];
+
+    //   for (let i = 0; i < totalDocs; i++) {
+    //     const doc = {
+    //       documentName: Array.isArray(docNames) ? docNames[i] : docNames,
+    //       documentNumber: Array.isArray(docNumbers) ? docNumbers[i] || null : docNumbers || null,
+    //       startDate: Array.isArray(startDates) ? startDates[i] || null : startDates || null,
+    //       expiryDate: Array.isArray(expiryDates) ? expiryDates[i] || null : expiryDates || null,
+    //       documentFile: fileMap[i] || null
+    //     };
+    //     documentDetails.push(doc);
+    //   }
+
+    //   updateFields.documentDetails = documentDetails;
+    // } else {
+    //   updateFields.documentDetails = officer.documentDetails;
+    // }
+
+    // const updatedData = await Officer.findByIdAndUpdate(_id, updateFields, { new: true });
 
     return res.status(200).json({ success: true, message: "Data updated successfully", data: updatedData });
 

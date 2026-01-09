@@ -7,6 +7,8 @@ const ClockInOut = require("../models/clockInOutModel");
 const Site = require("../models/sitesModel");
 const moment = require("moment-timezone");
 const cron = require('node-cron');
+const ActiveSession = require("../models/activeStatusModel");
+
 
 const sendExpiryReminders = async (silent = false) => {
   try {
@@ -545,3 +547,72 @@ cron.schedule("* * * * *", async () => {
     console.error("Error in late check:", err);
   }
 });
+
+async function expireSessionsBySchedule() {
+  try {
+    const LA_TZ = "America/Los_Angeles";
+
+    const nowLA = moment.tz(LA_TZ);
+    const nowUtc = nowLA.utc().toDate();
+
+    const startOfTodayUtc = moment
+      .tz(LA_TZ)
+      .startOf("day")
+      .utc()
+      .toDate();
+
+    const endOfTodayUtc = moment
+      .tz(LA_TZ)
+      .endOf("day")
+      .utc()
+      .toDate();
+
+    const schedules = await Schedule.find({
+      "dates.date": {
+        $gte: startOfTodayUtc,
+        $lte: endOfTodayUtc
+      }
+    });
+
+    for (const schedule of schedules) {
+      for (const dateEntry of schedule.dates) {
+
+        if (
+          dateEntry.date < startOfTodayUtc ||
+          dateEntry.date > endOfTodayUtc
+        ) {
+          continue;
+        }
+
+        if (dateEntry.endDateTime <= nowUtc) {
+
+          const result = await ActiveSession.updateMany(
+            {
+              userId: schedule.officerId,
+              clientSiteId: schedule.siteId,
+              isActive: true
+            },
+            {
+              $set: {
+                isActive: false,
+                expiredByCron: true,
+                expiredAt: new Date()
+              }
+            }
+          );
+
+          if (result.modifiedCount > 0) {
+            console.log(
+              `[CRON] Session expired | officer=${schedule.officerId} | site=${schedule.siteId}`
+            );
+          }
+        }
+      }
+    }
+
+  } catch (error) {
+    console.error("[CRON] Error expiring sessions:", error);
+  }
+}
+
+//cron.schedule("* * * * *", expireSessionsBySchedule);

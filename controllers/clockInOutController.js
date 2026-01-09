@@ -12,7 +12,7 @@ const moment = require('moment-timezone');
 const SITE_TZ = "America/Los_Angeles";
 const { sendOfficerLeftSiteEmail, sendClockInEmail, sendClockOutEmail } = require('../services/emailService');
 const socket = require('../services/socketManager');
-const { createOrUpdateTimeSheet, formatHoursAndMinutesByMinutes, generateSessionToken } = require('../services/helper');
+const { createOrUpdateTimeSheet, createTimeSheetFromSessionClockIds, formatHoursAndMinutesByMinutes, generateSessionToken } = require('../services/helper');
 
 function getClockInTypeString(type) {
     switch (type) {
@@ -1096,6 +1096,41 @@ module.exports.updateClock = async (req, res) => {
                 socket.getInstance().sendActiveOfficersToAdmin();
             }
         }
+
+        // if (clock.clockOutType === 1 && clock.outDate) {
+
+        //     const activeSession = await ActiveSession.findOne({
+        //         userId: clock.userId,
+        //         clientSiteId: clock.clientSiteId,
+        //         isActive: true
+        //     });
+
+        //     if (activeSession) {
+        //         await createOrUpdateTimeSheet({
+        //             userId: clock.userId,
+        //             clientSiteId: clock.clientSiteId,
+        //             endClock: clock,
+        //             activeSession
+        //         });
+
+        //         await ActiveSession.updateOne(
+        //             { _id: activeSession._id },
+        //             { isActive: false }
+        //         );
+
+        //     } else {
+        //         await createTimeSheetFromSessionClockIds({
+        //             userId: clock.userId,
+        //             clientSiteId: clock.clientSiteId,
+        //             endClock: clock
+        //         });
+        //     }
+
+        //     if (socket) {
+        //         socket.getInstance().activeOfficers.delete(clock.userId.toString());
+        //         socket.getInstance().sendActiveOfficersToAdmin();
+        //     }
+        // }
 
         return res.status(200).json({
             success: true,
