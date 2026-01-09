@@ -548,71 +548,44 @@ cron.schedule("* * * * *", async () => {
   }
 });
 
-async function expireSessionsBySchedule() {
+async function expireSessions() {
   try {
-    const LA_TZ = "America/Los_Angeles";
+    const nowUtc = new Date();
 
-    const nowLA = moment.tz(LA_TZ);
-    const nowUtc = nowLA.utc().toDate();
+    const activeSessions = await ActiveSession.find({ isActive: true }).lean();
 
-    const startOfTodayUtc = moment
-      .tz(LA_TZ)
-      .startOf("day")
-      .utc()
-      .toDate();
+    for (const session of activeSessions) {
+      const schedule = await Schedule.findOne({
+        officerId: session.userId,
+        siteId: session.clientSiteId,
+        from: { $lte: nowUtc },
+        to: { $gte: nowUtc }
+      }).lean();
 
-    const endOfTodayUtc = moment
-      .tz(LA_TZ)
-      .endOf("day")
-      .utc()
-      .toDate();
+      if (!schedule) continue;
 
-    const schedules = await Schedule.find({
-      "dates.date": {
-        $gte: startOfTodayUtc,
-        $lte: endOfTodayUtc
-      }
-    });
+      const matchedDate = schedule.dates.find(d => d.endDateTime);
+      if (!matchedDate) continue;
 
-    for (const schedule of schedules) {
-      for (const dateEntry of schedule.dates) {
+      const laEndTimeUtc = moment.utc(matchedDate.endDateTime)
+        .tz("America/Los_Angeles", true)
+        .utc()
+        .toDate();
 
-        if (
-          dateEntry.date < startOfTodayUtc ||
-          dateEntry.date > endOfTodayUtc
-        ) {
-          continue;
-        }
+      const expiryTime = new Date(laEndTimeUtc.getTime() + 2 * 60 * 1000);
 
-        if (dateEntry.endDateTime <= nowUtc) {
-
-          const result = await ActiveSession.updateMany(
-            {
-              userId: schedule.officerId,
-              clientSiteId: schedule.siteId,
-              isActive: true
-            },
-            {
-              $set: {
-                isActive: false,
-                expiredByCron: true,
-                expiredAt: new Date()
-              }
-            }
-          );
-
-          if (result.modifiedCount > 0) {
-            console.log(
-              `[CRON] Session expired | officer=${schedule.officerId} | site=${schedule.siteId}`
-            );
-          }
-        }
+      if (nowUtc >= expiryTime) {
+        await ActiveSession.updateOne(
+          { _id: session._id },
+          { $set: { isActive: false, lastActivity: nowUtc, lastClockType: "end-shift" } }
+        );
       }
     }
-
-  } catch (error) {
-    console.error("[CRON] Error expiring sessions:", error);
+  } catch (err) {
+    console.error("Expire session cron error:", err);
   }
 }
 
-//cron.schedule("* * * * *", expireSessionsBySchedule);
+cron.schedule("* * * * *", async () => {
+  await expireSessions();
+});
