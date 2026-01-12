@@ -13,6 +13,9 @@ const contactSchema = new mongoose.Schema({
     address: {
         type: String,
     },
+    city: {
+        type: String,
+    },
     website: {
         type: String,
     },

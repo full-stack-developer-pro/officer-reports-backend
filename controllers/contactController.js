@@ -44,7 +44,24 @@ module.exports.addContact = async (req, res) => {
 
 module.exports.getContacts = async (req, res) => {
     try {
-        const contacts = await Contact.find().sort({ createdAt: -1 });
+        const { city, industryCategory, subCategory } = req.query;
+
+        const filter = {};
+
+        if (city) {
+            filter.city = { $regex: city, $options: 'i' };
+        }
+
+        if (industryCategory) {
+            filter.industryCategory = { $regex: industryCategory, $options: 'i' };
+        }
+
+        if (subCategory) {
+            filter.subCategory = { $regex: subCategory, $options: 'i' };
+        }
+
+        const contacts = await Contact.find(filter).sort({ createdAt: -1 });
+
         return res.status(200).json({
             message: 'Contacts retrieved successfully',
             success: true,
