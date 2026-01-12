@@ -550,34 +550,43 @@ cron.schedule("* * * * *", async () => {
 
 async function expireSessions() {
   try {
-    const nowUtc = new Date();
+    const LA_TZ = "America/Los_Angeles";
 
-    const activeSessions = await ActiveSession.find({ isActive: true }).lean();
+    const nowLa = moment.tz(LA_TZ);
+
+    //console.log("Expire Sessions Cron - Current LA Time:", nowLa);
+
+    const activeSessions = await ActiveSession.find({
+      isActive: true
+    }).lean();
 
     for (const session of activeSessions) {
       const schedule = await Schedule.findOne({
         officerId: session.userId,
-        siteId: session.clientSiteId,
-        from: { $lte: nowUtc },
-        to: { $gte: nowUtc }
+        siteId: session.clientSiteId
       }).lean();
 
       if (!schedule) continue;
 
       const matchedDate = schedule.dates.find(d => d.endDateTime);
-      if (!matchedDate) continue;
+      if (!matchedDate || !matchedDate.endDateTime) continue;
 
-      const laEndTimeUtc = moment.utc(matchedDate.endDateTime)
-        .tz("America/Los_Angeles", true)
-        .utc()
-        .toDate();
+      const endTimeLa = moment
+        .utc(matchedDate.endDateTime)
+        .tz(LA_TZ);
 
-      const expiryTime = new Date(laEndTimeUtc.getTime() + 2 * 60 * 1000);
+      const expiryTimeLa = endTimeLa.clone().add(2, "minutes");
 
-      if (nowUtc >= expiryTime) {
+      if (nowLa.isSameOrAfter(expiryTimeLa)) {
         await ActiveSession.updateOne(
           { _id: session._id },
-          { $set: { isActive: false, lastActivity: nowUtc, lastClockType: "end-shift" } }
+          {
+            $set: {
+              isActive: false,
+              lastActivity: nowLa.toDate(),
+              lastClockType: "end-shift"
+            }
+          }
         );
       }
     }

@@ -18,6 +18,7 @@ const Tour_Stop = require("../models/officerTourStopModel");
 const Clock_In_Out = require("../models/clockInOutModel");
 const Vacation = require("../models/vacationRequestModel");
 const Schedule = require("../models/scheduleModel");
+const ActiveSession = require("../models/activeStatusModel");
 const Notification = require("../models/notificationModel");
 const XLSX = require("xlsx");
 const path = require("path");
@@ -478,15 +479,49 @@ module.exports.getStatistics = async (req, res) => {
     const todayStart = moment().tz(timezone).startOf('day').toDate();
     const todayEnd = moment().tz(timezone).endOf('day').toDate();
 
-    const dutyList = await ClockInOut.aggregate([
-      { $match: { outDate: null, isComplete: false } },
-      { $lookup: { from: "officers", localField: "userId", foreignField: "_id", as: "officer" } },
+  const dutyList = await ActiveSession.aggregate([
+      {
+        $match: {
+          isActive: true
+        }
+      },
+      {
+        $lookup: {
+          from: "officers",
+          localField: "userId",
+          foreignField: "_id",
+          as: "officer"
+        }
+      },
       { $unwind: "$officer" },
-      { $lookup: { from: "sites", localField: "clientSiteId", foreignField: "_id", as: "site" } },
+      {
+        $lookup: {
+          from: "sites",
+          localField: "clientSiteId",
+          foreignField: "_id",
+          as: "site"
+        }
+      },
       { $unwind: "$site" },
+      {
+        $lookup: {
+          from: "clockinouts",
+          localField: "clockInOutId",
+          foreignField: "_id",
+          as: "clock"
+        }
+      },
+      {
+        $unwind: {
+          path: "$clock",
+          preserveNullAndEmptyArrays: true
+        }
+      },
       {
         $project: {
           _id: 1,
+          userId: 1,
+          clientSiteId: 1,
           firstName: "$officer.firstName",
           lastName: "$officer.lastName",
           phoneNumber: "$officer.phoneNumber",
@@ -496,7 +531,11 @@ module.exports.getStatistics = async (req, res) => {
           createdAt: 1
         }
       },
-      { $sort: { createdAt: -1 } }
+      {
+        $sort: {
+          lastActivity: -1
+        }
+      }
     ]);
 
     const onDutyCount = dutyList.length;

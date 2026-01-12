@@ -44,26 +44,91 @@ const getActiveShift = async (userId) => {
   }).populate('clockInOutId');
 };
 
+// async function createOrUpdateTimeSheet({ userId, clientSiteId, endClock }) {
+//   const activeSession = await ActiveSession.findOne({ userId, isActive: true });
+//   if (!activeSession || !activeSession.clockIds?.length) return null;
+//   const shiftStart = await ClockInOut.findOne({
+//     _id: { $in: activeSession.clockIds },
+//     clockInType: 1
+//   }).sort({ inDate: 1 });
+//   if (!shiftStart) return null;
+//   const totalMinutes = Math.floor((endClock.outDate - shiftStart.inDate) / 60000);
+//   const totalHours = formatHoursAndMinutesByMinutes(Math.max(0, totalMinutes));
+//   return await TimeSheet.findOneAndUpdate({ clockInOutId: endClock._id },
+//     {
+//       userId,
+//       clientSiteId,
+//       clockInOutId: endClock._id,
+//       clockIds: activeSession.clockIds,
+//       startDateTime: shiftStart.inDateLocal,
+//       endDateTime: endClock.outDateLocal, totalHours
+//     },
+//     { upsert: true, new: true });
+// }
+
 async function createOrUpdateTimeSheet({ userId, clientSiteId, endClock }) {
-  const activeSession = await ActiveSession.findOne({ userId, isActive: true });
-  if (!activeSession || !activeSession.clockIds?.length) return null;
-  const shiftStart = await ClockInOut.findOne({
-    _id: { $in: activeSession.clockIds },
-    clockInType: 1
-  }).sort({ inDate: 1 });
-  if (!shiftStart) return null;
-  const totalMinutes = Math.floor((endClock.outDate - shiftStart.inDate) / 60000);
-  const totalHours = formatHoursAndMinutesByMinutes(Math.max(0, totalMinutes));
-  return await TimeSheet.findOneAndUpdate({ clockInOutId: endClock._id },
+  const activeSession = await ActiveSession.findOne({
+    userId,
+    isActive: true
+  });
+
+  let shiftStart = null;
+  let clockIds = [];
+
+  if (activeSession && activeSession.clockIds?.length) {
+    shiftStart = await ClockInOut.findOne({
+      _id: { $in: activeSession.clockIds },
+      clockInType: 1
+    }).sort({ inDate: 1 });
+
+    clockIds = activeSession.clockIds;
+  }
+
+  if (!shiftStart) {
+    shiftStart = await ClockInOut.findById(endClock._id);
+
+    if (!shiftStart || !shiftStart.inDate || !endClock.outDate) {
+      return null;
+    }
+
+    clockIds = [shiftStart._id];
+  }
+
+  if (!shiftStart || !endClock.outDate) return null;
+
+  const totalMinutes = Math.max(
+    0,
+    Math.floor((endClock.outDate - shiftStart.inDate) / 60000)
+  );
+
+  const totalHours = formatHoursAndMinutesByMinutes(totalMinutes);
+
+  const timesheet = await TimeSheet.findOneAndUpdate(
+    {
+      clockInOutId: endClock._id
+    },
     {
       userId,
       clientSiteId,
       clockInOutId: endClock._id,
-      clockIds: activeSession.clockIds,
+      clockIds,
       startDateTime: shiftStart.inDateLocal,
-      endDateTime: endClock.outDateLocal, totalHours
+      endDateTime: endClock.outDateLocal,
+      totalHours,
+      totalMinutes
     },
-    { upsert: true, new: true });
+    {
+      upsert: true,
+      new: true
+    }
+  );
+
+  await ActiveSession.updateMany(
+    { userId, isActive: true },
+    { isActive: false }
+  );
+
+  return timesheet;
 }
 
 async function createTimeSheetFromSessionClockIds({ userId, clientSiteId, endClock }) {
