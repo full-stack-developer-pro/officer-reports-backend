@@ -1079,24 +1079,6 @@ module.exports.updateClock = async (req, res) => {
             );
         }
 
-        // if (clock.clockOutType === 1 && clock.outDate) {
-        //     await createOrUpdateTimeSheet({
-        //         userId: clock.userId,
-        //         clientSiteId: clock.clientSiteId,
-        //         endClock: clock
-        //     });
-
-        //     await ActiveSession.updateMany(
-        //         { userId: clock.userId, isActive: true },
-        //         { isActive: false }
-        //     );
-
-        //     if (socket) {
-        //         socket.getInstance().activeOfficers.delete(clock.userId.toString());
-        //         socket.getInstance().sendActiveOfficersToAdmin();
-        //     }
-        // }
-
         if (clock.clockOutType === 1 && clock.outDate) {
 
             const activeSession = await ActiveSession.findOne({

@@ -554,8 +554,6 @@ async function expireSessions() {
 
     const nowLa = moment.tz(LA_TZ);
 
-    //console.log("Expire Sessions Cron - Current LA Time:", nowLa);
-
     const activeSessions = await ActiveSession.find({
       isActive: true
     }).lean();
@@ -579,19 +577,13 @@ async function expireSessions() {
 
       if (!matchedDate || !matchedDate.endDateTime) continue;
 
-      //console.log("Matched Schedule End DateTime:", matchedDate.endDateTime);
-
       const endTimeLa = moment.tz(
         moment.utc(matchedDate.endDateTime).format("YYYY-MM-DD HH:mm:ss"),
         "YYYY-MM-DD HH:mm:ss",
         LA_TZ
       );
 
-      //console.log("endTimeLa: ", endTimeLa);
-
-      const expiryTimeLa = endTimeLa.clone().add(2, "minutes");
-
-      //console.log("expiryTimeLa: ", expiryTimeLa);
+      const expiryTimeLa = endTimeLa.clone().add(7, "hours");
 
       if (nowLa.isSameOrAfter(expiryTimeLa)) {
         await ActiveSession.updateOne(
