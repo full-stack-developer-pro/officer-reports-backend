@@ -548,61 +548,61 @@ cron.schedule("* * * * *", async () => {
   }
 });
 
-async function expireSessions() {
-  try {
-    const LA_TZ = "America/Los_Angeles";
+// async function expireSessions() {
+//   try {
+//     const LA_TZ = "America/Los_Angeles";
 
-    const nowLa = moment.tz(LA_TZ);
+//     const nowLa = moment.tz(LA_TZ);
 
-    const activeSessions = await ActiveSession.find({
-      isActive: true
-    }).lean();
+//     const activeSessions = await ActiveSession.find({
+//       isActive: true
+//     }).lean();
 
-    for (const session of activeSessions) {
-      const schedule = await Schedule.findOne({
-        officerId: session.userId,
-        siteId: session.clientSiteId
-      }).lean();
+//     for (const session of activeSessions) {
+//       const schedule = await Schedule.findOne({
+//         officerId: session.userId,
+//         siteId: session.clientSiteId
+//       }).lean();
 
-      if (!schedule) continue;
+//       if (!schedule) continue;
 
-      const matchedDate = schedule.dates
-        .filter(d => d.endDateTime)
-        .map(d => ({
-          ...d,
-          endTimeLa: moment.utc(d.endDateTime).tz(LA_TZ)
-        }))
-        .filter(d => d.endTimeLa.isSameOrBefore(nowLa))
-        .sort((a, b) => b.endTimeLa.valueOf() - a.endTimeLa.valueOf())[0];
+//       const matchedDate = schedule.dates
+//         .filter(d => d.endDateTime)
+//         .map(d => ({
+//           ...d,
+//           endTimeLa: moment.utc(d.endDateTime).tz(LA_TZ)
+//         }))
+//         .filter(d => d.endTimeLa.isSameOrBefore(nowLa))
+//         .sort((a, b) => b.endTimeLa.valueOf() - a.endTimeLa.valueOf())[0];
 
-      if (!matchedDate || !matchedDate.endDateTime) continue;
+//       if (!matchedDate || !matchedDate.endDateTime) continue;
 
-      const endTimeLa = moment.tz(
-        moment.utc(matchedDate.endDateTime).format("YYYY-MM-DD HH:mm:ss"),
-        "YYYY-MM-DD HH:mm:ss",
-        LA_TZ
-      );
+//       const endTimeLa = moment.tz(
+//         moment.utc(matchedDate.endDateTime).format("YYYY-MM-DD HH:mm:ss"),
+//         "YYYY-MM-DD HH:mm:ss",
+//         LA_TZ
+//       );
 
-      const expiryTimeLa = endTimeLa.clone().add(7, "hours");
+//       const expiryTimeLa = endTimeLa.clone().add(7, "hours");
 
-      if (nowLa.isSameOrAfter(expiryTimeLa)) {
-        await ActiveSession.updateOne(
-          { _id: session._id },
-          {
-            $set: {
-              isActive: false,
-              lastActivity: nowLa.toDate(),
-              lastClockType: "end-shift"
-            }
-          }
-        );
-      }
-    }
-  } catch (err) {
-    console.error("Expire session cron error:", err);
-  }
-}
+//       if (nowLa.isSameOrAfter(expiryTimeLa)) {
+//         await ActiveSession.updateOne(
+//           { _id: session._id },
+//           {
+//             $set: {
+//               isActive: false,
+//               lastActivity: nowLa.toDate(),
+//               lastClockType: "end-shift"
+//             }
+//           }
+//         );
+//       }
+//     }
+//   } catch (err) {
+//     console.error("Expire session cron error:", err);
+//   }
+// }
 
-cron.schedule("* * * * *", async () => {
-  await expireSessions();
-});
+// cron.schedule("* * * * *", async () => {
+//   await expireSessions();
+// });
