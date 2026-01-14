@@ -553,140 +553,69 @@ async function expireSessions() {
     const LA_TZ = "America/Los_Angeles";
 
     const nowLa = moment.tz(LA_TZ);
+    const startWindow = nowLa.clone().subtract(1, "day");
 
     const activeSessions = await ActiveSession.find({
       isActive: true
     }).lean();
 
     for (const session of activeSessions) {
-      const schedule = await Schedule.findOne({
-        officerId: session.userId,
-        siteId: session.clientSiteId
-      })
-      .sort({ "dates.date": -1 })
-      .lean();
+      const result = await Schedule.aggregate([
+        {
+          $match: {
+            officerId: session.userId,
+            siteId: session.clientSiteId
+          }
+        },
+        { $unwind: "$dates" },
+        {
+          $match: {
+            "dates.endDateTime": {
+              $gte: startWindow.toDate(),
+              $lte: nowLa.toDate()
+            }
+          }
+        },
+        {
+          $match: {
+            "dates.endDateTime": { $lte: nowLa.toDate() }
+          }
+        },
+        { $sort: { "dates.endDateTime": -1 } },
+        { $limit: 1 }
+      ]);
 
-      // console.log(
-      //   `Session ${session._id} schedule dates:`,
-      //   schedule.dates.map(d => d.endDateTime)
-      // );
+      if (!result.length) continue;
 
-      if (!schedule) continue;
+      const matchedDate = result[0].dates;
 
-      const startWindow = nowLa.clone().subtract(1, "day");
-
-      const matchedDate = schedule.dates
-        .filter(d => d.endDateTime)
-        .map(d => {
-          const endTime = moment(d.endDateTime);
-          return { ...d, endTime };
-        })
-        .filter(d =>
-          d.endTime.isSameOrAfter(startWindow) &&
-          d.endTime.isSameOrBefore(nowLa)
-        )
-        .sort((a, b) => b.endTime.valueOf() - a.endTime.valueOf())[0];
-
-      if (!matchedDate) {
-        continue;
-      }
+      console.log("matchedDate:", matchedDate);
 
       if (!matchedDate || !matchedDate.endDateTime) continue;
 
-      const endTimeLa = moment.tz(
-        moment.utc(matchedDate.endDateTime).format("YYYY-MM-DD HH:mm:ss"),
-        "YYYY-MM-DD HH:mm:ss",
-        LA_TZ
-      );
+      const endTimeLa = moment.utc(matchedDate.endDateTime).tz(LA_TZ, true);
       console.log(`End Time LA:`, endTimeLa);
 
       const expiryTimeLa = endTimeLa.clone().add(7, "hours");
       console.log(`expiryTimeLa:`, expiryTimeLa);
 
       if (nowLa.isSameOrAfter(expiryTimeLa)) {
-        await ActiveSession.updateOne(
-          { _id: session._id },
-          {
-            $set: {
-              isActive: false,
-              lastActivity: nowLa.toDate(),
-              lastClockType: "end-shift"
-            }
-          }
-        );
+        // await ActiveSession.updateOne(
+        //   { _id: session._id },
+        //   {
+        //     $set: {
+        //       isActive: false,
+        //       lastActivity: nowLa.toDate(),
+        //       lastClockType: "end-shift"
+        //     }
+        //   }
+        // );
       }
     }
   } catch (err) {
     console.error("Expire session cron error:", err);
   }
 }
-
-// async function expireSessions() {
-//   try {
-//     const LA_TZ = "America/Los_Angeles";
-
-//     const nowLa = moment.tz(LA_TZ);
-//     const startWindow = nowLa.clone().subtract(1, "day");
-
-//     const activeSessions = await ActiveSession.find({
-//       isActive: true
-//     }).lean();
-
-//     for (const session of activeSessions) {
-//       const result = await Schedule.aggregate([
-//         {
-//           $match: {
-//             officerId: session.userId,
-//             siteId: session.clientSiteId
-//           }
-//         },
-//         { $unwind: "$dates" },
-//         {
-//           $match: {
-//             "dates.endDateTime": {
-//               $gte: startWindow.toDate(),
-//               $lte: nowLa.toDate()
-//             }
-//           }
-//         },
-//         { $sort: { "dates.endDateTime": -1 } },
-//         { $limit: 1 }
-//       ]);
-
-//       if (!result.length) continue;
-
-//       const matchedDate = result[0].dates;
-
-//       console.log("matchedDate:", matchedDate);
-
-//       if (!matchedDate || !matchedDate.endDateTime) continue;
-
-//       const endTimeLa = moment.tz(
-//         moment.utc(matchedDate.endDateTime).format("YYYY-MM-DD HH:mm:ss"),
-//         "YYYY-MM-DD HH:mm:ss",
-//         LA_TZ
-//       );
-
-//       const expiryTimeLa = endTimeLa.clone().add(7, "hours");
-//       console.log(`expiryTimeLa:`, expiryTimeLa);
-
-//       if (nowLa.isSameOrAfter(expiryTimeLa)) {
-//         // await ActiveSession.updateOne(
-//         //   { _id: session._id },
-//         //   {
-//         //     $set: {
-//         //       isActive: false,
-//         //       lastActivity: nowLa.toDate(),
-//         //       lastClockType: "end-shift"
-//         //     }
-//         //   }
-//         // );
-//       }
-//     }
-//   } catch (err) {
-//     console.error("Expire session cron error:", err);
-//   }
-// }
 
 cron.schedule("* * * * *", async () => {
   await expireSessions();
