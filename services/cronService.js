@@ -598,10 +598,10 @@ async function expireSessions() {
         "YYYY-MM-DD HH:mm:ss",
         LA_TZ
       );
-      //console.log(`End Time LA:`, endTimeLa);
+      console.log(`End Time LA:`, endTimeLa);
 
       const expiryTimeLa = endTimeLa.clone().add(7, "hours");
-      //console.log(`expiryTimeLa:`, expiryTimeLa);
+      console.log(`expiryTimeLa:`, expiryTimeLa);
 
       if (nowLa.isSameOrAfter(expiryTimeLa)) {
         await ActiveSession.updateOne(
@@ -620,6 +620,73 @@ async function expireSessions() {
     console.error("Expire session cron error:", err);
   }
 }
+
+// async function expireSessions() {
+//   try {
+//     const LA_TZ = "America/Los_Angeles";
+
+//     const nowLa = moment.tz(LA_TZ);
+//     const startWindow = nowLa.clone().subtract(1, "day");
+
+//     const activeSessions = await ActiveSession.find({
+//       isActive: true
+//     }).lean();
+
+//     for (const session of activeSessions) {
+//       const result = await Schedule.aggregate([
+//         {
+//           $match: {
+//             officerId: session.userId,
+//             siteId: session.clientSiteId
+//           }
+//         },
+//         { $unwind: "$dates" },
+//         {
+//           $match: {
+//             "dates.endDateTime": {
+//               $gte: startWindow.toDate(),
+//               $lte: nowLa.toDate()
+//             }
+//           }
+//         },
+//         { $sort: { "dates.endDateTime": -1 } },
+//         { $limit: 1 }
+//       ]);
+
+//       if (!result.length) continue;
+
+//       const matchedDate = result[0].dates;
+
+//       console.log("matchedDate:", matchedDate);
+
+//       if (!matchedDate || !matchedDate.endDateTime) continue;
+
+//       const endTimeLa = moment.tz(
+//         moment.utc(matchedDate.endDateTime).format("YYYY-MM-DD HH:mm:ss"),
+//         "YYYY-MM-DD HH:mm:ss",
+//         LA_TZ
+//       );
+
+//       const expiryTimeLa = endTimeLa.clone().add(7, "hours");
+//       console.log(`expiryTimeLa:`, expiryTimeLa);
+
+//       if (nowLa.isSameOrAfter(expiryTimeLa)) {
+//         // await ActiveSession.updateOne(
+//         //   { _id: session._id },
+//         //   {
+//         //     $set: {
+//         //       isActive: false,
+//         //       lastActivity: nowLa.toDate(),
+//         //       lastClockType: "end-shift"
+//         //     }
+//         //   }
+//         // );
+//       }
+//     }
+//   } catch (err) {
+//     console.error("Expire session cron error:", err);
+//   }
+// }
 
 cron.schedule("* * * * *", async () => {
   await expireSessions();
