@@ -589,27 +589,27 @@ async function expireSessions() {
 
       const matchedDate = result[0].dates;
 
-      console.log("matchedDate:", matchedDate);
+      //console.log("matchedDate:", matchedDate);
 
       if (!matchedDate || !matchedDate.endDateTime) continue;
 
       const endTimeLa = moment.utc(matchedDate.endDateTime).tz(LA_TZ, true);
-      console.log(`End Time LA:`, endTimeLa);
+      //console.log(`End Time LA:`, endTimeLa);
 
       const expiryTimeLa = endTimeLa.clone().add(7, "hours");
-      console.log(`expiryTimeLa:`, expiryTimeLa);
+      //console.log(`expiryTimeLa:`, expiryTimeLa);
 
       if (nowLa.isSameOrAfter(expiryTimeLa)) {
-        // await ActiveSession.updateOne(
-        //   { _id: session._id },
-        //   {
-        //     $set: {
-        //       isActive: false,
-        //       lastActivity: nowLa.toDate(),
-        //       lastClockType: "end-shift"
-        //     }
-        //   }
-        // );
+        await ActiveSession.updateOne(
+          { _id: session._id },
+          {
+            $set: {
+              isActive: false,
+              lastActivity: nowLa.toDate(),
+              lastClockType: "end-shift"
+            }
+          }
+        );
       }
     }
   } catch (err) {
