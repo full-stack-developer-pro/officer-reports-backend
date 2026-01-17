@@ -1011,7 +1011,7 @@ module.exports.updateClock = async (req, res) => {
             });
         }
 
-        if (clockOutType === undefined || clockOutType === null) {
+        if (outDateLocal && (clockOutType === undefined || clockOutType === null)) {
             return res.status(400).json({
                 success: false,
                 message: "Clock-out type is required to update the record. Please choose one.",
