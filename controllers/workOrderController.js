@@ -299,17 +299,19 @@ const getWorkOrderByOrganizationId = async (req, res) => {
   try {
     const { organizationId } = req.params;
 
-    const workOrder = await WorkOrder.findOne({ organizationId });
+    const workOrders = await WorkOrder.find({ organizationId }).sort({
+      createdAt: -1,
+    });
 
-    if (!workOrder) {
+    if (!workOrders || workOrders.length === 0) {
       return res
         .status(404)
-        .json({ success: false, message: "Work Order not found.", data: null });
+        .json({ success: false, message: "No Work Orders found.", data: [] });
     }
 
     return res
       .status(200)
-      .json({ success: true, message: "Work Order found.", data: workOrder });
+      .json({ success: true, message: "Work Orders found.", data: workOrders });
   } catch (error) {
     console.log(error);
     return res
