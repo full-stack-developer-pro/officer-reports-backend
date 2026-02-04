@@ -8,6 +8,7 @@ const Site = require("../models/sitesModel");
 const moment = require("moment-timezone");
 const cron = require('node-cron');
 const ActiveSession = require("../models/activeStatusModel");
+const Notification = require("../models/notificationModel");
 
 
 const sendExpiryReminders = async (silent = false) => {
@@ -554,9 +555,6 @@ async function expireSessions() {
 
     const nowLa = moment.tz(LA_TZ);
 
-    const todayStartLa = nowLa.clone().startOf("day").toDate();
-    const todayEndLa = nowLa.clone().endOf("day").toDate();
-
     const activeSessions = await ActiveSession.find({
       isActive: true
     }).lean();
@@ -573,8 +571,7 @@ async function expireSessions() {
         {
           $match: {
             "dates.endDateTime": {
-              $gte: todayStartLa,
-              $lte: todayEndLa
+              $lte: nowLa.toDate()
             }
           }
         },
@@ -585,7 +582,6 @@ async function expireSessions() {
       if (!result.length) continue;
 
       const matchedDate = result[0].dates;
-
       //console.log("matchedDate:", matchedDate);
 
       if (!matchedDate || !matchedDate.endDateTime) continue;
@@ -614,6 +610,27 @@ async function expireSessions() {
   }
 }
 
-cron.schedule("* * * * *", async () => {
+cron.schedule("*/15 * * * *", async () => {
   await expireSessions();
+});
+
+async function deleteOldSessionsAndNotificationsRecords() {
+  try {
+    const oneMonthAgo = new Date();
+    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+
+    await Notification.deleteMany({
+      createdAt: { $lt: oneMonthAgo }
+    });
+
+    await ActiveSession.deleteMany({
+      createdAt: { $lt: oneMonthAgo }
+    });
+  } catch (error) {
+    console.error("Error cleaning old records:", error);
+  }
+}
+
+cron.schedule("0 0 * * *", async () => {
+  await deleteOldSessionsAndNotificationsRecords();
 });
