@@ -555,6 +555,9 @@ async function expireSessions() {
 
     const nowLa = moment.tz(LA_TZ);
 
+    const todayStartLa = nowLa.clone().startOf("day").toDate();
+    const todayEndLa = nowLa.clone().endOf("day").toDate();
+
     const activeSessions = await ActiveSession.find({
       isActive: true
     }).lean();
@@ -571,10 +574,18 @@ async function expireSessions() {
         {
           $match: {
             "dates.endDateTime": {
-              $lte: nowLa.toDate()
+              $gte: todayStartLa,
+              $lte: todayEndLa
             }
           }
         },
+        // {
+        //   $match: {
+        //     "dates.endDateTime": {
+        //       $lte: nowLa.toDate()
+        //     }
+        //   }
+        // },
         { $sort: { "dates.endDateTime": -1 } },
         { $limit: 1 }
       ]);
