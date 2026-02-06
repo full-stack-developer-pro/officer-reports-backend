@@ -1,3 +1,8 @@
+const bufferModule = require('buffer');
+if (!bufferModule.SlowBuffer) {
+  bufferModule.SlowBuffer = bufferModule.Buffer;
+}
+
 const express = require("express");
 require('dotenv').config();
 var app = express();

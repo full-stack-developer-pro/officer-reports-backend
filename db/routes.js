@@ -39,6 +39,7 @@ module.exports.set_routes = (app) => {
   const Chat = require("../routes/chatRoute");
   const Contact = require("../routes/contactRoute");
   const WorkOrder = require("../routes/workOrderRoute");
+  const securityGuard = require("../routes/securityGuardRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/client", client);
@@ -80,4 +81,5 @@ module.exports.set_routes = (app) => {
   app.use("/api/chat", Chat);
   app.use("/api/contact", Contact);
   app.use("/api/workorder", WorkOrder);
+  app.use("/api/security-guard", securityGuard);
 };
