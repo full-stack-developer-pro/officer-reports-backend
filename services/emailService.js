@@ -72,8 +72,6 @@ async function sendOfficerLeftSiteEmail({ officerName, siteName, distance, allow
   }
 }
 
-// Send Site Visit Notification - 
-
 const sendSiteVisitReminderEmail = async (site) => {
   try {
     const subject = `Reminder: Site visit overdue for ${site.siteName || "a site"}`;
@@ -101,7 +99,6 @@ const sendSiteVisitReminderEmail = async (site) => {
   }
 };
 
-// Send Schedule update Notification to Officer
 
 async function sendScheduleUpdateEmail(schedule, officerId, siteId, type = "update") {
   try {
@@ -147,7 +144,6 @@ async function sendScheduleUpdateEmail(schedule, officerId, siteId, type = "upda
   }
 }
 
-// Send Clock-In Notification
 
 async function sendClockInEmail(userId, siteId, clockInTime) {
   try {
@@ -228,7 +224,6 @@ async function sendClockInEmail(userId, siteId, clockInTime) {
   }
 }
 
-// Send Clock-Out Notification
 
 async function sendClockOutEmail(userId, siteId, clockOutTime, totalHours) {
   try {
@@ -347,7 +342,6 @@ async function sendIncidentReportEmail(incidentReportId) {
         </div>
         
         <div style="background: #f9f9f9; padding: 30px; border: 1px solid #e0e0e0; border-top: none;">
-          <!-- Critical Information Card -->
           <div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; border-left: 4px solid #D32F2F;">
             <h3 style="color: #B71C1C; margin-top: 0; border-bottom: 2px solid #FF5252; padding-bottom: 12px;">
               📋 Critical Incident Details
@@ -380,8 +374,6 @@ async function sendIncidentReportEmail(incidentReportId) {
               </tr>
             </table>
           </div>
-
-          <!-- Incident Summary -->
           ${incident.incidentSummary ? `
           <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px;">
             <h4 style="color: #B71C1C; margin-top: 0;">📝 INCIDENT SUMMARY</h4>
@@ -449,8 +441,6 @@ async function sendIncidentReportEmail(incidentReportId) {
               ` : ''}
             </table>
           </div>
-
-          <!-- People Involved Sections -->
           <div style="display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 20px;">
             ${incident.victimName ? `
             <div style="flex: 1; min-width: 200px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
@@ -476,8 +466,6 @@ async function sendIncidentReportEmail(incidentReportId) {
             </div>
             ` : ''}
           </div>
-
-          <!-- Urgent Action Required -->
           <div style="margin-top: 25px; padding: 20px; background: #FFEBEE; border: 2px solid #D32F2F; border-radius: 8px;">
             <p style="margin: 0; color: #B71C1C; font-weight: bold; text-align: center; font-size: 16px;">
               ⚠️ <strong>URGENT ACTION REQUIRED</strong> - This incident report requires immediate review and follow-up.
@@ -563,6 +551,309 @@ async function sendVacationRequestNotification(adminEmail, vacationData) {
   }
 }
 
+async function sendApplicationConfirmationEmail(applicantEmail, applicantName) {
+  try {
+    const subject = `Application Received - Security Base Group`;
+    const html = `
+      <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto;">
+        <div style="background-color: #1976D2; color: white; padding: 25px; text-align: center; border-radius: 8px 8px 0 0;">
+          <h1 style="margin: 0; font-size: 26px;">Application Received</h1>
+        </div>
+        
+        <div style="background: #ffffff; padding: 30px; border: 1px solid #e0e0e0; border-top: none;">
+          <h2 style="color: #1976D2; margin-top: 0;">Hello ${applicantName},</h2>
+          
+          <p style="font-size: 16px; line-height: 1.6;">
+            Thank you for applying to join the <strong>Security Base Group</strong> team. We have successfully received your job application.
+          </p>
+
+          <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #1976D2;">
+            <h3 style="color: #1976D2; margin-top: 0;">What happens next?</h3>
+            <ul style="color: #555; line-height: 1.8;">
+              <li>Our team will review your application within 2-3 business days.</li>
+              <li>If your qualifications match our requirements, we'll contact you for an interview.</li>
+              <li>Please keep your phone accessible for scheduling calls.</li>
+            </ul>
+          </div>
+
+          <div style="background: #E3F2FD; padding: 15px; border-radius: 8px; margin: 20px 0;">
+            <p style="margin: 0; color: #1565C0;">
+              <strong>Questions?</strong> Reply to this email or contact us at <a href="mailto:hr@securitybasegroup.com" style="color: #1976D2;">hr@securitybasegroup.com</a>
+            </p>
+          </div>
+
+          <hr style="margin: 25px 0; border: none; border-top: 1px solid #ddd;">
+          
+          <p style="text-align: center; color: #666; font-size: 14px;">
+            This is an automated message from <strong style="color: #1976D2;">Security Base Group</strong><br>
+            Your application is important to us.
+          </p>
+        </div>
+      </div>
+    `;
+
+    await sendEmail(applicantEmail, subject, html);
+    console.log(`Application confirmation email sent to ${applicantEmail}`);
+    return { success: true };
+  } catch (error) {
+    console.error("Error sending application confirmation email:", error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+async function sendNewApplicationNotificationEmail(applicationData) {
+  try {
+    const adminEmail = 'dar@securitybasegroup.com';
+    const applicantName = `${applicationData.firstName} ${applicationData.lastName}`;
+    const subject = `New Job Application - ${applicantName}`;
+
+    const docLinks = [];
+    if (applicationData.photo) docLinks.push(`<li><a href="${applicationData.photo}" target="_blank" style="color: #1976D2; text-decoration: none;">Photo</a></li>`);
+    if (applicationData.guardCardDocument) docLinks.push(`<li><a href="${applicationData.guardCardDocument}" target="_blank" style="color: #1976D2; text-decoration: none;">Guard Card</a></li>`);
+    if (applicationData.driverLicenseDocument) docLinks.push(`<li><a href="${applicationData.driverLicenseDocument}" target="_blank" style="color: #1976D2; text-decoration: none;">Driver License</a></li>`);
+
+    let employmentHtml = '';
+    if (applicationData.previousEmployment && applicationData.previousEmployment.length > 0) {
+      employmentHtml = applicationData.previousEmployment.map(emp => `
+        <tr>
+          <td style="padding: 8px; border: 1px solid #ddd;">${emp.jobTitle || 'N/A'}</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${emp.companyName || 'N/A'}</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${emp.startDate ? new Date(emp.startDate).toLocaleDateString() : 'N/A'} - ${emp.endDate ? new Date(emp.endDate).toLocaleDateString() : 'Present'}</td>
+        </tr>
+      `).join('');
+    }
+
+    let referencesHtml = '';
+    if (applicationData.references && applicationData.references.length > 0) {
+      referencesHtml = applicationData.references.map(ref => `
+        <tr>
+          <td style="padding: 8px; border: 1px solid #ddd;">${ref.name || 'N/A'}</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${ref.title || 'N/A'} at ${ref.company || 'N/A'}</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${ref.phone || 'N/A'}</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${ref.email || 'N/A'}</td>
+        </tr>
+      `).join('');
+    }
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; color: #333; max-width: 800px; margin: 0 auto;">
+        <div style="background-color: #1976D2; color: white; padding: 25px; text-align: center; border-radius: 8px 8px 0 0;">
+          <h1 style="margin: 0; font-size: 26px;">New Job Application</h1>
+          <p style="margin: 10px 0 0 0; opacity: 0.9;">Applicant: ${applicantName}</p>
+        </div>
+
+        <div style="background: #ffffff; padding: 25px; border: 1px solid #e0e0e0; border-top: none;">
+
+          <div style="margin-bottom: 25px;">
+            <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Personal Information</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr><td style="padding: 8px 0; font-weight: bold; width: 150px; border-bottom: 1px solid #f0f0f0;">Name:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.firstName} ${applicationData.middleName || ''} ${applicationData.lastName}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Email:</td><td style="border-bottom: 1px solid #f0f0f0;"><a href="mailto:${applicationData.email}" style="color: #1976D2; text-decoration: none;">${applicationData.email}</a></td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Phone:</td><td style="border-bottom: 1px solid #f0f0f0;"><a href="tel:${applicationData.phone}" style="color: #1976D2; text-decoration: none;">${applicationData.phone}</a></td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Date of Birth:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.dateOfBirth ? new Date(applicationData.dateOfBirth).toLocaleDateString() : 'N/A'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">SSN (Last 4):</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.ssn || 'N/A'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Address:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.address || ''}, ${applicationData.city || ''}, ${applicationData.state || ''} ${applicationData.zipCode || ''}</td></tr>
+            </table>
+          </div>
+
+          <div style="margin-bottom: 25px;">
+            <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Emergency Contact</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr><td style="padding: 8px 0; font-weight: bold; width: 150px; border-bottom: 1px solid #f0f0f0;">Name:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.emergencyContact || 'N/A'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Phone:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.emergencyPhone || 'N/A'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Relationship:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.emergencyContactRelationship || 'N/A'}</td></tr>
+            </table>
+          </div>
+
+          <div style="margin-bottom: 25px;">
+            <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Licenses & Certifications</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr><td style="padding: 8px 0; font-weight: bold; width: 180px; border-bottom: 1px solid #f0f0f0;">Armed Status:</td><td style="text-transform: capitalize; border-bottom: 1px solid #f0f0f0;">${applicationData.armedStatus || 'N/A'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Guard Card #:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.licenseNumber || 'N/A'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">License Expiry:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.licenseExpiry ? new Date(applicationData.licenseExpiry).toLocaleDateString() : 'N/A'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">License State:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.licenseState || 'N/A'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Firearms License:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.firearmsLicense?.hasLicense ? 'Yes - #' + applicationData.firearmsLicense.licenseNumber : 'No'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">First Aid Cert:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.firstAidCertification?.hasCertification ? 'Yes' : 'No'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">CPR Cert:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.cprCertification?.hasCertification ? 'Yes' : 'No'}</td></tr>
+            </table>
+          </div>
+
+          <div style="margin-bottom: 25px;">
+            <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Education & Military</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr><td style="padding: 8px 0; font-weight: bold; width: 180px; border-bottom: 1px solid #f0f0f0;">High School:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.highSchoolDiploma ? 'Yes' : 'No'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Military Service:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.militaryService?.served ? 'Yes - ' + applicationData.militaryService.branch + ' (' + applicationData.militaryService.rank + ')' : 'No'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Security Clearance:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.previousSecurityClearance || 'None'}</td></tr>
+            </table>
+          </div>
+
+          <div style="margin-bottom: 25px;">
+            <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Background Information</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr><td style="padding: 8px 0; font-weight: bold; width: 200px; border-bottom: 1px solid #f0f0f0;">Criminal History:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.hasCriminalHistory ? 'Yes - See Details' : 'No'}</td></tr>
+              ${applicationData.hasCriminalHistory ? `<tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Details:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.criminalHistoryDetails || 'N/A'}</td></tr>` : ''}
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Fingerprinting Done:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.fingerprintingCompleted ? 'Yes' : 'No'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Background Check Auth:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.backgroundCheckAuthorized ? 'Yes' : 'No'}</td></tr>
+            </table>
+          </div>
+
+          <div style="margin-bottom: 25px;">
+            <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Availability</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr><td style="padding: 8px 0; font-weight: bold; width: 180px; border-bottom: 1px solid #f0f0f0;">Hours/Week:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.availability?.hoursPerWeek || 'N/A'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Preferred Shifts:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.availability?.preferredShifts?.join(', ') || 'N/A'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Available Days:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.availability?.availableDays?.join(', ') || 'N/A'}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Can Start:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.availability?.startDate ? new Date(applicationData.availability.startDate).toLocaleDateString() : 'Immediately'}</td></tr>
+            </table>
+          </div>
+
+          ${employmentHtml ? `
+          <div style="margin-bottom: 25px;">
+            <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Employment History</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr style="background: #f5f5f5;">
+                <th style="padding: 10px; border: 1px solid #ddd; text-align: left;">Job Title</th>
+                <th style="padding: 10px; border: 1px solid #ddd; text-align: left;">Company</th>
+                <th style="padding: 10px; border: 1px solid #ddd; text-align: left;">Duration</th>
+              </tr>
+              ${employmentHtml}
+            </table>
+          </div>
+          ` : ''}
+
+          <!-- References -->
+          ${referencesHtml ? `
+          <div style="margin-bottom: 25px;">
+            <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">References</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr style="background: #f5f5f5;">
+                <th style="padding: 10px; border: 1px solid #ddd; text-align: left;">Name</th>
+                <th style="padding: 10px; border: 1px solid #ddd; text-align: left;">Position</th>
+                <th style="padding: 10px; border: 1px solid #ddd; text-align: left;">Phone</th>
+                <th style="padding: 10px; border: 1px solid #ddd; text-align: left;">Email</th>
+              </tr>
+              ${referencesHtml}
+            </table>
+          </div>
+          ` : ''}
+
+          <!-- Documents -->
+          ${docLinks.length > 0 ? `
+          <div style="margin-bottom: 25px;">
+            <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Attached Documents</h3>
+            <ul style="list-style: none; padding: 0; margin: 0;">
+              ${docLinks.join('')}
+            </ul>
+          </div>
+          ` : ''}
+
+          <hr style="margin: 25px 0; border: none; border-top: 1px solid #ddd;">
+          
+          <p style="text-align: center; color: #666; font-size: 14px;">
+            Application received on ${new Date().toLocaleString()}<br>
+            <strong style="color: #1976D2;">Security Base Group</strong> - HR Notification System
+          </p>
+        </div>
+      </div>
+    `;
+
+    await sendEmail(adminEmail, subject, html);
+    console.log(`New application notification email sent to admin for ${applicantName}`);
+    return { success: true };
+  } catch (error) {
+    console.error("Error sending new application notification email:", error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+async function sendApplicationStatusChangeEmail(applicantEmail, applicantName, newStatus, statusNote) {
+  try {
+    const statusMessages = {
+      approved: {
+        title: "Congratulations! Your Application Has Been Approved",
+        color: "#28a745",
+        message: "We are pleased to inform you that your application to join the Security Base Group team has been <strong>approved</strong>.",
+        nextSteps: "Our HR team will contact you shortly with further instructions regarding onboarding and training schedules."
+      },
+      rejected: {
+        title: "Application Status Update",
+        color: "#dc3545",
+        message: "After careful review, we regret to inform you that your application has not been approved at this time.",
+        nextSteps: "You are welcome to reapply in the future. If you have any questions, please contact our HR department."
+      },
+      pending: {
+        title: "Your Application Is Under Review",
+        color: "#ffc107",
+        message: "Your application is currently <strong>under review</strong> by our team.",
+        nextSteps: "We will notify you once a decision has been made. Thank you for your patience."
+      }
+    };
+
+    const statusInfo = statusMessages[newStatus] || statusMessages.pending;
+    const subject = `Application Status Update - Security Base Group`;
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto;">
+        <div style="background-color: #1976D2; color: white; padding: 25px; text-align: center; border-radius: 8px 8px 0 0;">
+          <h1 style="margin: 0; font-size: 24px;">Application Status Update</h1>
+        </div>
+        
+        <div style="background: #ffffff; padding: 30px; border: 1px solid #e0e0e0; border-top: none;">
+          <h2 style="color: ${statusInfo.color}; margin-top: 0;">${statusInfo.title}</h2>
+          
+          <p style="font-size: 16px; line-height: 1.6;">
+            Dear <strong>${applicantName}</strong>,
+          </p>
+          
+          <p style="font-size: 16px; line-height: 1.6;">
+            ${statusInfo.message}
+          </p>
+          
+          <div style="background-color: #f8f9fa; border-left: 4px solid ${statusInfo.color}; padding: 15px; margin: 20px 0;">
+            <p style="margin: 0; font-size: 16px;">
+              <strong>Current Status:</strong> 
+              <span style="color: ${statusInfo.color}; text-transform: uppercase; font-weight: bold;">
+                ${newStatus}
+              </span>
+            </p>
+          </div>
+          
+          ${statusNote ? `
+          <div style="background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0;">
+            <p style="margin: 0; font-size: 14px;">
+              <strong>Note from HR:</strong> ${statusNote}
+            </p>
+          </div>
+          ` : ''}
+          
+          <p style="font-size: 16px; line-height: 1.6;">
+            <strong>Next Steps:</strong> ${statusInfo.nextSteps}
+          </p>
+          
+          <hr style="margin: 25px 0; border: none; border-top: 1px solid #ddd;">
+          
+          <p style="text-align: center; color: #666; font-size: 14px;">
+            If you have any questions, please contact us at<br>
+            <a href="mailto:hr@securitybasegroup.com" style="color: #1976D2;">hr@securitybasegroup.com</a>
+          </p>
+          
+          <p style="text-align: center; color: #666; font-size: 12px; margin-top: 20px;">
+            <strong style="color: #1976D2;">Security Base Group</strong><br>
+            Professional Security Services
+          </p>
+        </div>
+      </div>
+    `;
+
+    await sendEmail(applicantEmail, subject, html);
+    console.log(`Application status change email sent to ${applicantEmail} - Status: ${newStatus}`);
+    return { success: true };
+  } catch (error) {
+    console.error("Error sending application status change email:", error.message);
+    return { success: false, error: error.message };
+  }
+}
+
 module.exports = {
   sendEmail,
   sendOfficerLeftSiteEmail,
@@ -571,5 +862,8 @@ module.exports = {
   sendClockInEmail,
   sendClockOutEmail,
   sendIncidentReportEmail,
-  sendVacationRequestNotification
+  sendVacationRequestNotification,
+  sendApplicationConfirmationEmail,
+  sendNewApplicationNotificationEmail,
+  sendApplicationStatusChangeEmail
 };

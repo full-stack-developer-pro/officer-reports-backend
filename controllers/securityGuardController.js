@@ -1,6 +1,7 @@
 const SecurityGuard = require("../models/securityGuardModel");
 const response = require("../services/response");
 const cloudinary = require("cloudinary").v2;
+const { sendApplicationConfirmationEmail, sendNewApplicationNotificationEmail, sendApplicationStatusChangeEmail } = require("../services/emailService");
 
 const deleteFromCloudinary = async (publicId) => {
   if (!publicId) return;
@@ -15,10 +16,18 @@ const deleteFromCloudinary = async (publicId) => {
 module.exports.create = async (req, res) => {
   try {
     const {
-      firstName, lastName, dateOfBirth, email, phone,
+      firstName, middleName, lastName, dateOfBirth, ssn, email, phone,
       address, city, state, zipCode,
-      emergencyContact, emergencyPhone,
-      armedStatus, licenseNumber, licenseExpiry
+      emergencyContact, emergencyPhone, emergencyContactRelationship,
+      armedStatus, licenseNumber, licenseExpiry, licenseState,
+      previousEmployment, previousSecurityClearance,
+      militaryService,
+      highSchoolDiploma, collegeEducation, securityTraining,
+      firearmsLicense, firstAidCertification, cprCertification,
+      hasCriminalHistory, criminalHistoryDetails, fingerprintingCompleted, backgroundCheckAuthorized,
+      physicalLimitations, mentalHealthDisclosure, substanceAbuseDisclosure,
+      availability,
+      references
     } = req.body;
 
     const existingGuard = await SecurityGuard.findOne({ email });
@@ -44,10 +53,20 @@ module.exports.create = async (req, res) => {
     const guardCardFile = files.find(f => f.fieldname === 'guardCardDocument');
     const driverLicenseFile = files.find(f => f.fieldname === 'driverLicenseDocument');
 
+    const parseJSON = (str) => {
+      try {
+        return typeof str === 'string' ? JSON.parse(str) : str;
+      } catch {
+        return str;
+      }
+    };
+
     const newGuard = new SecurityGuard({
       firstName,
+      middleName,
       lastName,
       dateOfBirth,
+      ssn,
       email,
       phone,
       address,
@@ -56,19 +75,48 @@ module.exports.create = async (req, res) => {
       zipCode,
       emergencyContact,
       emergencyPhone,
+      emergencyContactRelationship,
       armedStatus,
       licenseNumber,
       licenseExpiry,
+      licenseState,
       photo: photoFile ? photoFile.path : null,
       photoPublicId: photoFile ? photoFile.filename : null,
       guardCardDocument: guardCardFile ? guardCardFile.path : null,
       guardCardDocumentPublicId: guardCardFile ? guardCardFile.filename : null,
       driverLicenseDocument: driverLicenseFile ? driverLicenseFile.path : null,
       driverLicenseDocumentPublicId: driverLicenseFile ? driverLicenseFile.filename : null,
+      previousEmployment: parseJSON(previousEmployment) || [],
+      previousSecurityClearance,
+      militaryService: parseJSON(militaryService) || { served: false },
+      highSchoolDiploma: highSchoolDiploma === 'true' || highSchoolDiploma === true,
+      collegeEducation: parseJSON(collegeEducation) || [],
+      securityTraining: parseJSON(securityTraining) || [],
+      firearmsLicense: parseJSON(firearmsLicense) || { hasLicense: false },
+      firstAidCertification: parseJSON(firstAidCertification) || { hasCertification: false },
+      cprCertification: parseJSON(cprCertification) || { hasCertification: false },
+      hasCriminalHistory: hasCriminalHistory === 'true' || hasCriminalHistory === true,
+      criminalHistoryDetails,
+      fingerprintingCompleted: fingerprintingCompleted === 'true' || fingerprintingCompleted === true,
+      backgroundCheckAuthorized: backgroundCheckAuthorized === 'true' || backgroundCheckAuthorized === true,
+      physicalLimitations,
+      mentalHealthDisclosure,
+      substanceAbuseDisclosure,
+      availability: parseJSON(availability) || {},
+      references: parseJSON(references) || [],
       status: 'pending'
     });
 
     const savedGuard = await newGuard.save();
+
+    const applicantName = `${firstName} ${lastName}`;
+    sendApplicationConfirmationEmail(email, applicantName).catch(err => {
+      console.error("Failed to send confirmation email to applicant:", err);
+    });
+
+    sendNewApplicationNotificationEmail(savedGuard.toObject()).catch(err => {
+      console.error("Failed to send notification email to admin:", err);
+    });
 
     return res.status(201).json({
       success: true,
@@ -166,11 +214,26 @@ module.exports.update = async (req, res) => {
   try {
     const { id } = req.params;
     const {
-      firstName, lastName, dateOfBirth, email, phone,
-      address, city, state, zipCode,
-      emergencyContact, emergencyPhone,
-      armedStatus, licenseNumber, licenseExpiry
+      firstName, middleName, lastName, dateOfBirth, ssn,
+      email, phone, address, city, state, zipCode,
+      emergencyContact, emergencyPhone, emergencyContactRelationship,
+      armedStatus, licenseNumber, licenseExpiry, licenseState,
+      statusNote, previousSecurityClearance, highSchoolDiploma,
+      hasCriminalHistory, criminalHistoryDetails, fingerprintingCompleted,
+      backgroundCheckAuthorized, physicalLimitations,
+      mentalHealthDisclosure, substanceAbuseDisclosure
     } = req.body;
+
+    let militaryService, firearmsLicense, firstAidCertification, cprCertification, availability;
+    try {
+      militaryService = req.body.militaryService ? JSON.parse(req.body.militaryService) : undefined;
+      firearmsLicense = req.body.firearmsLicense ? JSON.parse(req.body.firearmsLicense) : undefined;
+      firstAidCertification = req.body.firstAidCertification ? JSON.parse(req.body.firstAidCertification) : undefined;
+      cprCertification = req.body.cprCertification ? JSON.parse(req.body.cprCertification) : undefined;
+      availability = req.body.availability ? JSON.parse(req.body.availability) : undefined;
+    } catch (e) {
+      console.error("Error parsing nested JSON fields:", e);
+    }
 
     const guard = await SecurityGuard.findById(id);
     if (!guard) {
@@ -220,8 +283,10 @@ module.exports.update = async (req, res) => {
 
     const updateFields = {
       firstName: firstName || guard.firstName,
+      middleName: middleName !== undefined ? middleName : guard.middleName,
       lastName: lastName || guard.lastName,
       dateOfBirth: dateOfBirth || guard.dateOfBirth,
+      ssn: ssn !== undefined ? ssn : guard.ssn,
       email: email || guard.email,
       phone: phone || guard.phone,
       address: address !== undefined ? address : guard.address,
@@ -230,9 +295,28 @@ module.exports.update = async (req, res) => {
       zipCode: zipCode !== undefined ? zipCode : guard.zipCode,
       emergencyContact: emergencyContact !== undefined ? emergencyContact : guard.emergencyContact,
       emergencyPhone: emergencyPhone !== undefined ? emergencyPhone : guard.emergencyPhone,
+      emergencyContactRelationship: emergencyContactRelationship !== undefined ? emergencyContactRelationship : guard.emergencyContactRelationship,
       armedStatus: armedStatus || guard.armedStatus,
       licenseNumber: licenseNumber || guard.licenseNumber,
       licenseExpiry: licenseExpiry || guard.licenseExpiry,
+      licenseState: licenseState !== undefined ? licenseState : guard.licenseState,
+      statusNote: statusNote !== undefined ? statusNote : guard.statusNote,
+      previousSecurityClearance: previousSecurityClearance !== undefined ? previousSecurityClearance : guard.previousSecurityClearance,
+      highSchoolDiploma: highSchoolDiploma !== undefined ? highSchoolDiploma : guard.highSchoolDiploma,
+      hasCriminalHistory: hasCriminalHistory !== undefined ? hasCriminalHistory : guard.hasCriminalHistory,
+      criminalHistoryDetails: criminalHistoryDetails !== undefined ? criminalHistoryDetails : guard.criminalHistoryDetails,
+      fingerprintingCompleted: fingerprintingCompleted !== undefined ? fingerprintingCompleted : guard.fingerprintingCompleted,
+      backgroundCheckAuthorized: backgroundCheckAuthorized !== undefined ? backgroundCheckAuthorized : guard.backgroundCheckAuthorized,
+      physicalLimitations: physicalLimitations !== undefined ? physicalLimitations : guard.physicalLimitations,
+      mentalHealthDisclosure: mentalHealthDisclosure !== undefined ? mentalHealthDisclosure : guard.mentalHealthDisclosure,
+      substanceAbuseDisclosure: substanceAbuseDisclosure !== undefined ? substanceAbuseDisclosure : guard.substanceAbuseDisclosure,
+
+      ...(militaryService && { militaryService }),
+      ...(firearmsLicense && { firearmsLicense }),
+      ...(firstAidCertification && { firstAidCertification }),
+      ...(cprCertification && { cprCertification }),
+      ...(availability && { availability }),
+
       photo: photoFile ? photoFile.path : guard.photo,
       photoPublicId: photoFile ? photoFile.filename : guard.photoPublicId,
       guardCardDocument: guardCardFile ? guardCardFile.path : guard.guardCardDocument,
@@ -325,6 +409,13 @@ module.exports.updateStatus = async (req, res) => {
 
     const updatedGuard = await SecurityGuard.findByIdAndUpdate(id, updateFields, { new: true })
       .populate({ path: 'reviewedBy', select: 'firstName lastName' });
+
+    if (guard.email && (status === 'approved' || status === 'rejected')) {
+      const applicantName = `${guard.firstName || ''} ${guard.lastName || ''}`.trim();
+      sendApplicationStatusChangeEmail(guard.email, applicantName, status, statusNote)
+        .then(() => console.log(`Status change email sent to ${guard.email}`))
+        .catch(err => console.error(`Failed to send status change email:`, err.message));
+    }
 
     return res.status(200).json({
       success: true,
