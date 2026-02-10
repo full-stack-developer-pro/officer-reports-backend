@@ -1,6 +1,6 @@
 const multer = require("multer");
-const { CloudinaryStorage } = require('multer-storage-cloudinary');
-const cloudinary = require('cloudinary').v2;
+const { CloudinaryStorage } = require("multer-storage-cloudinary");
+const cloudinary = require("cloudinary").v2;
 
 cloudinary.config({
   cloud_name: process.env.CLOUD_NAME,
@@ -8,51 +8,233 @@ cloudinary.config({
   api_secret: process.env.CLOUD_SECRET_KEY,
 });
 
-const allowedImageFormats = ["jpg", "png", "jpeg", "JPG", "PNG", "JPEG", "gif", "GIF", "bmp", "BMP", "tiff", "TIFF","webp", "WEBP"];
-const allowedVideoFormats = ["mp4", "mov", "avi", "MP4", "MOV", "AVI", "wmv", "WMV", "flv", "FLV", "mkv", "MKV"];
+const allowedImageFormats = [
+  "jpg",
+  "png",
+  "jpeg",
+  "JPG",
+  "PNG",
+  "JPEG",
+  "gif",
+  "GIF",
+  "bmp",
+  "BMP",
+  "tiff",
+  "TIFF",
+  "webp",
+  "WEBP",
+  "jfif",
+  "JFIF",
+  "pjpeg",
+  "PJPEG",
+  "pjp",
+  "PJP",
+  "apng",
+  "APNG",
+  "avif",
+  "AVIF",
+  "svg",
+  "SVG",
+  "ico",
+  "ICO",
+  "cur",
+  "CUR",
+  "psd",
+  "PSD",
+  "ai",
+  "AI",
+  "eps",
+  "EPS",
+  "tga",
+  "TGA",
+  "dds",
+  "DDS",
+  "dpx",
+  "DPX",
+  "cin",
+  "CIN",
+  "hdr",
+  "HDR",
+  "exr",
+  "EXR",
+  "pcx",
+  "PCX",
+  "wmf",
+  "WMF",
+  "emf",
+  "EMF",
+  "3fr",
+  "3FR",
+  "arw",
+  "ARW",
+  "bay",
+  "BAY",
+  "cap",
+  "CAP",
+  "cr2",
+  "CR2",
+  "cr3",
+  "CR3",
+  "crw",
+  "CRW",
+  "dcs",
+  "DCS",
+  "dng",
+  "DNG",
+  "drf",
+  "DRF",
+  "erf",
+  "ERF",
+  "fff",
+  "FFF",
+  "gpr",
+  "GPR",
+  "iiq",
+  "IIQ",
+  "k25",
+  "K25",
+  "kdc",
+  "KDC",
+  "mdc",
+  "MDC",
+  "mef",
+  "MEF",
+  "mos",
+  "MOS",
+  "mrw",
+  "MRW",
+  "nef",
+  "NEF",
+  "nrw",
+  "NRW",
+  "orf",
+  "ORF",
+  "pef",
+  "PEF",
+  "ptx",
+  "PTX",
+  "pxn",
+  "PXN",
+  "raf",
+  "RAF",
+  "raw",
+  "RAW",
+  "rdc",
+  "RDC",
+  "rw2",
+  "RW2",
+  "rwz",
+  "RWZ",
+  "sr2",
+  "SR2",
+  "srf",
+  "SRF",
+  "srw",
+  "SRW",
+  "x3f",
+  "X3F",
+  "heic",
+  "HEIC",
+  "heif",
+  "HEIF",
+  "jp2",
+  "JP2",
+  "j2k",
+  "J2K",
+  "jpf",
+  "JPF",
+  "jpx",
+  "JPX",
+  "jpm",
+  "JPM",
+  "mj2",
+  "MJ2",
+  "wbmp",
+  "WBMP",
+  "xbm",
+  "XBM",
+  "xpm",
+  "XPM",
+  "sgi",
+  "SGI",
+  "ras",
+  "RAS",
+];
+const allowedVideoFormats = [
+  "mp4",
+  "mov",
+  "avi",
+  "MP4",
+  "MOV",
+  "AVI",
+  "wmv",
+  "WMV",
+  "flv",
+  "FLV",
+  "mkv",
+  "MKV",
+];
 const allowedFileFormats = [
-  "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
-  "txt", "csv", "PDF", "DOC", "DOCX", "XLS", "XLSX", "PPT", "PPTX", "TXT", "CSV"
+  "pdf",
+  "doc",
+  "docx",
+  "xls",
+  "xlsx",
+  "ppt",
+  "pptx",
+  "txt",
+  "csv",
+  "PDF",
+  "DOC",
+  "DOCX",
+  "XLS",
+  "XLSX",
+  "PPT",
+  "PPTX",
+  "TXT",
+  "CSV",
 ];
 
 const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: async (req, file) => {
-    const fileExtension = file.originalname.split('.').pop().toLowerCase();
-    let resourceType = 'auto';
+    const fileExtension = file.originalname.split(".").pop().toLowerCase();
+    let resourceType = "auto";
     let format = fileExtension;
 
     if (allowedImageFormats.includes(fileExtension)) {
-      resourceType = 'image';
+      resourceType = "image";
     } else if (allowedVideoFormats.includes(fileExtension)) {
-      resourceType = 'video';
+      resourceType = "video";
     } else if (allowedFileFormats.includes(fileExtension)) {
-      resourceType = 'raw';
+      resourceType = "raw";
       format = fileExtension;
     }
 
     return {
-      folder: 'uploads',
+      folder: "uploads",
       resource_type: resourceType,
-      public_id: `${Date.now()}_${file.originalname.split('.')[0]}`,
+      public_id: `${Date.now()}_${file.originalname.split(".")[0]}`,
       format: format,
     };
   },
 });
 
 const fileFilter = (req, file, cb) => {
-  const fileExtension = file.originalname.split('.').pop().toLowerCase();
+  const fileExtension = file.originalname.split(".").pop().toLowerCase();
 
   const allowedFormats = [
     ...allowedImageFormats,
     ...allowedVideoFormats,
-    ...allowedFileFormats
-  ].map(f => f.toLowerCase());
+    ...allowedFileFormats,
+  ].map((f) => f.toLowerCase());
 
   if (allowedFormats.includes(fileExtension)) {
     cb(null, true);
   } else {
-    const error = new Error(`Invalid file format. Only ${allowedFormats.join(', ')} files are allowed.`);
+    const error = new Error(
+      `Invalid file format. Only ${allowedFormats.join(", ")} files are allowed.`,
+    );
     error.status = 400;
     cb(error, false);
   }
@@ -65,8 +247,6 @@ const upload = multer({
 });
 
 module.exports = upload;
-
-
 
 // const multer = require('multer');
 
