@@ -202,6 +202,11 @@ const storage = new CloudinaryStorage({
     let resourceType = "auto";
     let format = fileExtension;
 
+    // Normalize JPEG variants for Cloudinary
+    if (["jfif", "pjpeg", "pjp"].includes(fileExtension)) {
+      format = "jpg";
+    }
+
     if (allowedImageFormats.includes(fileExtension)) {
       resourceType = "image";
     } else if (allowedVideoFormats.includes(fileExtension)) {
