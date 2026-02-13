@@ -79,12 +79,45 @@ module.exports.createSchedule = async (req, res) => {
         const overlappingSchedule = await Schedule.findOne(overlapQuery);
 
         if (overlappingSchedule) {
+
+            const conflicts = [];
+
+            for (const newSlot of newDateEntries) {
+                for (const existingSlot of overlappingSchedule.dates) {
+
+                    const isOverlap =
+                        existingSlot.startDateTime < newSlot.endDateTime &&
+                        existingSlot.endDateTime > newSlot.startDateTime;
+
+                    if (isOverlap) {
+
+                        const start = moment(existingSlot.startDateTime)
+                            .local()
+                            .format("DD MMM YYYY, hh:mm A");
+
+                        const end = moment(existingSlot.endDateTime)
+                            .local()
+                            .format("DD MMM YYYY, hh:mm A");
+
+                        conflicts.push(`${start} → ${end}`);
+                    }
+                }
+            }
+
             return res.status(400).json({
                 success: false,
-                message: "This officer already has an overlapping schedule (date & time).",
+                message: `Officer already scheduled during: ${[...new Set(conflicts)].join(" | ")}`,
                 data: null
             });
         }
+
+        // if (overlappingSchedule) {
+        //     return res.status(400).json({
+        //         success: false,
+        //         message: "This officer already has an overlapping schedule (date & time).",
+        //         data: null
+        //     });
+        // }
 
         const schedule = new Schedule({
             postItem,
@@ -232,21 +265,54 @@ module.exports.updateSchedule = async (req, res) => {
             const fromDate = new Date(from);
             const toDate = new Date(to);
 
+            // const overlappingSchedule = await Schedule.findOne({
+            //     _id: { $ne: scheduleId },
+            //     officerId,
+            //     $or: [
+            //         { from: { $lt: toDate }, to: { $gt: fromDate } },
+            //         { from: { $gte: fromDate, $lt: toDate } },
+            //         { to: { $gt: fromDate, $lte: toDate } },
+            //         { from: { $lte: fromDate }, to: { $gte: toDate } }
+            //     ]
+            // });
+
+            // if (overlappingSchedule) {
+            //     return res.status(400).json({
+            //         success: false,
+            //         message: "This officer already has a schedule during the specified period.",
+            //         data: null
+            //     });
+            // }
+
             const overlappingSchedule = await Schedule.findOne({
                 _id: { $ne: scheduleId },
                 officerId,
-                $or: [
-                    { from: { $lt: toDate }, to: { $gt: fromDate } },
-                    { from: { $gte: fromDate, $lt: toDate } },
-                    { to: { $gt: fromDate, $lte: toDate } },
-                    { from: { $lte: fromDate }, to: { $gte: toDate } }
-                ]
+                from: { $lt: toDate },
+                to: { $gt: fromDate }
             });
 
             if (overlappingSchedule) {
+
+                const conflictingSlots = overlappingSchedule.dates.filter(slot =>
+                    slot.startDateTime < toDate &&
+                    slot.endDateTime > fromDate
+                );
+
+                const formattedConflicts = conflictingSlots.map(slot => {
+                    const start = moment(slot.startDateTime)
+                        .local()
+                        .format("DD MMM YYYY, hh:mm A");
+
+                    const end = moment(slot.endDateTime)
+                        .local()
+                        .format("DD MMM YYYY, hh:mm A");
+
+                    return `${start} → ${end}`;
+                });
+
                 return res.status(400).json({
                     success: false,
-                    message: "This officer already has a schedule during the specified period.",
+                    message: `Officer already scheduled during: ${formattedConflicts.join(" | ")}`,
                     data: null
                 });
             }
