@@ -22,7 +22,7 @@ const sendExpiryReminders = async (silent = false) => {
       documentDetails: { $exists: true, $ne: [] },
     });
 
-    const ADMIN_EMAILS = ["teamsupport@securitybasegroup.com"];
+    const ADMIN_EMAILS = ["Sbghumanresources023@gmail.com"];
 
     const adminEmails = ADMIN_EMAILS;
 
