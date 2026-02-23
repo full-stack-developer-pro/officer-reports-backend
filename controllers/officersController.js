@@ -2,8 +2,8 @@ const Officer = require("../models/officersModel");
 const Schedule = require("../models/scheduleModel");
 const OfficerFire = require("../models/fireOfficerModel");
 const response = require("../services/response");
-const bcryptService = require('../services/bcryptService');
-const jwtService = require('../services/jwtService');
+const bcryptService = require("../services/bcryptService");
+const jwtService = require("../services/jwtService");
 const ClockInOut = require("../models/clockInOutModel");
 const Vacation = require("../models/vacationRequestModel");
 const { sendEmail } = require("../services/emailService");
@@ -11,52 +11,108 @@ const { sendEmail } = require("../services/emailService");
 module.exports.officerCreate = async (req, res) => {
   try {
     const {
-      clientId, hireDate, assignSiteIds, isSupervisor, firstName, lastName, emailAddress, phoneNumber, address1, address2, city, companyName,
-      state, postalCode, country, pushoverKey, customerSourceId, userName, password, confirmPassword, notes, organizationId,
-      timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily, role, isPermanent,
-      apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2
+      clientId,
+      hireDate,
+      assignSiteIds,
+      isSupervisor,
+      firstName,
+      lastName,
+      emailAddress,
+      phoneNumber,
+      address1,
+      address2,
+      city,
+      companyName,
+      state,
+      postalCode,
+      country,
+      pushoverKey,
+      customerSourceId,
+      userName,
+      password,
+      confirmPassword,
+      notes,
+      organizationId,
+      timeZoneId,
+      payrollEmployeeNumber,
+      overtimePaidWeekly,
+      overtimePaidDaily,
+      overtime2PaidDaily,
+      role,
+      isPermanent,
+      organizationGroup,
+      apply7ConsecDayRule,
+      overtimeWeeklyAfterHrs,
+      overtimeDailyAfterHrs,
+      overtime2DailyAfterHrs,
+      payRate,
+      payRateOvertime,
+      payRateOvertime2,
     } = req.body;
 
     if (password !== confirmPassword) {
-      return res.status(400).json({ success: false, message: "Passwords do not match", data: null });
+      return res.status(400).json({
+        success: false,
+        message: "Passwords do not match",
+        data: null,
+      });
     }
 
     const userData = req.info;
 
     const existingUser = await Officer.findOne({ userName });
     if (existingUser) {
-      return res.status(409).json({ success: false, message: "UserName already exists", data: null });
+      return res.status(409).json({
+        success: false,
+        message: "UserName already exists",
+        data: null,
+      });
     }
 
     if (emailAddress && emailAddress.trim() !== "") {
       const existingUserEmail = await Officer.findOne({ emailAddress });
       if (existingUserEmail) {
-        return res.status(409).json({ success: false, message: "Email address already exists", data: null });
+        return res.status(409).json({
+          success: false,
+          message: "Email address already exists",
+          data: null,
+        });
       }
     }
 
     if (role === "admin") {
       const existingAdmin = await Officer.findOne({ role: "admin" });
       if (existingAdmin) {
-        return res.status(401).json({ success: false, message: `Bad request: You cannot register with ${role}.`, data: null });
+        return res.status(401).json({
+          success: false,
+          message: `Bad request: You cannot register with ${role}.`,
+          data: null,
+        });
       }
     }
 
-    const lastOfficer = await Officer.findOne().sort({ createdAt: -1 }).select('employeeNumber');
+    const lastOfficer = await Officer.findOne()
+      .sort({ createdAt: -1 })
+      .select("employeeNumber");
     let newEmployeeNumber;
 
     if (lastOfficer && lastOfficer.employeeNumber) {
-      const lastNumber = parseInt(lastOfficer.employeeNumber.replace(/\D/g, "")) || 0;
-      newEmployeeNumber = `EMP${String(lastNumber + 1).padStart(4, '0')}`;
+      const lastNumber =
+        parseInt(lastOfficer.employeeNumber.replace(/\D/g, "")) || 0;
+      newEmployeeNumber = `EMP${String(lastNumber + 1).padStart(4, "0")}`;
     } else {
       newEmployeeNumber = "EMP0001";
     }
 
     const hashedPassword = await bcryptService.hashPassword(password);
 
-    const profileImageFile = req.files.find(file => file.fieldname === 'profileImage');
+    const profileImageFile = req.files.find(
+      (file) => file.fieldname === "profileImage",
+    );
 
-    const files = req.files.filter(file => file.fieldname.startsWith('documentFile['));
+    const files = req.files.filter((file) =>
+      file.fieldname.startsWith("documentFile["),
+    );
 
     const documentDetails = [];
 
@@ -73,7 +129,7 @@ module.exports.officerCreate = async (req, res) => {
         documentNumber: Array.isArray(docNumbers) ? docNumbers[i] : docNumbers,
         startDate: Array.isArray(startDates) ? startDates[i] : startDates,
         expiryDate: Array.isArray(expiryDates) ? expiryDates[i] : expiryDates,
-        documentFile: files[i] ? files[i] : null
+        documentFile: files[i] ? files[i] : null,
       });
     }
 
@@ -116,16 +172,22 @@ module.exports.officerCreate = async (req, res) => {
       hireDate,
       notes,
       isPermanent,
-      profileImage: profileImageFile
+      organizationGroup,
+      profileImage: profileImageFile,
     });
 
     const savedUser = await newUser.save();
 
-    return res.status(201).json({ success: true, message: "Officer added successfully", data: savedUser });
-
+    return res.status(201).json({
+      success: true,
+      message: "Officer added successfully",
+      data: savedUser,
+    });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal Server Error", data: null });
   }
 };
 
@@ -133,26 +195,69 @@ module.exports.officerUpdate = async (req, res) => {
   try {
     const { _id } = req.params;
     const {
-      firstName, hireDate, lastName, employeeNumber, companyName, isSupervisor, emailAddress, phoneNumber, pushoverKey, address1, address2, organizationId,
-      city, state, postalCode, country, assignSiteIds, timeZoneId, payrollEmployeeNumber, overtimePaidWeekly, overtimePaidDaily, overtime2PaidDaily, isPermanent,
-      apply7ConsecDayRule, overtimeWeeklyAfterHrs, overtimeDailyAfterHrs, overtime2DailyAfterHrs, payRate, payRateOvertime, payRateOvertime2, userName, isActive, notes
+      firstName,
+      hireDate,
+      lastName,
+      employeeNumber,
+      companyName,
+      isSupervisor,
+      emailAddress,
+      phoneNumber,
+      pushoverKey,
+      address1,
+      address2,
+      organizationId,
+      city,
+      state,
+      postalCode,
+      country,
+      assignSiteIds,
+      timeZoneId,
+      payrollEmployeeNumber,
+      overtimePaidWeekly,
+      overtimePaidDaily,
+      overtime2PaidDaily,
+      isPermanent,
+      apply7ConsecDayRule,
+      overtimeWeeklyAfterHrs,
+      overtimeDailyAfterHrs,
+      overtime2DailyAfterHrs,
+      payRate,
+      payRateOvertime,
+      payRateOvertime2,
+      userName,
+      isActive,
+      notes,
+      organizationGroup,
     } = req.body;
 
-    const existingUserName = await Officer.findOne({ userName, _id: { $ne: _id } });
+    const existingUserName = await Officer.findOne({
+      userName,
+      _id: { $ne: _id },
+    });
     if (existingUserName) {
-      return res.status(400).json({ success: false, message: 'UserName already exists.' });
+      return res
+        .status(400)
+        .json({ success: false, message: "UserName already exists." });
     }
 
     if (emailAddress) {
-      const existingEmail = await Officer.findOne({ emailAddress, _id: { $ne: _id } });
+      const existingEmail = await Officer.findOne({
+        emailAddress,
+        _id: { $ne: _id },
+      });
       if (existingEmail) {
-        return res.status(400).json({ success: false, message: 'Email Address already exists.' });
+        return res
+          .status(400)
+          .json({ success: false, message: "Email Address already exists." });
       }
     }
 
     const officer = await Officer.findById(_id);
     if (!officer) {
-      return res.status(404).json({ success: false, message: 'Officer not found' });
+      return res
+        .status(404)
+        .json({ success: false, message: "Officer not found" });
     }
 
     const updateFields = {
@@ -188,15 +293,16 @@ module.exports.officerUpdate = async (req, res) => {
       companyName,
       isActive,
       isPermanent,
-      notes
+      organizationGroup,
+      notes,
     };
 
     const updateQuery = { $set: updateFields };
 
     if (
       req.body.organizationId === null ||
-      req.body.organizationId === 'null' ||
-      req.body.organizationId === ''
+      req.body.organizationId === "null" ||
+      req.body.organizationId === ""
     ) {
       updateQuery.$set.organizationId = null;
     } else if (req.body.organizationId !== undefined) {
@@ -205,25 +311,24 @@ module.exports.officerUpdate = async (req, res) => {
 
     const files = req.files || [];
 
-    const profileImageFile = files.find(f => f.fieldname === 'profileImage');
+    const profileImageFile = files.find((f) => f.fieldname === "profileImage");
     updateQuery.$set.profileImage = profileImageFile || officer.profileImage;
 
-    const fixedDocuments = ['handbook', 'i9', 'w4', 'employeeRecord'];
-    fixedDocuments.forEach(field => {
-      const file = files.find(f => f.fieldname === field);
+    const fixedDocuments = ["handbook", "i9", "w4", "employeeRecord"];
+    fixedDocuments.forEach((field) => {
+      const file = files.find((f) => f.fieldname === field);
       updateQuery.$set[field] = file || officer[field];
     });
 
-    if (req.body.documentDetails === '[]') {
+    if (req.body.documentDetails === "[]") {
       updateQuery.$set.documentDetails = [];
     } else if (req.body.documentName || req.body.documentNumber) {
-
-      const docFiles = files.filter(f =>
-        f.fieldname.startsWith('documentFile[')
+      const docFiles = files.filter((f) =>
+        f.fieldname.startsWith("documentFile["),
       );
 
       const fileMap = {};
-      docFiles.forEach(file => {
+      docFiles.forEach((file) => {
         const match = file.fieldname.match(/documentFile\[(\d+)\]/);
         if (match) fileMap[parseInt(match[1])] = file;
       });
@@ -239,10 +344,16 @@ module.exports.officerUpdate = async (req, res) => {
       for (let i = 0; i < totalDocs; i++) {
         documentDetails.push({
           documentName: Array.isArray(docNames) ? docNames[i] : docNames,
-          documentNumber: Array.isArray(docNumbers) ? docNumbers[i] || null : docNumbers || null,
-          startDate: Array.isArray(startDates) ? startDates[i] || null : startDates || null,
-          expiryDate: Array.isArray(expiryDates) ? expiryDates[i] || null : expiryDates || null,
-          documentFile: fileMap[i] || null
+          documentNumber: Array.isArray(docNumbers)
+            ? docNumbers[i] || null
+            : docNumbers || null,
+          startDate: Array.isArray(startDates)
+            ? startDates[i] || null
+            : startDates || null,
+          expiryDate: Array.isArray(expiryDates)
+            ? expiryDates[i] || null
+            : expiryDates || null,
+          documentFile: fileMap[i] || null,
         });
       }
 
@@ -251,11 +362,9 @@ module.exports.officerUpdate = async (req, res) => {
       updateQuery.$set.documentDetails = officer.documentDetails;
     }
 
-    const updatedData = await Officer.findByIdAndUpdate(
-      _id,
-      updateQuery,
-      { new: true }
-    );
+    const updatedData = await Officer.findByIdAndUpdate(_id, updateQuery, {
+      new: true,
+    });
 
     // const files = req.files || [];
 
@@ -313,59 +422,71 @@ module.exports.officerUpdate = async (req, res) => {
 
     // const updatedData = await Officer.findByIdAndUpdate(_id, updateFields, { new: true });
 
-    return res.status(200).json({ success: true, message: "Data updated successfully", data: updatedData });
-
+    return res.status(200).json({
+      success: true,
+      message: "Data updated successfully",
+      data: updatedData,
+    });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal Server Error", data: null });
   }
 };
 
 module.exports.login = async (req, res) => {
   try {
     const { userName, password } = req.body;
-    const userData = await Officer.findOne({ userName, role: { $ne: 'admin' } });
+    const userData = await Officer.findOne({
+      userName,
+      role: { $ne: "admin" },
+    });
 
     if (!userData) {
       response.success = false;
-      response.message = 'Provided username or password is incorrect.';
+      response.message = "Provided username or password is incorrect.";
       response.data = null;
       return res.status(400).send(response);
     }
 
     if (userData.isActive === false) {
       response.success = false;
-      response.message = 'Your account is deactivated. Please contact the administrator.';
+      response.message =
+        "Your account is deactivated. Please contact the administrator.";
       response.data = null;
       return res.status(403).send(response);
     }
 
     if (userData) {
-      const passwordMatch = await bcryptService.comparePasswords(password, userData.password);
+      const passwordMatch = await bcryptService.comparePasswords(
+        password,
+        userData.password,
+      );
 
       if (passwordMatch) {
         const userToken = await jwtService.createJwt(userData);
 
         response.success = true;
-        response.message = 'Officer Login Successfully';
+        response.message = "Officer Login Successfully";
         response.data = { userData, accessToken: userToken };
         return res.status(200).send(response);
       } else {
         response.success = false;
-        response.message = 'Invalid password';
+        response.message = "Invalid password";
         response.data = null;
         return res.status(400).send(response);
       }
     } else {
       response.success = false;
-      response.message = 'provided username or password is incorrect.';
+      response.message = "provided username or password is incorrect.";
       response.data = null;
       return res.status(400).send(response);
     }
   } catch (error) {
     console.log(error);
     response.success = false;
-    response.message = 'Internal Server Error';
+    response.message = "Internal Server Error";
     response.data = null;
     return res.status(500).json(response);
   }
@@ -375,15 +496,14 @@ module.exports.officerGetById = async (req, res) => {
   try {
     const { _id } = req.params;
 
-    const getData = await Officer.findById(_id)
-      .populate({
-        path: "assignSiteIds",
-        select: "siteName clientId",
-        populate: {
-          path: "clientId",
-          select: "companyName"
-        }
-      });
+    const getData = await Officer.findById(_id).populate({
+      path: "assignSiteIds",
+      select: "siteName clientId",
+      populate: {
+        path: "clientId",
+        select: "companyName",
+      },
+    });
 
     if (!getData || getData.length === 0) {
       response.success = false;
@@ -402,11 +522,11 @@ module.exports.officerGetById = async (req, res) => {
     response.data = null;
     res.status(500).json(response);
   }
-}
+};
 
 module.exports.getAllOfficers = async (req, res) => {
   try {
-    const { role, isActive, isPermanent } = req.query;
+    const { role, isActive, isPermanent, organizationGroup } = req.query;
 
     let query = {};
 
@@ -416,31 +536,36 @@ module.exports.getAllOfficers = async (req, res) => {
 
     if (isActive === "true" || isActive === "false") {
       query.isActive = isActive === "true";
-    } else {
-      query.isActive = true;
     }
 
-    if (isPermanent) {
-      query.isPermanent = isPermanent;
+    if (isPermanent === "true" || isPermanent === "false") {
+      query.isPermanent = isPermanent === "true";
+    }
+
+    if (organizationGroup) {
+      query.organizationGroup = organizationGroup;
     }
 
     const count = await Officer.countDocuments(query);
 
-    const getData = await Officer.find(query).populate({ path: "organizationId", select: "firstName" });
+    const getData = await Officer.find(query).populate({
+      path: "organizationId",
+      select: "firstName",
+    });
 
     if (!getData || getData.length === 0) {
       res.status(200).json({
         success: true,
         message: "Officers Not Found.",
         data: null,
-        count: 0
+        count: 0,
       });
     } else {
       res.status(200).json({
         success: true,
         message: "Officers Get Successfully.",
         data: getData,
-        count: count
+        count: count,
       });
     }
   } catch (error) {
@@ -451,7 +576,7 @@ module.exports.getAllOfficers = async (req, res) => {
       data: null,
     });
   }
-}
+};
 
 module.exports.getSuperviser = async (req, res) => {
   try {
@@ -487,7 +612,7 @@ module.exports.getSuperviser = async (req, res) => {
     response.data = null;
     res.status(500).json(response);
   }
-}
+};
 
 module.exports.changePassword = async (req, res) => {
   try {
@@ -503,12 +628,17 @@ module.exports.changePassword = async (req, res) => {
       return res.status(400).json(response);
     }
 
-    const matchPassword = await bcryptService.comparePasswords(oldPassword, userData.password);
+    const matchPassword = await bcryptService.comparePasswords(
+      oldPassword,
+      userData.password,
+    );
 
     if (matchPassword) {
       if (newPassword === confirmPassword) {
         const hashedPassword = await bcryptService.hashPassword(newPassword);
-        const updatedPassword = await Officer.findByIdAndUpdate(_id, { password: hashedPassword });
+        const updatedPassword = await Officer.findByIdAndUpdate(_id, {
+          password: hashedPassword,
+        });
 
         if (updatedPassword) {
           response.success = true;
@@ -533,14 +663,13 @@ module.exports.changePassword = async (req, res) => {
       response.data = null;
       return res.status(400).json(response);
     }
-
   } catch (error) {
     response.success = false;
     response.message = "Internal Server Error.";
     response.data = null;
     return res.status(500).json(response);
   }
-}
+};
 
 module.exports.getCCRUsers = async (req, res) => {
   try {
@@ -573,7 +702,7 @@ module.exports.getCCRUsers = async (req, res) => {
     response.data = null;
     res.status(500).json(response);
   }
-}
+};
 
 module.exports.officerDelete = async (req, res) => {
   try {
@@ -581,7 +710,9 @@ module.exports.officerDelete = async (req, res) => {
     const deletedOfficer = await Officer.findByIdAndDelete(_id);
 
     if (!deletedOfficer) {
-      return res.status(404).json({ success: false, message: 'Officer Not Found', data: null });
+      return res
+        .status(404)
+        .json({ success: false, message: "Officer Not Found", data: null });
     }
 
     await ClockInOut.deleteMany({ userId: _id });
@@ -592,10 +723,16 @@ module.exports.officerDelete = async (req, res) => {
     //   { $set: { isOfficerDeleted: true } }
     // );
 
-    return res.status(200).json({ success: true, message: 'Officer Deleted Successfully', data: deletedOfficer });
+    return res.status(200).json({
+      success: true,
+      message: "Officer Deleted Successfully",
+      data: deletedOfficer,
+    });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal Server Error", data: null });
   }
 };
 
@@ -605,37 +742,54 @@ module.exports.organizationDelete = async (req, res) => {
     const deletedOrganization = await Officer.findById({ id });
 
     if (!deletedOrganization) {
-      return res.status(404).json({ success: false, message: 'Organization Not Found', data: null });
+      return res.status(404).json({
+        success: false,
+        message: "Organization Not Found",
+        data: null,
+      });
     }
     await Officer.deleteMany({ organizationId: id });
 
-    return res.status(200).json({ success: true, message: 'Organization Deleted Successfully', data: deletedOrganization });
+    return res.status(200).json({
+      success: true,
+      message: "Organization Deleted Successfully",
+      data: deletedOrganization,
+    });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal Server Error", data: null });
   }
 };
 
 module.exports.officerFire = async (req, res) => {
   try {
-    const { userId, hireDate, actionDate, reasonsForAction, comments } = req.body;
+    const { userId, hireDate, actionDate, reasonsForAction, comments } =
+      req.body;
 
     const officerFire = new OfficerFire({
       userId,
       hireDate,
       actionDate,
       reasonsForAction,
-      comments
+      comments,
     });
 
     const savedOfficerFire = await officerFire.save();
 
     await Officer.findByIdAndUpdate(userId, { isActive: false });
 
-    return res.status(201).json({ success: true, message: 'Officer Fire Record Created Successfully', data: savedOfficerFire });
+    return res.status(201).json({
+      success: true,
+      message: "Officer Fire Record Created Successfully",
+      data: savedOfficerFire,
+    });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal Server Error", data: null });
   }
 };
 
@@ -650,7 +804,7 @@ module.exports.forgotPassword = async (req, res) => {
     if (!officerId) {
       return res.status(400).json({
         success: false,
-        message: "Officer ID is required"
+        message: "Officer ID is required",
       });
     }
 
@@ -658,7 +812,7 @@ module.exports.forgotPassword = async (req, res) => {
     if (!officer) {
       return res.status(404).json({
         success: false,
-        message: "Officer not found"
+        message: "Officer not found",
       });
     }
 
@@ -701,7 +855,7 @@ module.exports.forgotPassword = async (req, res) => {
       </div>
     `;
 
-    const adminEmail = "teamsupport@securitybasegroup.com"
+    const adminEmail = "teamsupport@securitybasegroup.com";
     try {
       await sendEmail(adminEmail, subject, htmlContent);
 
@@ -713,15 +867,14 @@ module.exports.forgotPassword = async (req, res) => {
       console.error("Email sending failed:", emailError);
       return res.status(500).json({
         success: false,
-        message: "Failed to send OTP email"
+        message: "Failed to send OTP email",
       });
     }
-
   } catch (error) {
     console.error(error);
     return res.status(500).json({
       success: false,
-      message: "Internal server error"
+      message: "Internal server error",
     });
   }
 };
@@ -733,14 +886,14 @@ module.exports.verifyOTP = async (req, res) => {
     if (newPassword.length < 6) {
       return res.status(400).json({
         success: false,
-        message: "Password must be at least 6 characters long"
+        message: "Password must be at least 6 characters long",
       });
     }
 
     if (newPassword !== confirmPassword) {
       return res.status(400).json({
         success: false,
-        message: "New password and confirm password do not match"
+        message: "New password and confirm password do not match",
       });
     }
 
@@ -748,28 +901,28 @@ module.exports.verifyOTP = async (req, res) => {
     if (!officer) {
       return res.status(404).json({
         success: false,
-        message: "Officer not found"
+        message: "Officer not found",
       });
     }
 
     if (!officer.resetPasswordOTP || !officer.resetPasswordOTPExpires) {
       return res.status(400).json({
         success: false,
-        message: "OTP not requested or expired"
+        message: "OTP not requested or expired",
       });
     }
 
     if (officer.resetPasswordOTPExpires < new Date()) {
       return res.status(400).json({
         success: false,
-        message: "OTP has expired"
+        message: "OTP has expired",
       });
     }
 
     if (officer.resetPasswordOTP !== otp) {
       return res.status(400).json({
         success: false,
-        message: "Invalid OTP"
+        message: "Invalid OTP",
       });
     }
 
@@ -819,12 +972,11 @@ module.exports.verifyOTP = async (req, res) => {
       success: true,
       message: "Officer password reset successfully",
     });
-
   } catch (error) {
     console.error(error);
     return res.status(500).json({
       success: false,
-      message: "Internal server error"
+      message: "Internal server error",
     });
   }
 };
@@ -836,7 +988,7 @@ module.exports.officersGetByOrganization = async (req, res) => {
     const { isActive, isPermanent } = req.query;
 
     let query = {
-      organizationId: loggedOrganization._id
+      organizationId: loggedOrganization._id,
     };
 
     if (isActive === "true" || isActive === "false") {
@@ -852,7 +1004,7 @@ module.exports.officersGetByOrganization = async (req, res) => {
     const count = await Officer.countDocuments(query);
     const getData = await Officer.find(query).populate({
       path: "organizationId",
-      select: "firstName"
+      select: "firstName",
     });
 
     if (!getData.length) {
@@ -860,7 +1012,7 @@ module.exports.officersGetByOrganization = async (req, res) => {
         success: true,
         message: "Officers Not Found.",
         data: [],
-        count: 0
+        count: 0,
       });
     }
 
@@ -868,9 +1020,8 @@ module.exports.officersGetByOrganization = async (req, res) => {
       success: true,
       message: "Officers Get Successfully.",
       data: getData,
-      count
+      count,
     });
-
   } catch (error) {
     console.error(error);
     return res.status(500).json({
