@@ -1,98 +1,101 @@
 const mongoose = require("mongoose");
 
-const clockInOutSchema = new mongoose.Schema({
+const clockInOutSchema = new mongoose.Schema(
+  {
     userId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Officer"
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Officer",
     },
     clientSiteId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Site"
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Site",
     },
     comment: {
-        type: String,
+      type: String,
     },
     inDate: {
-        type: Date,
+      type: Date,
     },
     outDate: {
-        type: Date,
-        default: null
+      type: Date,
+      default: null,
     },
     inDateLocal: {
-        type: String,
-        default: null
+      type: String,
+      default: null,
     },
     outDateLocal: {
-        type: String,
-        default: null
+      type: String,
+      default: null,
     },
     day: {
-        type: String,
+      type: String,
     },
     isComplete: {
-        type: Boolean,  
+      type: Boolean,
     },
     deviceType: {
-        type: String,
+      type: String,
     },
     minutesBetween: {
-        type: Number,
-        default: 0,
+      type: Number,
+      default: 0,
     },
     hoursBetween: {
-        type: String,
-        default: "",
+      type: String,
+      default: "",
     },
     latitude: {
-        type: Number,
+      type: Number,
     },
     longitude: {
-        type: Number,
+      type: Number,
     },
     outLatitude: {
-        type: Number,
-        default: null
+      type: Number,
+      default: null,
     },
     outLongitude: {
-        type: Number,
-        default: null
+      type: Number,
+      default: null,
     },
     distance: {
-        type: Number,
+      type: Number,
     },
     distanceOutTime: {
-        type: Number,
-        default: null
+      type: Number,
+      default: null,
     },
     locationRatingIn: {
-        type: String,
+      type: String,
     },
     locationRatingOut: {
-        type: String,
-        default: null
+      type: String,
+      default: null,
     },
     clockInType: {
-        type: Number,
-        enum: [ 1,2,3 ] // 1 --> start-shift, 2 --> end-lunch, 3 --> end-break
+      type: Number,
+      enum: [1, 2, 3],
     },
     clockOutType: {
-        type: Number,
-        enum: [ 1,2,3 ], // 1 --> end-shift, 2 --> start-lunch, 3 --> start-break
-        default: null
+      type: Number,
+      enum: [1, 2, 3],
+      default: null,
     },
     addBy: {
-        type: String,
-        default: "officer"
+      type: String,
+      default: "officer",
     },
     is_updated: {
-        type: Boolean,
-        default: false
-    }
-},
-{timestamps:true},
+      type: Boolean,
+      default: false,
+    },
+  },
+  { timestamps: true },
 );
 
-const ClockInOut = mongoose.model('ClockInOut', clockInOutSchema);
+clockInOutSchema.index({ userId: 1 });
+clockInOutSchema.index({ clientSiteId: 1 });
+clockInOutSchema.index({ createdAt: -1 });
 
-module.exports = ClockInOut;
+module.exports = mongoose.model("ClockInOut", clockInOutSchema);
