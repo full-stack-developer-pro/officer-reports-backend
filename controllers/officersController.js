@@ -50,6 +50,8 @@ module.exports.officerCreate = async (req, res) => {
       payRateOvertime2,
     } = req.body;
 
+    const normalizedGroup = organizationGroup === "" ? null : organizationGroup;
+
     if (password !== confirmPassword) {
       return res.status(400).json({
         success: false,
@@ -172,7 +174,7 @@ module.exports.officerCreate = async (req, res) => {
       hireDate,
       notes,
       isPermanent,
-      organizationGroup,
+      organizationGroup: normalizedGroup,
       profileImage: profileImageFile,
     });
 
@@ -230,6 +232,8 @@ module.exports.officerUpdate = async (req, res) => {
       notes,
       organizationGroup,
     } = req.body;
+
+    const normalizedGroup = organizationGroup === "" ? null : organizationGroup;
 
     const existingUserName = await Officer.findOne({
       userName,
@@ -293,7 +297,7 @@ module.exports.officerUpdate = async (req, res) => {
       companyName,
       isActive,
       isPermanent,
-      organizationGroup,
+      organizationGroup: normalizedGroup,
       notes,
     };
 
