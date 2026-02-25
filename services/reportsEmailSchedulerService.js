@@ -11,6 +11,7 @@ const { dailyActivityTemplate,
     temperatureLogReportTemplate,
     tourStopCheckInOutReportTemplate,
     truckCheckInOutReportTemplate } = require('./emailTemplates');
+    
 const reportModels = [
     {
         name: 'DailyActivityReport',
