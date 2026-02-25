@@ -782,7 +782,7 @@ module.exports.officerFire = async (req, res) => {
 
     const savedOfficerFire = await officerFire.save();
 
-    await Officer.findByIdAndUpdate(userId, { isActive: false });
+    await Officer.findByIdAndUpdate(userId, { isActive: false, isFired: true });
 
     return res.status(201).json({
       success: true,
@@ -794,6 +794,25 @@ module.exports.officerFire = async (req, res) => {
     return res
       .status(500)
       .json({ success: false, message: "Internal Server Error", data: null });
+  }
+};
+
+module.exports.getFiredOfficers = async (req, res) => {
+  try {
+    const firedOfficers = await Officer.find({ isFired: true, isActive: false }).sort({ updatedAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      message: "Fired Officers Retrieved Successfully",
+      data: firedOfficers,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      data: null,
+    });
   }
 };
 

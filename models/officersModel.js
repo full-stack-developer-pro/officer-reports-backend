@@ -34,6 +34,7 @@ const officersSchema = new mongoose.Schema(
     employeeRecord: { type: Object, default: null },
     hireDate: { type: Date },
     isActive: { type: Boolean, default: true },
+    isFired: { type: Boolean, default: false },
     isPermanent: { type: Boolean, default: true },
     pushoverKey: { type: String },
     emailAddress: { type: String },
