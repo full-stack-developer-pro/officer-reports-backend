@@ -22,5 +22,6 @@ app.post("/verify-otp", checkUserAuth, Controller.verifyOTP);
 app.delete("/organization/:id", checkUserAuth, Controller.organizationDelete);
 app.get("/organization", checkUserAuth, Controller.officersGetByOrganization);
 app.get("/fired", checkUserAuth, Controller.getFiredOfficers);
+app.get("/fired-history/:userId", checkUserAuth, Controller.getOfficerFiredHistory);
 
 module.exports = (app);

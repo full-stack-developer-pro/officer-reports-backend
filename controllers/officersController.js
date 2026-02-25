@@ -816,6 +816,28 @@ module.exports.getFiredOfficers = async (req, res) => {
   }
 };
 
+module.exports.getOfficerFiredHistory = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const firedHistory = await OfficerFire.find({ userId })
+    .populate("userId", "firstName lastName emailAddress employeeNumber")
+    .sort({ actionDate: -1 });
+
+    return res.status(200).json({
+      success: true,
+      message: "Fired History Retrieved Successfully",
+      data: firedHistory,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      data: null,
+    });
+  }
+};
+
 function generateOTP() {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
