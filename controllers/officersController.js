@@ -778,6 +778,7 @@ module.exports.officerFire = async (req, res) => {
       actionDate,
       reasonsForAction,
       comments,
+      actionType: "fire"
     });
 
     const savedOfficerFire = await officerFire.save();
@@ -788,6 +789,35 @@ module.exports.officerFire = async (req, res) => {
       success: true,
       message: "Officer Fire Record Created Successfully",
       data: savedOfficerFire,
+    });
+  } catch (error) {
+    console.error(error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal Server Error", data: null });
+  }
+};
+
+module.exports.officerRehire = async (req, res) => {
+  try {
+    const { userId, hireDate, comments } =
+      req.body;
+
+    const officerRehire = new OfficerFire({
+      userId,
+      hireDate,
+      comments,
+      actionType: "rehire"
+    });
+
+    const savedOfficerRehire = await officerRehire.save();
+
+    await Officer.findByIdAndUpdate(userId, { isActive: true, isFired: false });
+
+    return res.status(201).json({
+      success: true,
+      message: "Officer Rehired Successfully",
+      data: savedOfficerRehire,
     });
   } catch (error) {
     console.error(error);

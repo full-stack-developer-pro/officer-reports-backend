@@ -23,5 +23,6 @@ app.delete("/organization/:id", checkUserAuth, Controller.organizationDelete);
 app.get("/organization", checkUserAuth, Controller.officersGetByOrganization);
 app.get("/fired", checkUserAuth, Controller.getFiredOfficers);
 app.get("/fired-history/:userId", checkUserAuth, Controller.getOfficerFiredHistory);
+app.post("/rehire", checkUserAuth, Controller.officerRehire);
 
 module.exports = (app);
