@@ -3,6 +3,7 @@ const ClockInOut = require('../models/clockInOutModel');
 const Chat = require('../models/chatModel');
 const jwt = require("jsonwebtoken");
 const User = require("../models/officersModel");
+const ActiveSession = require('../models/activeStatusModel');
 
 class SocketService {
   constructor(server) {
@@ -59,10 +60,14 @@ class SocketService {
 
       socket.on('officer-join', async (officerId) => {
         try {
-          const activeShift = await ClockInOut.findOne({
-            userId: officerId,
-            isComplete: false
-          }).populate('userId').populate('clientSiteId');
+          // const activeShift = await ClockInOut.findOne({
+          //   userId: officerId,
+          //   isComplete: false
+          // }).populate('userId').populate('clientSiteId');
+
+          const activeShift = await ActiveSession.findOne({ userId: officerId, isActive: true })
+            .populate('userId')
+            .populate('clientSiteId');
 
           if (activeShift) {
             socket.join(`officer-${officerId}`);
