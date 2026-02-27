@@ -58,33 +58,6 @@ class SocketService {
         this.sendActiveOfficersToAdmin();
       });
 
-      // socket.on('officer-join', async (officerId) => {
-      //   try {
-      //     const activeShift = await ActiveSession.findOne({ userId: officerId, isActive: true })
-      //       .populate('userId')
-      //       .populate('clientSiteId');
-
-      //     if (activeShift) {
-      //       socket.join(`officer-${officerId}`);
-      //       this.activeOfficers.set(officerId, socket.id);
-
-      //       this.io.to('admin-room').emit('officer-clocked-in-live', {
-      //         officerId,
-      //         officerName: activeShift.userId.name,
-      //         siteName: activeShift.clientSiteId.siteName,
-      //         clockInTime: activeShift.inDate,
-      //         location: {
-      //           latitude: activeShift.latitude,
-      //           longitude: activeShift.longitude
-      //         },
-      //         socketId: socket.id
-      //       });
-      //     }
-      //   } catch (error) {
-      //     console.error('Error in officer-join:', error);
-      //   }
-      // });
-
       socket.on('officer-join', async (officerId) => {
         try {
 
@@ -119,22 +92,6 @@ class SocketService {
       });
 
       // location update events
-
-      // socket.on('update-location', async (data) => {
-      //   try {
-      //     await ActiveSession.findOneAndUpdate(
-      //       { userId: data.officerId, isActive: true },
-      //       {
-      //         latitude: data.latitude,
-      //         longitude: data.longitude,
-      //         lastLocationUpdate: new Date()
-      //       }
-      //     );
-      //     this.io.to('admin-room').emit('officer-location-updated', data);
-      //   } catch (error) {
-      //     console.error('Error updating location:', error);
-      //   }
-      // });
 
       socket.on('update-location', async (data) => {
         try {
@@ -279,32 +236,6 @@ class SocketService {
       }
     }
   }
-
-  // async sendActiveOfficersToAdmin() {
-  //   try {
-  //     const activeShifts = await ClockInOut.find({
-  //       isComplete: false
-  //     })
-  //       .populate('userId', 'firstName')
-  //       .populate('clientSiteId', 'siteName geofenceCenter');
-
-  //     const activeOfficersData = activeShifts.map(shift => ({
-  //       officerId: shift.userId._id,
-  //       officerName: shift.userId.firstName,
-  //       siteName: shift.clientSiteId.siteName,
-  //       siteLocation: shift.clientSiteId.geofenceCenter,
-  //       clockInTime: shift.inDate,
-  //       currentLocation: {
-  //         latitude: shift.latitude,
-  //         longitude: shift.longitude
-  //       },
-  //     }));
-
-  //     this.io.to('admin-room').emit('active-officers-list', activeOfficersData);
-  //   } catch (error) {
-  //     console.error('Error sending active officers:', error);
-  //   }
-  // }
 
   async sendActiveOfficersToAdmin() {
     try {
