@@ -1159,6 +1159,7 @@ module.exports.updateClock = async (req, res) => {
       userId: clock.userId,
       clientSiteId: clock.clientSiteId,
       isActive: true,
+      clockIds: clock._id,
     });
 
     if (activeSession) {
