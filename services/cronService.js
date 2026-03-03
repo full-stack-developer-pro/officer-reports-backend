@@ -552,7 +552,6 @@ async function sendLateOfficerNotification(
         "teamsupport@securitybasegroup.com",
         "musa@securitybasegroup.com",
         "dar@securitybasegroup.com",
-        "harsh.ingenioushitech@gmail.com",
       ],
       subject,
       html,
