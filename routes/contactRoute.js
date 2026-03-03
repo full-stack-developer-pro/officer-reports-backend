@@ -28,5 +28,6 @@ app.put('/update/:id', checkUserAuth,
     ]),
     Controller.updateContact);
 app.delete('/delete/:id', checkUserAuth, Controller.deleteContact);
+app.post('/pdf-generate', upload.single('pdf'), Controller.generateContactsDetailsPDF);
 
 module.exports = (app);

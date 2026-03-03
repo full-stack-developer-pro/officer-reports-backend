@@ -177,3 +177,30 @@ module.exports.deleteContact = async (req, res) => {
         });
     }
 };
+
+module.exports.generateContactsDetailsPDF = async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({
+                success: false,
+                message: "No PDF file uploaded"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "PDF generated successfully",
+            data: {
+                pdfPath: req.file.path,
+                fileName: req.file.filename
+            }
+        });
+
+    } catch (err) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            error: err.message
+        });
+    }
+};
