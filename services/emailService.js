@@ -603,7 +603,10 @@ async function sendApplicationConfirmationEmail(applicantEmail, applicantName) {
 
 async function sendNewApplicationNotificationEmail(applicationData) {
   try {
-    const adminEmail = 'dar@securitybasegroup.com';
+    const adminEmail = [
+      'careers@securitybasegroup.com',
+      'gurleenkaur58881@gmail.com'
+    ];
     const applicantName = `${applicationData.firstName} ${applicationData.lastName}`;
     const subject = `New Job Application - ${applicantName}`;
 
