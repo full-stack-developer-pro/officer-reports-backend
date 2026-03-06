@@ -2,7 +2,7 @@ const Joi = require("joi");
 
 module.exports.addSubscriptionSchema = Joi.object({
   subscriptionName: Joi.string().optional(),
-  planDuration: Joi.array().required(),
+  planDuration: Joi.array().optional(),
   startDate: Joi.date().optional(),
   expiryDate: Joi.date().optional(),
   cost: Joi.number().optional(),
