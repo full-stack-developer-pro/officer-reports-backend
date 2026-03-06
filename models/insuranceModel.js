@@ -6,8 +6,11 @@ const insuranceSchema = new mongoose.Schema(
       type: String,
     },
     planDuration: {
-      type: [String],
-      default: ["Monthly", "Yearly", "Quaterly"],
+        type: [String],
+        default: ["Monthly", "Yearly", "Quaterly", "bi-weekly", "weekly", "semi-annual", "2-years"]
+    },
+    paymentMode: {
+        type: String
     },
     startDate: {
       type: Date,

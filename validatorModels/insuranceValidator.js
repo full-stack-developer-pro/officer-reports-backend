@@ -4,13 +4,14 @@ module.exports.addInsuranceSchema = Joi.object({
   insuranceName: Joi.string().optional(),
   planDuration: Joi.array().required(),
   startDate: Joi.date().optional(),
-  expiryDate: Joi.date().required(),
+  expiryDate: Joi.date().optional(),
   cost: Joi.number().optional(),
   name: Joi.string().optional(),
   email: Joi.string().optional(),
   phoneNo: Joi.string().optional(),
   insuranceEmailId: Joi.string().optional(),
   accountNumber: Joi.string().optional(),
+  paymentMode: Joi.string().optional(),
 });
 
 module.exports.updateInsuranceSchema = Joi.object({
@@ -24,4 +25,5 @@ module.exports.updateInsuranceSchema = Joi.object({
   phoneNo: Joi.string().optional(),
   insuranceEmailId: Joi.string().optional(),
   accountNumber: Joi.string().optional(),
+  paymentMode: Joi.string().optional(),
 });

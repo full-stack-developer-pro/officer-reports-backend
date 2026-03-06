@@ -15,6 +15,7 @@ module.exports.addInsurance = async (req, res) => {
       phoneNo,
       insuranceEmailId,
       accountNumber,
+      paymentMode
     } = req.body;
 
     const insuranceData = await Insurance.create({
@@ -28,6 +29,7 @@ module.exports.addInsurance = async (req, res) => {
       phoneNo,
       insuranceEmailId,
       accountNumber,
+      paymentMode
     });
 
     const savedData = await insuranceData.save();
@@ -61,6 +63,7 @@ module.exports.updateInsurance = async (req, res) => {
       phoneNo,
       insuranceEmailId,
       accountNumber,
+      paymentMode
     } = req.body;
 
     const updateData = await Insurance.findByIdAndUpdate(
@@ -76,6 +79,7 @@ module.exports.updateInsurance = async (req, res) => {
         phoneNo,
         insuranceEmailId,
         accountNumber,
+        paymentMode
       },
       { new: true },
     );

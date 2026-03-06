@@ -7,7 +7,10 @@ const subscriptionSchema = new mongoose.Schema(
     },
     planDuration: {
       type: [String],
-      default: ["Monthly", "Yearly", "Quaterly"],
+      default: ["Monthly", "Yearly", "Quaterly", "bi-weekly", "weekly", "semi-annual", "2-years"]
+    },
+    paymentMode: {
+      type: String
     },
     startDate: {
       type: Date,

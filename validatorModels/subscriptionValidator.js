@@ -4,7 +4,7 @@ module.exports.addSubscriptionSchema = Joi.object({
   subscriptionName: Joi.string().optional(),
   planDuration: Joi.array().required(),
   startDate: Joi.date().optional(),
-  expiryDate: Joi.date().required(),
+  expiryDate: Joi.date().optional(),
   cost: Joi.number().optional(),
   name: Joi.string().optional(),
   email: Joi.string().optional(),
@@ -12,6 +12,7 @@ module.exports.addSubscriptionSchema = Joi.object({
   subscriptionEmailId: Joi.string().optional(),
   password: Joi.string().optional(),
   accountNumber: Joi.string().optional(),
+  paymentMode: Joi.string().optional(),
 });
 
 module.exports.updateSubscriptionSchema = Joi.object({
@@ -26,4 +27,5 @@ module.exports.updateSubscriptionSchema = Joi.object({
   subscriptionEmailId: Joi.string().optional(),
   password: Joi.string().optional(),
   accountNumber: Joi.string().optional(),
+  paymentMode: Joi.string().optional(),
 });

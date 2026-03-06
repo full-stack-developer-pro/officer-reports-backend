@@ -4,12 +4,12 @@ const DEFAULT_DURATIONS = ["Monthly", "Yearly", "Quaterly"];
 
 module.exports.addTool = async (req, res) => {
     try {
-        const { toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber } = req.body;
+        const { toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber, paymentMode } = req.body;
 
         planDuration.filter(val => !DEFAULT_DURATIONS.includes(val));
 
         const toolData = await Tool.create({
-            toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber
+            toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber, paymentMode
         });
 
         const savedData = await toolData.save();
@@ -25,12 +25,12 @@ module.exports.addTool = async (req, res) => {
 module.exports.updateTool = async (req, res) => {
     try {
         const { id } = req.params;
-        const { toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber } = req.body;
+        const { toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber, paymentMode } = req.body;
 
         planDuration.filter((val) => !DEFAULT_DURATIONS.includes(val));
 
         const updateData = await Tool.findByIdAndUpdate(id, {
-            toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber
+            toolName, planDuration, startDate, expiryDate, cost, name, email, phoneNo, toolEmailId, password, accountNumber, paymentMode
         }, { new: true });
 
         return res.status(200).json({ success: true, message: "Tool Updated Successfully.", data: updateData });

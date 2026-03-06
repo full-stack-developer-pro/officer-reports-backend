@@ -16,6 +16,7 @@ module.exports.addSubscription = async (req, res) => {
       subscriptionEmailId,
       password,
       accountNumber,
+      paymentMode
     } = req.body;
 
     const subscriptionData = await Subscription.create({
@@ -30,6 +31,7 @@ module.exports.addSubscription = async (req, res) => {
       subscriptionEmailId,
       password,
       accountNumber,
+      paymentMode
     });
 
     const savedData = await subscriptionData.save();
@@ -64,6 +66,7 @@ module.exports.updateSubscription = async (req, res) => {
       subscriptionEmailId,
       password,
       accountNumber,
+      paymentMode
     } = req.body;
 
     const updateData = await Subscription.findByIdAndUpdate(
@@ -80,6 +83,7 @@ module.exports.updateSubscription = async (req, res) => {
         subscriptionEmailId,
         password,
         accountNumber,
+        paymentMode
       },
       { new: true },
     );

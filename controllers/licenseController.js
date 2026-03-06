@@ -15,6 +15,7 @@ module.exports.addLicense = async (req, res) => {
       phoneNo,
       licenseEmailId,
       accountNumber,
+      paymentMode
     } = req.body;
 
     const licenseData = await License.create({
@@ -28,6 +29,7 @@ module.exports.addLicense = async (req, res) => {
       phoneNo,
       licenseEmailId,
       accountNumber,
+      paymentMode
     });
 
     const savedData = await licenseData.save();
@@ -61,6 +63,7 @@ module.exports.updateLicense = async (req, res) => {
       phoneNo,
       licenseEmailId,
       accountNumber,
+      paymentMode
     } = req.body;
 
     const updateData = await License.findByIdAndUpdate(
@@ -76,6 +79,7 @@ module.exports.updateLicense = async (req, res) => {
         phoneNo,
         licenseEmailId,
         accountNumber,
+        paymentMode
       },
       { new: true },
     );
