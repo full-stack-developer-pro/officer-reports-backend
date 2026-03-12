@@ -15,7 +15,7 @@ const License = require("../models/licenseModel");
 
 const sendExpiryReminders = async (silent = false) => {
   try {
-    const errorLog = silent ? () => {} : console.error;
+    const errorLog = silent ? () => { } : console.error;
 
     const officers = await Officer.find({
       role: "officer",
@@ -49,9 +49,8 @@ const sendExpiryReminders = async (silent = false) => {
           try {
             await createNotification({
               title: `${reminder.docType} Expiry Reminder`,
-              message: `${officer.firstName} ${officer.lastName}'s ${reminder.docType} ${
-                reminder.isPostExpiry ? "has expired" : "will expire"
-              } on ${reminder.expiryDate.toDateString()}.`,
+              message: `${officer.firstName} ${officer.lastName}'s ${reminder.docType} ${reminder.isPostExpiry ? "has expired" : "will expire"
+                } on ${reminder.expiryDate.toDateString()}.`,
               type: "document_expiry",
               officerId: officer._id,
             });
@@ -183,9 +182,8 @@ const sendExpiryReminders = async (silent = false) => {
 
         await createNotification({
           title: `Tool Subscription Expiry`,
-          message: `${tool.toolName} subscription ${
-            reminder.isPostExpiry ? "expired" : "will expire"
-          } on ${reminder.expiryDate.toDateString()}.`,
+          message: `${tool.toolName} subscription ${reminder.isPostExpiry ? "expired" : "will expire"
+            } on ${reminder.expiryDate.toDateString()}.`,
           type: "tool_expiry",
           toolId: tool._id,
         });
@@ -208,7 +206,7 @@ const sendExpiryReminders = async (silent = false) => {
 
 const sendHRExpiryReminders = async (silent = false) => {
   try {
-    const errorLog = silent ? () => {} : console.error;
+    const errorLog = silent ? () => { } : console.error;
     const HR_EMAIL = "Sbghumanresources023@gmail.com";
 
     const subscriptions = await Subscription.find({
@@ -548,11 +546,7 @@ async function sendLateOfficerNotification(
     });
 
     await emailService.sendEmail(
-      [
-        "teamsupport@securitybasegroup.com",
-        "musa@securitybasegroup.com",
-        "dar@securitybasegroup.com",
-      ],
+      ["dar@securitybasegroup.com"],
       subject,
       html,
     );
