@@ -27,8 +27,8 @@ const limiter = rateLimit({
 app.use(limiter);
 app.use(bodyParser.urlencoded({ extended: false }));
 app.use(bodyParser.json());
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+app.use(express.json({ limit: "15mb" }));
+app.use(express.urlencoded({ extended: true, limit: "15mb" }));
 app.use(cors());
 app.use("/uploads", express.static("uploads"));
 
@@ -60,8 +60,8 @@ require("./db/routes").set_routes(app);
 app.use((err, req, res, next) => {
   console.error("Global Error Handler:", err);
 
-  const statusCode = err.status || 500;
-  const errorMessage = err.message || "Internal Server Error";
+  let statusCode = err.status || 500;
+  let errorMessage = err.message || "Internal Server Error";
 
   return res.status(statusCode).json({
     success: false,
