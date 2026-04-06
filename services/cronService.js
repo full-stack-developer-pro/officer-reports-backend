@@ -730,6 +730,68 @@ cron.schedule("* * * * *", async () => {
   }
 });
 
+// cron.schedule("* * * * *", async () => {
+//   try {
+//     const nowPT = moment().tz("America/Los_Angeles");
+
+//     const isDST = nowPT.isDST();
+//     const utcOffsetHours = isDST ? 7 : 8;
+
+//     // 2 hours before shift end
+//     const targetTimePT = nowPT.clone().add(0, "minutes");
+//     const windowStartPT = targetTimePT.clone().subtract(30, "seconds");
+//     const windowEndPT = targetTimePT.clone().add(30, "seconds");
+
+//     const windowStartUTC = windowStartPT.clone().subtract(utcOffsetHours, "hours").utc();
+//     const windowEndUTC = windowEndPT.clone().subtract(utcOffsetHours, "hours").utc();
+
+//     const schedules = await Schedule.aggregate([
+//       { $unwind: "$dates" },
+//       {
+//         $match: {
+//           "dates.breakNotified": false,
+//           "dates.endDateTime": {
+//             $gte: windowStartUTC.clone().add(2, "hours").toDate(),
+//             $lte: windowEndUTC.clone().add(2, "hours").toDate(),
+//           },
+//         },
+//       },
+//     ]);
+
+//     for (let sch of schedules) {
+//       const d = sch.dates;
+
+//       // Check if officer has clocked in
+//       const clockIn = await ClockInOut.findOne({
+//         userId: sch.officerId,
+//         clientSiteId: sch.siteId,
+//         inDate: { $exists: true },
+//       });
+
+//       if (!clockIn) continue;
+
+//       // Check break
+//       if (clockIn.breakStart && clockIn.breakEnd) continue;
+
+//       const officer = await Officer.findById(sch.officerId);
+//       const site = await Site.findById(sch.siteId);
+
+//       await sendBreakNotification(
+//         `${officer.firstName} ${officer.lastName}`,
+//         officer.phoneNumber,
+//         site.siteName
+//       );
+
+//       await Schedule.updateOne(
+//         { _id: sch._id, "dates._id": d._id },
+//         { $set: { "dates.$.breakNotified": true } }
+//       );
+//     }
+//   } catch (err) {
+//     console.error("Break notification error:", err);
+//   }
+// });
+
 async function expireSessions() {
   try {
     const LA_TZ = "America/Los_Angeles";

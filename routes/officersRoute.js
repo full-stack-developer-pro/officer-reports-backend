@@ -24,5 +24,6 @@ app.get("/organization", checkUserAuth, Controller.officersGetByOrganization);
 app.get("/fired", checkUserAuth, Controller.getFiredOfficers);
 app.get("/fired-history/:userId", checkUserAuth, Controller.getOfficerFiredHistory);
 app.post("/rehire", checkUserAuth, Controller.officerRehire);
+app.get("/with-schedules", checkUserAuth, Controller.getOfficersWithSchedules);
 
 module.exports = (app);

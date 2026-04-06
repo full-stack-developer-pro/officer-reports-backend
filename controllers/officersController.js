@@ -1106,3 +1106,37 @@ module.exports.officersGetByOrganization = async (req, res) => {
     });
   }
 };
+
+module.exports.getOfficersWithSchedules = async (req, res) => {
+  try {
+    const schedules = await Schedule.find({ isOfficerDeleted: false })
+      .distinct("officerId");
+
+    const officers = await Officer.find({ _id: { $in: schedules } })
+      .populate("assignSiteIds", "siteName")
+      .select("firstName lastName employeeNumber phoneNumber emailAddress isActive");
+
+    if (!officers.length) {
+      return res.status(200).json({
+        success: true,
+        message: "No officers with schedules found.",
+        data: [],
+        count: 0,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Officers with schedules retrieved successfully.",
+      data: officers,
+      count: officers.length,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      data: null,
+    });
+  }
+};
