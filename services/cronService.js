@@ -546,7 +546,7 @@ async function sendLateOfficerNotification(
     });
 
     await emailService.sendEmail(
-      ["dar@securitybasegroup.com","gurleenkaur58881@gmail.com"],
+      ["dar@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
       subject,
       html,
     );
@@ -616,7 +616,7 @@ cron.schedule("0 9 * * *", async () => {
   }
 });
 
-cron.schedule("* * * * *", async () => {
+async function checkLateOfficers() {
   try {
     const nowPT = moment().tz("America/Los_Angeles");
 
@@ -728,69 +728,208 @@ cron.schedule("* * * * *", async () => {
   } catch (err) {
     console.error("Error in late check:", err);
   }
+};
+
+async function checkBreakNotTaken() {
+  try {
+    const nowPT = moment().tz("America/Los_Angeles");
+
+    const targetStartPT = nowPT.clone().subtract(30, "seconds");
+    const targetEndPT = nowPT.clone().add(30, "seconds");
+
+    const targetStartUTC = targetStartPT.clone().utc();
+    const targetEndUTC = targetEndPT.clone().utc();
+
+    const windowStartUTC = targetStartUTC.clone().add(2, "hours");
+    const windowEndUTC = targetEndUTC.clone().add(2, "hours");
+
+    const schedules = await Schedule.aggregate([
+      { $unwind: "$dates" },
+      {
+        $match: {
+          "dates.breakNotified": false,
+          "dates.endDateTime": {
+            $gte: windowStartUTC.toDate(),
+            $lte: windowEndUTC.toDate(),
+          },
+        },
+      },
+      {
+        $lookup: {
+          from: "officers",
+          localField: "officerId",
+          foreignField: "_id",
+          as: "officer",
+        },
+      },
+      { $unwind: "$officer" },
+      {
+        $lookup: {
+          from: "sites",
+          localField: "siteId",
+          foreignField: "_id",
+          as: "site",
+        },
+      },
+      { $unwind: "$site" },
+      {
+        $match: {
+          "officer.isActive": true,
+          "site.isActive": true,
+        },
+      },
+    ]);
+
+    for (let sch of schedules) {
+      const d = sch.dates;
+
+      const activeSession = await ActiveSession.findOne({
+        userId: sch.officerId,
+        clientSiteId: sch.siteId,
+        isActive: true,
+      });
+
+      if (!activeSession) continue;
+
+      if (!activeSession.clockIds || activeSession.clockIds.length === 0) continue;
+
+      const breakExists = await ClockInOut.exists({
+        _id: { $in: activeSession.clockIds },
+        clockOutType: { $in: [2, 3] },
+      });
+
+      if (breakExists) continue;
+
+      const shiftEndPT = moment.utc(d.endDateTime).tz("America/Los_Angeles");
+
+      const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
+      const phoneNumber = sch.officer.phoneNumber;
+      const siteName = sch.site.siteName;
+
+      await emailService.sendBreakNotification(
+        officerName,
+        phoneNumber,
+        siteName,
+        shiftEndPT,
+        nowPT,
+        sch.officerId,
+        sch.siteId
+      );
+
+      await Schedule.updateOne(
+        { _id: sch._id, "dates._id": d._id },
+        {
+          $set: {
+            "dates.$.breakNotified": true,
+          },
+        }
+      );
+    }
+  } catch (err) {
+    console.error("Break notification error:", err);
+  }
+};
+
+async function checkClockOutMissed() {
+  try {
+    const nowPT = moment().tz("America/Los_Angeles");
+
+    const baseStartPT = nowPT.clone().subtract(30, "seconds");
+    const baseEndPT = nowPT.clone().add(30, "seconds");
+
+    const baseStartUTC = baseStartPT.clone().utc();
+    const baseEndUTC = baseEndPT.clone().utc();
+
+    const windowStartUTC = baseStartUTC.clone().subtract(20, "minutes");
+    const windowEndUTC = baseEndUTC.clone().subtract(20, "minutes");
+
+    const schedules = await Schedule.aggregate([
+      { $unwind: "$dates" },
+      {
+        $match: {
+          "dates.clockOutNotified": false,
+          "dates.endDateTime": {
+            $gte: windowStartUTC.toDate(),
+            $lte: windowEndUTC.toDate(),
+          },
+        },
+      },
+      {
+        $lookup: {
+          from: "officers",
+          localField: "officerId",
+          foreignField: "_id",
+          as: "officer",
+        },
+      },
+      { $unwind: "$officer" },
+      {
+        $lookup: {
+          from: "sites",
+          localField: "siteId",
+          foreignField: "_id",
+          as: "site",
+        },
+      },
+      { $unwind: "$site" },
+      {
+        $match: {
+          "officer.isActive": true,
+          "site.isActive": true,
+        },
+      },
+    ]);
+
+    for (let sch of schedules) {
+      const d = sch.dates;
+
+      const activeSession = await ActiveSession.findOne({
+        userId: sch.officerId,
+        clientSiteId: sch.siteId,
+        isActive: true,
+      });
+
+      if (!activeSession) continue;
+
+      const shiftEndPT = moment
+        .utc(d.endDateTime)
+        .tz("America/Los_Angeles");
+
+      const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
+      const phoneNumber = sch.officer.phoneNumber;
+      const siteName = sch.site.siteName;
+
+      await emailService.sendClockOutMissedNotification(
+        officerName,
+        phoneNumber,
+        siteName,
+        shiftEndPT,
+        nowPT,
+        sch.officerId,
+        sch.siteId
+      );
+
+      await Schedule.updateOne(
+        { _id: sch._id, "dates._id": d._id },
+        {
+          $set: {
+            "dates.$.clockOutNotified": true,
+          },
+        }
+      );
+    }
+  } catch (err) {
+    console.error("Clock-out notification error:", err);
+  }
+};
+
+cron.schedule("* * * * *", async () => {
+  await Promise.all([
+    checkLateOfficers(),
+    checkBreakNotTaken(),
+    checkClockOutMissed(),
+  ]);
 });
-
-// cron.schedule("* * * * *", async () => {
-//   try {
-//     const nowPT = moment().tz("America/Los_Angeles");
-
-//     const isDST = nowPT.isDST();
-//     const utcOffsetHours = isDST ? 7 : 8;
-
-//     // 2 hours before shift end
-//     const targetTimePT = nowPT.clone().add(0, "minutes");
-//     const windowStartPT = targetTimePT.clone().subtract(30, "seconds");
-//     const windowEndPT = targetTimePT.clone().add(30, "seconds");
-
-//     const windowStartUTC = windowStartPT.clone().subtract(utcOffsetHours, "hours").utc();
-//     const windowEndUTC = windowEndPT.clone().subtract(utcOffsetHours, "hours").utc();
-
-//     const schedules = await Schedule.aggregate([
-//       { $unwind: "$dates" },
-//       {
-//         $match: {
-//           "dates.breakNotified": false,
-//           "dates.endDateTime": {
-//             $gte: windowStartUTC.clone().add(2, "hours").toDate(),
-//             $lte: windowEndUTC.clone().add(2, "hours").toDate(),
-//           },
-//         },
-//       },
-//     ]);
-
-//     for (let sch of schedules) {
-//       const d = sch.dates;
-
-//       // Check if officer has clocked in
-//       const clockIn = await ClockInOut.findOne({
-//         userId: sch.officerId,
-//         clientSiteId: sch.siteId,
-//         inDate: { $exists: true },
-//       });
-
-//       if (!clockIn) continue;
-
-//       // Check break
-//       if (clockIn.breakStart && clockIn.breakEnd) continue;
-
-//       const officer = await Officer.findById(sch.officerId);
-//       const site = await Site.findById(sch.siteId);
-
-//       await sendBreakNotification(
-//         `${officer.firstName} ${officer.lastName}`,
-//         officer.phoneNumber,
-//         site.siteName
-//       );
-
-//       await Schedule.updateOne(
-//         { _id: sch._id, "dates._id": d._id },
-//         { $set: { "dates.$.breakNotified": true } }
-//       );
-//     }
-//   } catch (err) {
-//     console.error("Break notification error:", err);
-//   }
-// });
 
 async function expireSessions() {
   try {

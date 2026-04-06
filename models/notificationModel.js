@@ -16,7 +16,10 @@ const notificationSchema = new mongoose.Schema(
                 "clock_in",
                 "clock_out",
                 "incident_report",
-                "vacation_request"
+                "vacation_request",
+                "clockout_missed",
+                "break_alert",
+                "hourly_report"
             ],
             required: true
         },

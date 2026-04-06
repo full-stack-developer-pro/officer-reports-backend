@@ -397,7 +397,45 @@ module.exports.endShift = async (req, res) => {
       { $addToSet: { clockIds: currentShift._id } },
     );
 
+    if (clockOutType === 2 || clockOutType === 3) {
+      try {
+        await Schedule.updateOne(
+          {
+            officerId: userId,
+            siteId: clientSiteId,
+            "dates.startDateTime": { $lte: currentShift.inDate },
+            "dates.endDateTime": { $gte: currentShift.inDate },
+          },
+          {
+            $set: {
+              "dates.$.breakNotified": true,
+            },
+          }
+        );
+      } catch (err) {
+        console.error("Error updating breakNotified:", err);
+      }
+    }
+
     if (clockOutType === 1) {
+      try {
+        await Schedule.updateOne(
+          {
+            officerId: userId,
+            siteId: clientSiteId,
+            "dates.startDateTime": { $lte: currentShift.outDate },
+            "dates.endDateTime": { $gte: currentShift.outDate },
+          },
+          {
+            $set: {
+              "dates.$.clockOutNotified": true,
+            },
+          }
+        );
+      } catch (err) {
+        console.error("Error updating clockOutNotified:", err);
+      }
+
       activeSession.lastActivity = new Date();
       activeSession.lastClockType = clockTypeString;
       activeSession.isActive = false;
