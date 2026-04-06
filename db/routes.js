@@ -43,6 +43,7 @@ module.exports.set_routes = (app) => {
   const Insurance = require("../routes/insuranceRoute");
   const Subscription = require("../routes/subscriptionRoute");
   const License = require("../routes/licenseRoute");
+  const HourlyReport = require("../routes/hourlyReportRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/client", client);
@@ -88,4 +89,5 @@ module.exports.set_routes = (app) => {
   app.use("/api/insurance", Insurance);
   app.use("/api/subscription", Subscription);
   app.use("/api/license", License);
+  app.use("/api/hourly-report", HourlyReport);
 };

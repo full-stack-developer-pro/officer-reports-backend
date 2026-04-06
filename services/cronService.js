@@ -546,7 +546,7 @@ async function sendLateOfficerNotification(
     });
 
     await emailService.sendEmail(
-      ["dar@securitybasegroup.com"],
+      ["dar@securitybasegroup.com","gurleenkaur58881@gmail.com"],
       subject,
       html,
     );
