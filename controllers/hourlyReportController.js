@@ -27,7 +27,7 @@ module.exports.createHourlyReport = async (req, res) => {
             officerId: userId
         });
 
-        const officerName = req.info.name;
+        const officerName = req.info.firstName;
         const siteName = await Site.findById(clientSiteId).then(site => site.siteName);
 
         await sendHourlyReportEmail({
