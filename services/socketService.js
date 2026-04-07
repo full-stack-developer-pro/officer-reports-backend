@@ -247,17 +247,31 @@ class SocketService {
         .populate('clientSiteId', 'siteName geofenceCenter')
         .populate('clockInOutId');
 
-      const activeOfficersData = activeSessions.map(session => ({
-        officerId: session.userId._id,
-        officerName: session.userId.firstName,
-        siteName: session.clientSiteId?.siteName,
-        siteLocation: session.clientSiteId?.geofenceCenter,
-        clockInTime: session.clockInOutId?.inDate,
-        currentLocation: {
-          latitude: session.clockInOutId?.latitude,
-          longitude: session.clockInOutId?.longitude
-        }
-      }));
+      // const activeOfficersData = activeSessions.map(session => ({
+      //   officerId: session.userId._id,
+      //   officerName: session.userId.firstName,
+      //   siteName: session.clientSiteId?.siteName,
+      //   siteLocation: session.clientSiteId?.geofenceCenter,
+      //   clockInTime: session.clockInOutId?.inDate,
+      //   currentLocation: {
+      //     latitude: session.clockInOutId?.latitude,
+      //     longitude: session.clockInOutId?.longitude
+      //   }
+      // }));
+
+      const activeOfficersData = activeSessions
+        .filter(session => session.userId)
+        .map(session => ({
+          officerId: session.userId._id,
+          officerName: session.userId.firstName,
+          siteName: session.clientSiteId?.siteName,
+          siteLocation: session.clientSiteId?.geofenceCenter,
+          clockInTime: session.clockInOutId?.inDate,
+          currentLocation: {
+            latitude: session.clockInOutId?.latitude,
+            longitude: session.clockInOutId?.longitude
+          }
+        }));
 
       this.io.to('admin-room').emit('active-officers-list', activeOfficersData);
 
