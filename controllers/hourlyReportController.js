@@ -1,4 +1,5 @@
 const HourlyReport = require("../models/hourlyReportModel");
+const { sendHourlyReportEmail } = require("../services/emailService");
 const createNotification = require("../services/notificationService");
 
 module.exports.createHourlyReport = async (req, res) => {
@@ -17,6 +18,18 @@ module.exports.createHourlyReport = async (req, res) => {
             siteId: clientSiteId,
             officerId: userId
         });
+
+        const officerName = req.info.name; 
+        const siteName = await Site.findById(clientSiteId).then(site => site.siteName); 
+
+        await sendHourlyReportEmail({
+            officerName,
+            siteName,
+            notes,
+            attachments,
+            timestamp: new Date()
+        });
+
 
         res.status(201).json({ success: true, message: "Hourly report created successfully", data: hourlyReport });
     } catch (error) {

@@ -12,6 +12,7 @@ const Notification = require("../models/notificationModel");
 const Subscription = require("../models/subscriptionModel");
 const Insurance = require("../models/insuranceModel");
 const License = require("../models/licenseModel");
+const HourlyReport = require("../models/hourlyReportModel");
 
 const sendExpiryReminders = async (silent = false) => {
   try {
@@ -734,14 +735,11 @@ async function checkBreakNotTaken() {
   try {
     const nowPT = moment().tz("America/Los_Angeles");
 
-    const targetStartPT = nowPT.clone().subtract(30, "seconds");
-    const targetEndPT = nowPT.clone().add(30, "seconds");
+    const targetStartPT = nowPT.clone().add(2, "hours").subtract(30, "seconds");
+    const targetEndPT = nowPT.clone().add(2, "hours").add(30, "seconds");
 
-    const targetStartUTC = targetStartPT.clone().utc();
-    const targetEndUTC = targetEndPT.clone().utc();
-
-    const windowStartUTC = targetStartUTC.clone().add(2, "hours");
-    const windowEndUTC = targetEndUTC.clone().add(2, "hours");
+    const windowStartUTC = targetStartPT.clone().utc();
+    const windowEndUTC = targetEndPT.clone().utc();
 
     const schedules = await Schedule.aggregate([
       { $unwind: "$dates" },
@@ -1019,6 +1017,11 @@ async function deleteOldSessionsAndNotificationsRecords() {
     await ActiveSession.deleteMany({
       createdAt: { $lt: oneMonthAgo },
     });
+
+    // await HourlyReport.deleteMany({
+    //   createdAt: { $lt: oneMonthAgo },
+    // });
+
   } catch (error) {
     console.error("Error cleaning old records:", error);
   }

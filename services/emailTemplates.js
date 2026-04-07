@@ -229,5 +229,5 @@ module.exports = {
   temperatureLogReportTemplate,
   tourStopCheckInOutReportTemplate,
   truckCheckInOutReportTemplate,
-  visitorLogTemplate,
+  visitorLogTemplate
 };
