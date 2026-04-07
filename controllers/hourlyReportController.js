@@ -1,12 +1,20 @@
 const HourlyReport = require("../models/hourlyReportModel");
+const Site = require("../models/sitesModel");
 const { sendHourlyReportEmail } = require("../services/emailService");
 const createNotification = require("../services/notificationService");
 
 module.exports.createHourlyReport = async (req, res) => {
     try {
         const userId = req.info._id;
-        const attachments = req.files ? req.files.map(file => file.path) : [];
         const { clientSiteId, notes } = req.body;
+
+        const attachments = req.files
+            ? req.files.map(file => ({
+                url: file.path,
+                public_id: file.filename,
+                resource_type: file.resource_type || "auto"
+            }))
+            : [];
 
         const hourlyReport = new HourlyReport({ userId, clientSiteId, notes, attachments });
         await hourlyReport.save();
@@ -19,14 +27,14 @@ module.exports.createHourlyReport = async (req, res) => {
             officerId: userId
         });
 
-        const officerName = req.info.name; 
-        const siteName = await Site.findById(clientSiteId).then(site => site.siteName); 
+        const officerName = req.info.name;
+        const siteName = await Site.findById(clientSiteId).then(site => site.siteName);
 
         await sendHourlyReportEmail({
             officerName,
             siteName,
             notes,
-            attachments,
+            attachments: attachments.map(a => a.url),
             timestamp: new Date()
         });
 

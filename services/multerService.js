@@ -253,6 +253,53 @@ const upload = multer({
 
 module.exports = upload;
 
+module.exports.deleteCloudinaryFiles = async (attachments = []) => {
+  try {
+    if (!attachments.length) return;
+
+    const imageIds = [];
+    const videoIds = [];
+    const rawIds = [];
+
+    attachments.forEach((file) => {
+      if (typeof file === "string") {
+        const publicId = getPublicIdFromUrl(file);
+        if (publicId) imageIds.push(publicId);
+        return;
+      }
+
+      const { public_id, resource_type } = file;
+
+      if (!public_id) return;
+
+      switch (resource_type) {
+        case "video":
+          videoIds.push(public_id);
+          break;
+        case "raw":
+          rawIds.push(public_id);
+          break;
+        default:
+          imageIds.push(public_id);
+      }
+    });
+
+    await Promise.all([
+      imageIds.length &&
+        cloudinary.api.delete_resources(imageIds, { resource_type: "image" }),
+
+      videoIds.length &&
+        cloudinary.api.delete_resources(videoIds, { resource_type: "video" }),
+
+      rawIds.length &&
+        cloudinary.api.delete_resources(rawIds, { resource_type: "raw" }),
+    ]);
+
+  } catch (error) {
+    console.error("Cloudinary delete failed:", error.message);
+  }
+}
+
 // const multer = require('multer');
 
 // const storage = multer.diskStorage({
