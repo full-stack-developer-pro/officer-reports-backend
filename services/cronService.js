@@ -739,17 +739,14 @@ async function checkBreakNotTaken() {
     const targetStartPT = nowPT.clone().add(2, "hours").subtract(30, "seconds");
     const targetEndPT = nowPT.clone().add(2, "hours").add(30, "seconds");
 
-    const windowStartUTC = targetStartPT.clone().utc();
-    const windowEndUTC = targetEndPT.clone().utc();
-
     const schedules = await Schedule.aggregate([
       { $unwind: "$dates" },
       {
         $match: {
           "dates.breakNotified": false,
           "dates.endDateTime": {
-            $gte: windowStartUTC.toDate(),
-            $lte: windowEndUTC.toDate(),
+            $gte: targetStartPT.toDate(),
+            $lte: targetEndPT.toDate(),
           },
         },
       },
@@ -799,7 +796,7 @@ async function checkBreakNotTaken() {
 
       if (breakExists) continue;
 
-      const shiftEndPT = moment.utc(d.endDateTime).tz("America/Los_Angeles");
+       const shiftEndUTC = moment.utc(d.endDateTime);
 
       const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
       const phoneNumber = sch.officer.phoneNumber;
@@ -809,7 +806,7 @@ async function checkBreakNotTaken() {
         officerName,
         phoneNumber,
         siteName,
-        shiftEndPT,
+        shiftEndUTC,
         nowPT,
         sch.officerId,
         sch.siteId
@@ -836,11 +833,8 @@ async function checkClockOutMissed() {
     const baseStartPT = nowPT.clone().subtract(30, "seconds");
     const baseEndPT = nowPT.clone().add(30, "seconds");
 
-    const baseStartUTC = baseStartPT.clone().utc();
-    const baseEndUTC = baseEndPT.clone().utc();
-
-    const windowStartUTC = baseStartUTC.clone().subtract(20, "minutes");
-    const windowEndUTC = baseEndUTC.clone().subtract(20, "minutes");
+    const windowStart = baseStartPT.clone().subtract(20, "minutes");
+    const windowEnd = baseEndPT.clone().subtract(20, "minutes");
 
     const schedules = await Schedule.aggregate([
       { $unwind: "$dates" },
@@ -848,8 +842,8 @@ async function checkClockOutMissed() {
         $match: {
           "dates.clockOutNotified": false,
           "dates.endDateTime": {
-            $gte: windowStartUTC.toDate(),
-            $lte: windowEndUTC.toDate(),
+            $gte: windowStart.toDate(),
+            $lte: windowEnd.toDate(),
           },
         },
       },
@@ -890,9 +884,7 @@ async function checkClockOutMissed() {
 
       if (!activeSession) continue;
 
-      const shiftEndPT = moment
-        .utc(d.endDateTime)
-        .tz("America/Los_Angeles");
+      const shiftEndUTC = moment.utc(d.endDateTime);
 
       const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
       const phoneNumber = sch.officer.phoneNumber;
@@ -902,7 +894,7 @@ async function checkClockOutMissed() {
         officerName,
         phoneNumber,
         siteName,
-        shiftEndPT,
+        shiftEndUTC,
         nowPT,
         sch.officerId,
         sch.siteId

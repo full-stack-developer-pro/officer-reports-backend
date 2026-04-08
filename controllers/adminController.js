@@ -520,7 +520,8 @@ module.exports.getStatistics = async (req, res) => {
           from: "schedules",
           let: {
             officerId: "$userId",
-            siteId: "$clientSiteId"
+            siteId: "$clientSiteId",
+            sessionTime: "$createdAt"
           },
           pipeline: [
             {
@@ -538,8 +539,8 @@ module.exports.getStatistics = async (req, res) => {
               $match: {
                 $expr: {
                   $and: [
-                    { $lte: ["$dates.startDateTime", todayEnd] },
-                    { $gte: ["$dates.endDateTime", todayStart] }
+                    { $lte: ["$dates.startDateTime", "$$sessionTime"] },
+                    { $gte: ["$dates.endDateTime", "$$sessionTime"] }
                   ]
                 }
               }
