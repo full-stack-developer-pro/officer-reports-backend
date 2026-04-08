@@ -12,7 +12,6 @@ const hourlyReportSchema = new mongoose.Schema(
         resource_type: { type: String }
       }
     ],
-    //attachments: [{ type: String }],
   },
   { timestamps: true }
 );

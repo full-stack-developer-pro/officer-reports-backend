@@ -1028,7 +1028,7 @@ async function sendHourlyReportEmail({
     `;
 
     await sendEmail(
-      ["gurleenkaur58881@gmail.com","vickyingenious@gmail.com"],
+      ["gurleenkaur58881@gmail.com"],
       subject,
       html
     );

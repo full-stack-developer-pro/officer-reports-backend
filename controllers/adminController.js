@@ -479,11 +479,9 @@ module.exports.getStatistics = async (req, res) => {
     const todayStart = moment().tz(timezone).startOf('day').toDate();
     const todayEnd = moment().tz(timezone).endOf('day').toDate();
 
-  const dutyList = await ActiveSession.aggregate([
+    const dutyList = await ActiveSession.aggregate([
       {
-        $match: {
-          isActive: true
-        }
+        $match: { isActive: true }
       },
       {
         $lookup: {
@@ -518,6 +516,51 @@ module.exports.getStatistics = async (req, res) => {
         }
       },
       {
+        $lookup: {
+          from: "schedules",
+          let: {
+            officerId: "$userId",
+            siteId: "$clientSiteId"
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$officerId", "$$officerId"] },
+                    { $eq: ["$siteId", "$$siteId"] }
+                  ]
+                }
+              }
+            },
+            { $unwind: "$dates" },
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $lte: ["$dates.startDateTime", todayEnd] },
+                    { $gte: ["$dates.endDateTime", todayStart] }
+                  ]
+                }
+              }
+            },
+            {
+              $project: {
+                _id: 0,
+                startDateTime: "$dates.startDateTime",
+                endDateTime: "$dates.endDateTime"
+              }
+            }
+          ],
+          as: "todaySchedule"
+        }
+      },
+      {
+        $addFields: {
+          todaySchedule: { $arrayElemAt: ["$todaySchedule", 0] }
+        }
+      },
+      {
         $project: {
           _id: 1,
           userId: 1,
@@ -528,6 +571,8 @@ module.exports.getStatistics = async (req, res) => {
           emailAddress: "$officer.emailAddress",
           siteName: "$site.siteName",
           siteAddress: "$site.address1",
+          startDateTime: "$todaySchedule.startDateTime",
+          endDateTime: "$todaySchedule.endDateTime",
           createdAt: 1
         }
       },

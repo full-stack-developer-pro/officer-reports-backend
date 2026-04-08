@@ -13,6 +13,7 @@ const Subscription = require("../models/subscriptionModel");
 const Insurance = require("../models/insuranceModel");
 const License = require("../models/licenseModel");
 const HourlyReport = require("../models/hourlyReportModel");
+const { deleteCloudinaryFiles } = require("./multerService");
 
 const sendExpiryReminders = async (silent = false) => {
   try {
@@ -1018,9 +1019,25 @@ async function deleteOldSessionsAndNotificationsRecords() {
       createdAt: { $lt: oneMonthAgo },
     });
 
-    // await HourlyReport.deleteMany({
-    //   createdAt: { $lt: oneMonthAgo },
-    // });
+    const oldReports = await HourlyReport.find({
+      createdAt: { $lt: oneMonthAgo },
+    });
+
+    let allAttachments = [];
+
+    oldReports.forEach((report) => {
+      if (report.attachments?.length) {
+        allAttachments.push(...report.attachments);
+      }
+    });
+
+    if (allAttachments.length) {
+      await deleteCloudinaryFiles(allAttachments);
+    }
+
+    await HourlyReport.deleteMany({
+      createdAt: { $lt: oneMonthAgo },
+    });
 
   } catch (error) {
     console.error("Error cleaning old records:", error);
