@@ -1,5 +1,6 @@
 const HourlyReport = require("../models/hourlyReportModel");
 const Site = require("../models/sitesModel");
+const Officer = require("../models/officersModel");
 const { sendHourlyReportEmail } = require("../services/emailService");
 const createNotification = require("../services/notificationService");
 

@@ -2,3 +2,4 @@
 .env.production
 node_modules
 uploads/
+firebase-service-account.json
