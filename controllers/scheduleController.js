@@ -560,19 +560,90 @@ module.exports.scheduleDelete = async (req, res) => {
     }
 }
 
+// module.exports.filter = async (req, res) => {
+//     try {
+//         const { siteId, officerId } = req.query;
+
+//         const today = new Date();
+//         today.setHours(0, 0, 0, 0);
+
+//         const matchCondition = {};
+//         if (siteId) matchCondition.siteId = new mongoose.Types.ObjectId(siteId);
+//         if (officerId) matchCondition.officerId = new mongoose.Types.ObjectId(officerId);
+
+//         const schedules = await Schedule.aggregate([
+//             { $match: matchCondition }
+//         ]);
+
+//         await Schedule.populate(schedules, [
+//             {
+//                 path: "siteId",
+//                 select: "siteName address1 city state postalCode clientId",
+//                 populate: {
+//                     path: "clientId",
+//                     select: "companyName emailAddress phoneNumber"
+//                 }
+//             },
+//             {
+//                 path: "officerId",
+//                 match: { isActive: true },
+//                 select: "firstName emailAddress phoneNumber address1 city state postalCode country isActive"
+//             }
+//         ]);
+
+//         return res.status(200).json({ success: true, message: "Filtered Successfully.", data: schedules });
+//     } catch (err) {
+//         console.error(err);
+//         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+//     }
+// };
+
 module.exports.filter = async (req, res) => {
     try {
-        const { siteId, officerId } = req.query;
-
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
+        const { siteId, officerId, startTime, endTime } = req.query;
 
         const matchCondition = {};
         if (siteId) matchCondition.siteId = new mongoose.Types.ObjectId(siteId);
         if (officerId) matchCondition.officerId = new mongoose.Types.ObjectId(officerId);
 
         const schedules = await Schedule.aggregate([
-            { $match: matchCondition }
+            { $match: matchCondition },
+
+            { $unwind: "$dates" },
+
+            ...(startTime || endTime
+                ? [{
+                    $match: {
+                        $expr: {
+                            $and: [
+                                ...(startTime ? [{
+                                    $gte: [
+                                        { $dateToString: { format: "%H:%M", date: "$dates.startDateTime" } },
+                                        startTime
+                                    ]
+                                }] : []),
+                                ...(endTime ? [{
+                                    $lte: [
+                                        { $dateToString: { format: "%H:%M", date: "$dates.startDateTime" } },
+                                        endTime
+                                    ]
+                                }] : [])
+                            ]
+                        }
+                    }
+                }]
+                : []),
+
+            {
+                $group: {
+                    _id: "$_id",
+                    siteId: { $first: "$siteId" },
+                    officerId: { $first: "$officerId" },
+                    from: { $first: "$from" },
+                    to: { $first: "$to" },
+                    dates: { $push: "$dates" }
+                }
+            }
         ]);
 
         await Schedule.populate(schedules, [
@@ -591,10 +662,19 @@ module.exports.filter = async (req, res) => {
             }
         ]);
 
-        return res.status(200).json({ success: true, message: "Filtered Successfully.", data: schedules });
+        return res.status(200).json({
+            success: true,
+            message: "Filtered by time successfully.",
+            data: schedules
+        });
+
     } catch (err) {
         console.error(err);
-        return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
+        return res.status(500).json({
+            success: false,
+            message: 'Internal Server Error',
+            data: null
+        });
     }
 };
 
