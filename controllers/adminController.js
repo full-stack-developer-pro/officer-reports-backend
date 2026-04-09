@@ -538,9 +538,9 @@ module.exports.getStatistics = async (req, res) => {
             {
               $match: {
                 $expr: {
-                  $and: [
-                    { $lte: ["$dates.startDateTime", "$$sessionTime"] },
-                    { $gte: ["$dates.endDateTime", "$$sessionTime"] }
+                  $eq: [
+                    { $dateToString: { format: "%Y-%m-%d", date: "$dates.startDateTime" } },
+                    { $dateToString: { format: "%Y-%m-%d", date: "$$sessionTime" } }
                   ]
                 }
               }

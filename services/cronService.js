@@ -796,7 +796,7 @@ async function checkBreakNotTaken() {
 
       if (breakExists) continue;
 
-       const shiftEndUTC = moment.utc(d.endDateTime);
+      const shiftEndPT = moment.utc(d.endDateTime).tz("America/Los_Angeles");
 
       const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
       const phoneNumber = sch.officer.phoneNumber;
@@ -806,7 +806,7 @@ async function checkBreakNotTaken() {
         officerName,
         phoneNumber,
         siteName,
-        shiftEndUTC,
+        shiftEndPT,
         nowPT,
         sch.officerId,
         sch.siteId
@@ -884,7 +884,7 @@ async function checkClockOutMissed() {
 
       if (!activeSession) continue;
 
-      const shiftEndUTC = moment.utc(d.endDateTime);
+      const shiftEndPT = moment.utc(d.endDateTime).tz("America/Los_Angeles");
 
       const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
       const phoneNumber = sch.officer.phoneNumber;
@@ -894,7 +894,7 @@ async function checkClockOutMissed() {
         officerName,
         phoneNumber,
         siteName,
-        shiftEndUTC,
+        shiftEndPT,
         nowPT,
         sch.officerId,
         sch.siteId
