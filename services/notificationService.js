@@ -1,6 +1,6 @@
 const UserToken = require("../models/fcmTokenModel");
 const Notification = require("../models/notificationModel");
-const admin = require("firebase-admin");
+const { admin } = require("./firebaseAdmin");
 
 const createNotification = async (data) => {
   try {
