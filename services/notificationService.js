@@ -1,5 +1,6 @@
 const UserToken = require("../models/fcmTokenModel");
 const Notification = require("../models/notificationModel");
+const admin = require("firebase-admin");
 
 const createNotification = async (data) => {
   try {
@@ -12,36 +13,103 @@ const createNotification = async (data) => {
 module.exports = createNotification;
 
 
-// class NotificationService {
-//   /**
-//    * Send a notification to a single user by userId
-//    * @param {string} userId - MongoDB ObjectId of the user
-//    * @param {string} title - Notification title
-//    * @param {string} body - Notification body
-//    * @param {object} data - Optional custom data payload
-//    * @param {string} link - URL to open when notification is clicked
-//    * @returns {Promise<object>} - Firebase response
-//    */
-//   static async sendToUser(userId, title, body, data = {}, link = null) {
-//     const userToken = await UserToken.findOne({ userId });
-//     if (!userToken || !userToken.fcmToken) {
-//       throw new Error(`No FCM token found for user ${userId}`);
-//     }
+const sendToUser = async (userId, title, body, data = {}, link = null) => {
+  const userToken = await UserToken.findOne({ userId });
 
-//     const message = {
-//       token: userToken.fcmToken,
-//       notification: { title, body },
-//       data: data,
-//       webpush: {
-//         fcmOptions: {
-//           link: link || process.env.DEFAULT_NOTIFICATION_LINK || 'https://officer-apps.vercel.app/',
-//         },
-//       },
-//     };
+  if (!userToken || !userToken.fcmToken) {
+    throw new Error(`No FCM token found for user ${userId}`);
+  }
 
-//     const response = await admin.messaging().send(message);
-//     return response;
-//   }
-// }
+  const message = {
+    token: userToken.fcmToken,
+    notification: { title, body },
+    data: stringifyData(data),
+    webpush: {
+      fcmOptions: {
+        link:
+          link ||
+          process.env.DEFAULT_NOTIFICATION_LINK ||
+          "https://officer-apps.vercel.app/",
+      },
+    },
+  };
 
-// module.exports = NotificationService;
+  return await admin.messaging().send(message);
+};
+
+/**
+ * Send notification to multiple users (by userIds)
+ */
+const sendToMultipleUsers = async (
+  userIds = [],
+  title,
+  body,
+  data = {},
+  link = null
+) => {
+  const tokensData = await UserToken.find({
+    userId: { $in: userIds },
+  });
+
+  const tokens = tokensData
+    .map((t) => t.fcmToken)
+    .filter(Boolean);
+
+  if (!tokens.length) return;
+
+  const message = {
+    tokens,
+    notification: { title, body },
+    data: stringifyData(data),
+    webpush: {
+      fcmOptions: {
+        link:
+          link ||
+          process.env.DEFAULT_NOTIFICATION_LINK ||
+          "https://officer-apps.vercel.app/",
+      },
+    },
+  };
+
+  return await admin.messaging().sendEachForMulticast(message);
+};
+
+const sendToTokens = async (
+  tokens = [],
+  title,
+  body,
+  data = {},
+  link = null
+) => {
+  if (!tokens.length) return;
+
+  const message = {
+    tokens,
+    notification: { title, body },
+    data: stringifyData(data),
+    webpush: {
+      fcmOptions: {
+        link:
+          link ||
+          process.env.DEFAULT_NOTIFICATION_LINK ||
+          "https://officer-apps.vercel.app/",
+      },
+    },
+  };
+
+  return await admin.messaging().sendEachForMulticast(message);
+};
+
+const stringifyData = (data) => {
+  const result = {};
+  for (const key in data) {
+    result[key] = String(data[key]);
+  }
+  return result;
+};
+
+module.exports = {
+  sendToUser,
+  sendToMultipleUsers,
+  sendToTokens
+};

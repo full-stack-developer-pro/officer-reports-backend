@@ -148,13 +148,55 @@ async function sendScheduleUpdateEmail(schedule, officerId, siteId, type = "upda
 
 async function sendClockInEmail(userId, siteId, clockInTime) {
   try {
-    const user = await Officer.findById(userId);
-    const site = await Site.findById(siteId);
+  const [user, site] = await Promise.all([
+      Officer.findById(userId),
+      Site.findById(siteId),
+    ]);
 
     if (!user || !site) return;
 
     const siteName = site?.siteName || "Assigned Site";
     const officerName = `${user.firstName || ""} ${user.lastName || ""}`.trim();
+
+    const clockInTimeFormatted = moment(clockInTime)
+      .tz("America/Los_Angeles")
+      .format("hh:mm A");
+
+    const adminUsers = await Officer.find({ role: "admin" }).select("_id");
+
+    if (adminUsers.length) {
+      const adminIds = adminUsers.map((admin) => admin._id);
+
+      const adminTokens = await UserToken.find({
+        userId: { $in: adminIds },
+      });
+
+      const tokensList = adminTokens
+        .map((t) => t.fcmToken)
+        .filter(Boolean);
+
+      if (tokensList.length) {
+        const title = `Clock-In Alert: ${officerName}`;
+        const body = `${officerName} clocked in at ${siteName} at ${clockInTimeFormatted}`;
+
+        const dataPayload = {
+          type: "clock_in",
+          officerId: userId.toString(),
+          siteId: siteId.toString(),
+          clockInTime: clockInTime.toISOString(),
+        };
+
+        const link = "https://officer-apps.vercel.app";
+
+        await NotificationService.sendToTokens(
+          tokensList,
+          title,
+          body,
+          dataPayload,
+          link
+        );
+      }
+    }
 
     const subject = `Officer Clock-In Notification - ${officerName} at ${siteName}`;
     const html = `
@@ -203,10 +245,6 @@ async function sendClockInEmail(userId, siteId, clockInTime) {
       </div>
     `;
 
-    const clockInTimeFormatted = moment(clockInTime)
-      .tz("America/Los_Angeles")
-      .format("hh:mm A");
-
     // await createNotification({
     //   title: `Clock-In-By - ${officerName}`,
     //   message: `${officerName} clocked in at ${siteName}, in-time: ${clockInTimeFormatted}`,
@@ -214,32 +252,6 @@ async function sendClockInEmail(userId, siteId, clockInTime) {
     //   officerId: userId,
     //   siteId: siteId
     // });
-
-    // const adminUsers = await Officer.find({ role: 'admin' }).select('_id');
-    // if (adminUsers.length > 0) {
-    //   const adminIds = adminUsers.map(admin => admin._id);
-
-    //   const adminTokens = await UserToken.find({ userId: { $in: adminIds } });
-
-    //   if (adminTokens.length > 0) {
-    //     const title = `Clock-In Alert: ${officerName}`;
-    //     const body = `${officerName} clocked in at ${siteName} at ${clockInTimeFormatted}`;
-    //     const dataPayload = {
-    //       type: 'clock_in',
-    //       officerId: userId.toString(),
-    //       siteId: siteId.toString(),
-    //       clockInTime: clockInTime.toISOString(),
-    //     };
-    //     const link = 'https://your-dashboard.com/shifts'; // optional
-
-    //     // Send to multiple admins at once
-    //     const tokensList = adminTokens.map(t => t.fcmToken);
-    //     await NotificationService.sendToMultipleUsers(adminIds, title, body, dataPayload, link);
-    //     // Note: sendToMultipleUsers expects userIds, but internally it fetches tokens again.
-    //     // To avoid double DB query, you can create a direct method: sendToTokens(tokensList, ...)
-    //     // Alternatively, use a loop with sendToUser for each adminId.
-    //   }
-    // }
 
     await sendEmail(
       ['dar@securitybasegroup.com'],
