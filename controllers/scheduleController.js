@@ -414,7 +414,7 @@ module.exports.scheduleGetById = async (req, res) => {
 
 module.exports.getAllSchedule = async (req, res) => {
     try {
-        let getData = await Schedule.find().lean();
+        let getData = await Schedule.find().sort({ createdAt: -1 }).lean();
         await Schedule.populate(getData, [
             {
                 path: "siteId",
@@ -436,6 +436,7 @@ module.exports.getAllSchedule = async (req, res) => {
         response.data = getData;
         res.status(200).json(response);
     } catch (error) {
+        console.error("getAllSchedule error:", error);
         response.success = false;
         response.message = "Internal Server Error";
         response.data = null;
@@ -560,44 +561,6 @@ module.exports.scheduleDelete = async (req, res) => {
     }
 }
 
-// module.exports.filter = async (req, res) => {
-//     try {
-//         const { siteId, officerId } = req.query;
-
-//         const today = new Date();
-//         today.setHours(0, 0, 0, 0);
-
-//         const matchCondition = {};
-//         if (siteId) matchCondition.siteId = new mongoose.Types.ObjectId(siteId);
-//         if (officerId) matchCondition.officerId = new mongoose.Types.ObjectId(officerId);
-
-//         const schedules = await Schedule.aggregate([
-//             { $match: matchCondition }
-//         ]);
-
-//         await Schedule.populate(schedules, [
-//             {
-//                 path: "siteId",
-//                 select: "siteName address1 city state postalCode clientId",
-//                 populate: {
-//                     path: "clientId",
-//                     select: "companyName emailAddress phoneNumber"
-//                 }
-//             },
-//             {
-//                 path: "officerId",
-//                 match: { isActive: true },
-//                 select: "firstName emailAddress phoneNumber address1 city state postalCode country isActive"
-//             }
-//         ]);
-
-//         return res.status(200).json({ success: true, message: "Filtered Successfully.", data: schedules });
-//     } catch (err) {
-//         console.error(err);
-//         return res.status(500).json({ success: false, message: 'Internal Server Error', data: null });
-//     }
-// };
-
 module.exports.filter = async (req, res) => {
     try {
         const { siteId, officerId, startTime, endTime } = req.query;
@@ -643,6 +606,9 @@ module.exports.filter = async (req, res) => {
                     to: { $first: "$to" },
                     dates: { $push: "$dates" }
                 }
+            },
+            {
+                $sort: { createdAt: -1 }
             }
         ]);
 

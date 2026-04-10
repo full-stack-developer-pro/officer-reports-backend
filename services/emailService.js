@@ -163,7 +163,7 @@ async function sendClockInEmail(userId, siteId, clockInTime) {
       .tz("America/Los_Angeles")
       .format("hh:mm A");
 
-    const adminUsers = await Officer.find({ role: "admin" }).select("_id");
+    const adminUsers = await Officer.find({ role: { $in: ["admin", "superadmin"] } }).select("_id");
 
     if (adminUsers.length) {
       const adminIds = adminUsers.map((admin) => admin._id);
