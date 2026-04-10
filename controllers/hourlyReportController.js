@@ -49,8 +49,9 @@ module.exports.createHourlyReport = async (req, res) => {
 module.exports.getHourlyReports = async (req, res) => {
     try {
         const siteId = req.params.siteId;
+        const officerId = req.params.officerId;
 
-        const reports = await HourlyReport.find({ clientSiteId: siteId })
+        const reports = await HourlyReport.find({ clientSiteId: siteId, ...(officerId && { userId: officerId }) })
             .populate("userId", "firstName lastName phoneNumber")
             .populate("clientSiteId", "siteName")
             .sort({ createdAt: -1 });

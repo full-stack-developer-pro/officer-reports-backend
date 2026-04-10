@@ -5,6 +5,7 @@ const Site = require('../models/sitesModel');
 const IncidentReport = require("../models/incidentReportModel");
 const createNotification = require('./notificationService');
 const axios = require('axios');
+const NotificationService = require('./notificationService');
 
 async function sendEmail(to, subject, htmlContent) {
   try {
@@ -206,13 +207,39 @@ async function sendClockInEmail(userId, siteId, clockInTime) {
       .tz("America/Los_Angeles")
       .format("hh:mm A");
 
-    await createNotification({
-      title: `Clock-In-By - ${officerName}`,
-      message: `${officerName} clocked in at ${siteName}, in-time: ${clockInTimeFormatted}`,
-      type: "clock_in",
-      officerId: userId,
-      siteId: siteId
-    });
+    // await createNotification({
+    //   title: `Clock-In-By - ${officerName}`,
+    //   message: `${officerName} clocked in at ${siteName}, in-time: ${clockInTimeFormatted}`,
+    //   type: "clock_in",
+    //   officerId: userId,
+    //   siteId: siteId
+    // });
+
+    const adminUsers = await Officer.find({ role: 'admin' }).select('_id');
+    if (adminUsers.length > 0) {
+      const adminIds = adminUsers.map(admin => admin._id);
+
+      const adminTokens = await UserToken.find({ userId: { $in: adminIds } });
+
+      if (adminTokens.length > 0) {
+        const title = `Clock-In Alert: ${officerName}`;
+        const body = `${officerName} clocked in at ${siteName} at ${clockInTimeFormatted}`;
+        const dataPayload = {
+          type: 'clock_in',
+          officerId: userId.toString(),
+          siteId: siteId.toString(),
+          clockInTime: clockInTime.toISOString(),
+        };
+        const link = 'https://your-dashboard.com/shifts'; // optional
+
+        // Send to multiple admins at once
+        const tokensList = adminTokens.map(t => t.fcmToken);
+        await NotificationService.sendToMultipleUsers(adminIds, title, body, dataPayload, link);
+        // Note: sendToMultipleUsers expects userIds, but internally it fetches tokens again.
+        // To avoid double DB query, you can create a direct method: sendToTokens(tokensList, ...)
+        // Alternatively, use a loop with sendToUser for each adminId.
+      }
+    }
 
     await sendEmail(
       ['dar@securitybasegroup.com'],

@@ -7,6 +7,7 @@ const jwtService = require("../services/jwtService");
 const ClockInOut = require("../models/clockInOutModel");
 const Vacation = require("../models/vacationRequestModel");
 const { sendEmail } = require("../services/emailService");
+const UserToken = require("../models/fcmTokenModel");
 
 module.exports.officerCreate = async (req, res) => {
   try {
@@ -1138,5 +1139,26 @@ module.exports.getOfficersWithSchedules = async (req, res) => {
       message: "Internal Server Error",
       data: null,
     });
+  }
+};
+
+module.exports.saveFCMToken = async (req, res) => {
+  const { token } = req.body;
+  const userId = req.info._id;
+
+  if (!userId || !token) {
+    return res.status(400).json({ error: 'Missing userId or token' });
+  }
+
+  try {
+    await UserToken.findOneAndUpdate(
+      { userId },
+      { fcmToken: token },
+      { upsert: true, new: true }
+    );
+    res.status(200).json({ success: true, message: 'Token saved successfully' });
+  } catch (error) {
+    console.error('Error saving token:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
