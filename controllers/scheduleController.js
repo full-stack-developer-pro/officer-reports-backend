@@ -427,7 +427,7 @@ module.exports.getAllSchedule = async (req, res) => {
             {
                 path: "officerId",
                 match: { isActive: true },
-                select: "firstName emailAddress phoneNumber address1 city state postalCode country isActive"
+                select: "firstName lastName emailAddress userName phoneNumber address1 city state postalCode country isActive"
             }
         ]);
 
