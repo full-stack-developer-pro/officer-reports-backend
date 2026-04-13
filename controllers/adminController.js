@@ -480,9 +480,7 @@ module.exports.getStatistics = async (req, res) => {
     const todayEnd = moment().tz(timezone).endOf('day').toDate();
 
     const dutyList = await ActiveSession.aggregate([
-      {
-        $match: { isActive: true }
-      },
+      { $match: { isActive: true } },
       {
         $lookup: {
           from: "officers",
@@ -521,7 +519,8 @@ module.exports.getStatistics = async (req, res) => {
           let: {
             officerId: "$userId",
             siteId: "$clientSiteId",
-            sessionTime: "$createdAt"
+            sessionTime: "$createdAt",
+            sessionDate: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }
           },
           pipeline: [
             {
@@ -538,13 +537,41 @@ module.exports.getStatistics = async (req, res) => {
             {
               $match: {
                 $expr: {
-                  $eq: [
-                    { $dateToString: { format: "%Y-%m-%d", date: "$dates.startDateTime" } },
-                    { $dateToString: { format: "%Y-%m-%d", date: "$$sessionTime" } }
+                  $or: [
+                    {
+                      $and: [
+                        { $lte: ["$dates.startDateTime", "$$sessionTime"] },
+                        { $gte: ["$dates.endDateTime", "$$sessionTime"] }
+                      ]
+                    },
+                    {
+                      $eq: [
+                        { $dateToString: { format: "%Y-%m-%d", date: "$dates.startDateTime" } },
+                        "$$sessionDate"
+                      ]
+                    }
                   ]
                 }
               }
             },
+            {
+              $addFields: {
+                matchPriority: {
+                  $cond: [
+                    {
+                      $and: [
+                        { $lte: ["$dates.startDateTime", "$$sessionTime"] },
+                        { $gte: ["$dates.endDateTime", "$$sessionTime"] }
+                      ]
+                    },
+                    1,
+                    2
+                  ]
+                }
+              }
+            },
+            { $sort: { matchPriority: 1 } },
+            { $limit: 1 },
             {
               $project: {
                 _id: 0,
@@ -574,14 +601,22 @@ module.exports.getStatistics = async (req, res) => {
           siteAddress: "$site.address1",
           startDateTime: "$todaySchedule.startDateTime",
           endDateTime: "$todaySchedule.endDateTime",
-          createdAt: 1
+          createdAt: 1,
+          status: {
+            $cond: {
+              if: {
+                $eq: [
+                  { $ifNull: ["$todaySchedule.startDateTime", null] },
+                  null
+                ]
+              },
+              then: "old session",
+              else: "active"
+            }
+          }
         }
       },
-      {
-        $sort: {
-          lastActivity: -1
-        }
-      }
+      { $sort: { createdAt: -1 } }
     ]);
 
     const onDutyCount = dutyList.length;

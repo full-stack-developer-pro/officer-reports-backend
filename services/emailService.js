@@ -149,7 +149,7 @@ async function sendScheduleUpdateEmail(schedule, officerId, siteId, type = "upda
 
 async function sendClockInEmail(userId, siteId, clockInTime) {
   try {
-  const [user, site] = await Promise.all([
+    const [user, site] = await Promise.all([
       Officer.findById(userId),
       Site.findById(siteId),
     ]);
@@ -246,13 +246,13 @@ async function sendClockInEmail(userId, siteId, clockInTime) {
       </div>
     `;
 
-    // await createNotification({
-    //   title: `Clock-In-By - ${officerName}`,
-    //   message: `${officerName} clocked in at ${siteName}, in-time: ${clockInTimeFormatted}`,
-    //   type: "clock_in",
-    //   officerId: userId,
-    //   siteId: siteId
-    // });
+    await createNotification({
+      title: `Clock-In-By - ${officerName}`,
+      message: `${officerName} clocked in at ${siteName}, in-time: ${clockInTimeFormatted}`,
+      type: "clock_in",
+      officerId: userId,
+      siteId: siteId
+    });
 
     await sendEmail(
       ['dar@securitybasegroup.com'],
@@ -274,6 +274,40 @@ async function sendClockOutEmail(userId, siteId, clockOutTime, totalHours) {
 
     const siteName = site?.siteName || "Assigned Site";
     const officerName = `${user.firstName || ""} ${user.lastName || ""}`.trim();
+
+    const clockOutTimeFormatted = moment(clockOutTime)
+      .tz("America/Los_Angeles")
+      .format("hh:mm A");
+
+      const adminUsers = await Officer.find({ role: { $in: ["admin", "superadmin"] } }).select("_id");
+
+    if (adminUsers.length) {
+      const adminIds = adminUsers.map((admin) => admin._id);
+      const adminTokens = await UserToken.find({
+        userId: { $in: adminIds },
+      });
+      const tokensList = adminTokens.map((token) => token.token);
+
+      if (tokensList.length) {
+        const title = `Clock-Out Alert: ${officerName}`;
+        const body = `${officerName} clocked out from ${siteName} at ${clockOutTimeFormatted}. Total hours: ${totalHours}`;
+        const dataPayload = {
+          type: "clock_out",
+          officerId: userId.toString(),
+          siteId: siteId.toString(),
+          clockOutTime: clockOutTime.toISOString(),
+          totalHours: totalHours
+        };
+        const link = "https://officer-apps.vercel.app";
+        await NotificationService.sendToTokens(
+          tokensList,
+          title,
+          body,
+          dataPayload,
+          link
+        );
+      }
+    }
 
     const subject = `Officer Clock-Out Notification - ${officerName} from ${siteName}`;
     const html = `
@@ -327,10 +361,6 @@ async function sendClockOutEmail(userId, siteId, clockOutTime, totalHours) {
         </div>
       </div>
     `;
-
-    const clockOutTimeFormatted = moment(clockOutTime)
-      .tz("America/Los_Angeles")
-      .format("hh:mm A");
 
     await createNotification({
       title: `Clock-Out-By - ${officerName}`,
