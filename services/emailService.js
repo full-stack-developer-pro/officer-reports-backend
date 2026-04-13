@@ -1153,6 +1153,43 @@ async function sendClockOutMissedNotification(
       </div>
     `;
 
+    const adminUsers = await Officer.find({ role: { $in: ["admin", "superadmin"] } }).select("_id");
+
+    if (adminUsers.length) {
+      const adminIds = adminUsers.map((admin) => admin._id);
+      const adminTokens = await UserToken.find({
+        userId: { $in: adminIds },
+      });
+
+      const tokensList = adminTokens
+        .map((token) => token.fcmToken)
+        .filter(Boolean);
+
+      if (tokensList.length) {
+        const title = `🚨 Missed Clock-Out - ${officerName}`;
+        const body = `${officerName} did not clock out at ${siteName}. Shift ended at ${shiftEndTime.format("h:mm A")}.`;
+
+        const dataPayload = {
+          type: "clockout_missed",
+          officerId: officerId?.toString(),
+          siteId: siteId?.toString(),
+          officerName: officerName,
+          siteName: siteName,
+          shiftEndTime: shiftEndTime.toISOString(),
+        };
+
+        const link = "https://officer-apps.vercel.app";
+
+        await NotificationService.sendToTokens(
+          tokensList,
+          title,
+          body,
+          dataPayload,
+          link
+        );
+      }
+    }
+
     await createNotification({
       title: "Missed Clock-Out",
       message: `${officerName} did not clock out at ${siteName}.`,
@@ -1211,6 +1248,48 @@ async function sendHourlyReportEmail({
         </p>
       </div>
     `;
+
+    const adminUsers = await Officer.find({ role: { $in: ["admin", "superadmin"] } }).select("_id");
+
+    if (adminUsers.length) {
+      const adminIds = adminUsers.map((admin) => admin._id);
+      const adminTokens = await UserToken.find({
+        userId: { $in: adminIds },
+      });
+
+      const tokensList = adminTokens
+        .map((token) => token.fcmToken)
+        .filter(Boolean);
+
+      if (tokensList.length) {
+        const title = `📝 New Hourly Report - ${officerName}`;
+        const body = `New hourly report submitted by ${officerName} at ${siteName}`;
+
+        const dataPayload = {
+          type: "hourly_report",
+          officerName: officerName,
+          siteName: siteName,
+          notes: notes || "",
+          timestamp: timestamp.toISOString(),
+        };
+
+        const link = "https://officer-apps.vercel.app";
+
+        await NotificationService.sendToTokens(
+          tokensList,
+          title,
+          body,
+          dataPayload,
+          link
+        );
+      }
+    }
+
+    await createNotification({
+      title: `New Hourly Report - ${officerName}`,
+      message: `Hourly report submitted by ${officerName} at ${siteName}`,
+      type: "hourly_report",
+    });
 
     await sendEmail(
       ["gurleenkaur58881@gmail.com"],

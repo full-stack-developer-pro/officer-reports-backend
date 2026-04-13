@@ -97,7 +97,25 @@ const sendToTokens = async (
     },
   };
 
-  return await admin.messaging().sendEachForMulticast(message);
+  const response = await admin.messaging().sendEachForMulticast(message);
+
+  const failedTokens = [];
+  response.responses.forEach((resp, index) => {
+    if (!resp.success) {
+      const errorCode = resp.error?.code;
+      console.log(`Failed token ${tokens[index]}: ${errorCode}`);
+      if (errorCode === 'messaging/registration-token-not-registered' ||
+          errorCode === 'messaging/invalid-registration-token') {
+        failedTokens.push(tokens[index]);
+      }
+    }
+  });
+
+  if (failedTokens.length > 0) {
+    console.log(`Found ${failedTokens.length} invalid FCM tokens (not removing):`, failedTokens);
+  }
+
+  return response;
 };
 
 const stringifyData = (data) => {
