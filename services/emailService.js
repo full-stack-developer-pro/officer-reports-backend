@@ -3,10 +3,10 @@ const moment = require('moment-timezone');
 const Officer = require('../models/officersModel');
 const Site = require('../models/sitesModel');
 const IncidentReport = require("../models/incidentReportModel");
-const createNotification = require('./notificationService');
 const axios = require('axios');
 const NotificationService = require('./notificationService');
 const UserToken = require('../models/fcmTokenModel');
+const createNotification = require('./notificationService');
 
 async function sendEmail(to, subject, htmlContent) {
   try {
@@ -286,7 +286,9 @@ async function sendClockOutEmail(userId, siteId, clockOutTime, totalHours) {
       const adminTokens = await UserToken.find({
         userId: { $in: adminIds },
       });
-      const tokensList = adminTokens.map((token) => token.token);
+      const tokensList = adminTokens
+        .map((token) => token.fcmToken)
+        .filter(Boolean);
 
       if (tokensList.length) {
         const title = `Clock-Out Alert: ${officerName}`;
@@ -552,6 +554,41 @@ async function sendIncidentReportEmail(incidentReportId) {
       </div>
     `;
 
+    const adminUsers = await Officer.find({ role: { $in: ["admin", "superadmin"] } }).select("_id");
+
+    if (adminUsers.length) {
+      const adminIds = adminUsers.map((admin) => admin._id);
+      const adminTokens = await UserToken.find({
+        userId: { $in: adminIds },
+      });
+
+      const tokensList = adminTokens
+        .map((token) => token.fcmToken)
+        .filter(Boolean);
+
+      if (tokensList.length) {
+        const title = `🚨 Incident Report: ${incidentType}`;
+        const body = `New incident reported by ${officerName} at ${siteName}. Report #${reportNumber}`;
+        const dataPayload = {
+          type: "incident_report",
+          incidentId: incidentReportId.toString(),
+          officerId: incident.userId?._id?.toString() || incident.userId?.toString(),
+          siteId: incident.clientSiteId?._id?.toString() || incident.clientSiteId?.toString(),
+          reportNumber: reportNumber,
+          incidentType: incidentType,
+        };
+        const link = "https://officer-apps.vercel.app";
+
+        await NotificationService.sendToTokens(
+          tokensList,
+          title,
+          body,
+          dataPayload,
+          link
+        );
+      }
+    }
+
     await createNotification({
       title: `Incident Report - ${incidentType}`,
       message: `New incident reported by ${officerName} at ${siteName}`,
@@ -603,6 +640,47 @@ async function sendVacationRequestNotification(adminEmail, vacationData) {
     `;
 
     const result = await sendEmail(adminEmail, subject, htmlContent);
+
+    const adminUsers = await Officer.find({ role: { $in: ["admin", "superadmin"] } }).select("_id");
+
+    if (adminUsers.length) {
+      const adminIds = adminUsers.map((admin) => admin._id);
+      const adminTokens = await UserToken.find({
+        userId: { $in: adminIds },
+      });
+
+      const tokensList = adminTokens
+        .map((token) => token.fcmToken)
+        .filter(Boolean);
+
+      if (tokensList.length) {
+        const employeeName = vacationData.employeeName || vacationData.emailAddress || "An employee";
+        const startDate = new Date(vacationData.startDate).toLocaleDateString();
+        const endDate = new Date(vacationData.endDate).toLocaleDateString();
+
+        const title = `📋 Vacation Request - ${employeeName}`;
+        const body = `New vacation request from ${startDate} to ${endDate}. Reason: ${vacationData.reason}`;
+
+        const dataPayload = {
+          type: "vacation_request",
+          officerId: vacationData.userId?.toString(),
+          reason: vacationData.reason,
+          startDate: vacationData.startDate.toISOString(),
+          endDate: vacationData.endDate.toISOString(),
+          employeeEmail: vacationData.emailAddress,
+        };
+
+        const link = "https://officer-apps.vercel.app";
+
+        await NotificationService.sendToTokens(
+          tokensList,
+          title,
+          body,
+          dataPayload,
+          link
+        );
+      }
+    }
 
     await createNotification({
       title: 'New Vacation Request',
@@ -972,6 +1050,43 @@ async function sendBreakNotification(
 
       </div>
     `;
+
+    const adminUsers = await Officer.find({ role: { $in: ["admin", "superadmin"] } }).select("_id");
+
+    if (adminUsers.length) {
+      const adminIds = adminUsers.map((admin) => admin._id);
+      const adminTokens = await UserToken.find({
+        userId: { $in: adminIds },
+      });
+
+      const tokensList = adminTokens
+        .map((token) => token.fcmToken)
+        .filter(Boolean);
+
+      if (tokensList.length) {
+        const title = `⚠️ Break Not Taken - ${officerName}`;
+        const body = `${officerName} has not taken a break at ${siteName}. Shift ends at ${shiftEndTime.format("h:mm A")}.`;
+
+        const dataPayload = {
+          type: "break_alert",
+          officerId: officerId?.toString(),
+          siteId: siteId?.toString(),
+          officerName: officerName,
+          siteName: siteName,
+          shiftEndTime: shiftEndTime.toISOString(),
+        };
+
+        const link = "https://officer-apps.vercel.app";
+
+        await NotificationService.sendToTokens(
+          tokensList,
+          title,
+          body,
+          dataPayload,
+          link
+        );
+      }
+    }
 
     await createNotification({
       title: `Break Not Taken`,
