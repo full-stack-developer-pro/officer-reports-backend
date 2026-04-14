@@ -10,8 +10,6 @@ const createNotification = async (data) => {
   }
 };
 
-module.exports = createNotification;
-
 
 const sendToUser = async (userId, title, body, data = {}, link = null) => {
   const userToken = await UserToken.findOne({ userId });
@@ -127,6 +125,7 @@ const stringifyData = (data) => {
 };
 
 module.exports = {
+  createNotification,
   sendToUser,
   sendToMultipleUsers,
   sendToTokens

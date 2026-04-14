@@ -6,7 +6,7 @@ const IncidentReport = require("../models/incidentReportModel");
 const axios = require('axios');
 const NotificationService = require('./notificationService');
 const UserToken = require('../models/fcmTokenModel');
-const createNotification = require('./notificationService');
+const { createNotification } = require('./notificationService');
 
 async function sendEmail(to, subject, htmlContent) {
   try {

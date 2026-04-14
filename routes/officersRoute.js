@@ -26,5 +26,7 @@ app.get("/fired-history/:userId", checkUserAuth, Controller.getOfficerFiredHisto
 app.post("/rehire", checkUserAuth, Controller.officerRehire);
 app.get("/with-schedules", checkUserAuth, Controller.getOfficersWithSchedules);
 app.post("/fcm-token", checkUserAuth, Controller.saveFCMToken);
+app.post("/upload-photos", checkUserAuth, upload.array("photos"), Controller.officerPhotos);
+app.get("/photos/:userId", checkUserAuth, Controller.getOfficerPhotos);
 
 module.exports = (app);

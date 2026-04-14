@@ -1,6 +1,7 @@
 const Officer = require("../models/officersModel");
 const Schedule = require("../models/scheduleModel");
 const OfficerFire = require("../models/fireOfficerModel");
+const OfficerPhotos = require("../models/officerPhotosModel");
 const response = require("../services/response");
 const bcryptService = require("../services/bcryptService");
 const jwtService = require("../services/jwtService");
@@ -1160,5 +1161,79 @@ module.exports.saveFCMToken = async (req, res) => {
   } catch (error) {
     console.error('Error saving token:', error);
     res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+};
+
+module.exports.officerPhotos = async (req, res) => {
+  try {
+    const userId = req.info._id;
+
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "No files uploaded",
+        data: null,
+      });
+    }
+
+    const photos = req.files.map((file) => ({
+      fieldname: file.fieldname,
+      filename: file.filename,
+      mimetype: file.mimetype,
+      size: file.size,
+      path: file.path,
+    }));
+
+    const officerPhotoBucket = new OfficerPhotos({
+      userId,
+      photos,
+    });
+
+    const savedPhotos = await officerPhotoBucket.save();
+
+    return res.status(201).json({
+      success: true,
+      message: "Photos uploaded successfully",
+      data: savedPhotos,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      data: null,
+    });
+  }
+};
+
+module.exports.getOfficerPhotos = async (req, res) => {
+  try {
+    const userId = req.params.userId;
+    const photoBucket = await OfficerPhotos.findOne({ userId })
+    .populate("userId", "firstName lastName emailAddress employeeNumber")
+    .sort({ createdAt: -1 });
+
+    if (!photoBucket) {
+      return res.status(404).json({
+        success: false,
+        message: "No photos found for this officer",
+        data: null,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Photos retrieved successfully",
+      data: photoBucket,
+    });
+  }
+
+  catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      data: null,
+    });
   }
 };

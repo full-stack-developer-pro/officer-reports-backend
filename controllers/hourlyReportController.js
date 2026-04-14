@@ -2,7 +2,7 @@ const HourlyReport = require("../models/hourlyReportModel");
 const Site = require("../models/sitesModel");
 const Officer = require("../models/officersModel");
 const { sendHourlyReportEmail } = require("../services/emailService");
-const createNotification = require("../services/notificationService");
+const { createNotification } = require("../services/notificationService");
 
 module.exports.createHourlyReport = async (req, res) => {
     try {
@@ -19,15 +19,7 @@ module.exports.createHourlyReport = async (req, res) => {
 
         const hourlyReport = new HourlyReport({ userId, clientSiteId, notes, attachments });
         await hourlyReport.save();
-
-        await createNotification({
-            title: "New Hourly Report",
-            message: `A new hourly report has been submitted.`,
-            type: "hourly_report",
-            siteId: clientSiteId,
-            officerId: userId
-        });
-
+        
         const officerName = await Officer.findById(userId).then(officer => `${officer.firstName} ${officer.lastName}`);
         const siteName = await Site.findById(clientSiteId).then(site => site.siteName);
 

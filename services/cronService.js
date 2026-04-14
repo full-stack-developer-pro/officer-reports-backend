@@ -1,7 +1,7 @@
 const Officer = require("../models/officersModel");
 const Tool = require("../models/toolModel");
 const emailService = require("./emailService");
-const createNotification = require("./notificationService");
+const { createNotification } = require("./notificationService");
 const Schedule = require("../models/scheduleModel");
 const ClockInOut = require("../models/clockInOutModel");
 const Site = require("../models/sitesModel");
