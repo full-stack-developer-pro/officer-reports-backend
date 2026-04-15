@@ -736,17 +736,40 @@ async function checkBreakNotTaken() {
   try {
     const nowPT = moment().tz("America/Los_Angeles");
 
-    const targetStartPT = nowPT.clone().add(2, "hours").subtract(30, "seconds");
-    const targetEndPT = nowPT.clone().add(2, "hours").add(30, "seconds");
-
     const schedules = await Schedule.aggregate([
       { $unwind: "$dates" },
       {
         $match: {
           "dates.breakNotified": false,
-          "dates.endDateTime": {
-            $gte: targetStartPT.toDate(),
-            $lte: targetEndPT.toDate(),
+          $expr: {
+            $and: [
+              {
+                $gte: [
+                  {
+                    $dateDiff: {
+                      startDate: "$$NOW",
+                      endDate: "$dates.endDateTime",
+                      unit: "minute",
+                      timezone: "America/Los_Angeles",
+                    },
+                  },
+                  120,
+                ],
+              },
+              {
+                $lt: [
+                  {
+                    $dateDiff: {
+                      startDate: "$$NOW",
+                      endDate: "$dates.endDateTime",
+                      unit: "minute",
+                      timezone: "America/Los_Angeles",
+                    },
+                  },
+                  121,
+                ],
+              },
+            ],
           },
         },
       },
@@ -796,7 +819,7 @@ async function checkBreakNotTaken() {
 
       if (breakExists) continue;
 
-      const shiftEndPT = moment.utc(d.endDateTime).tz("America/Los_Angeles");
+      const shiftEnd = moment(d.endDateTime);
 
       const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
       const phoneNumber = sch.officer.phoneNumber;
@@ -806,7 +829,7 @@ async function checkBreakNotTaken() {
         officerName,
         phoneNumber,
         siteName,
-        shiftEndPT,
+        shiftEnd,
         nowPT,
         sch.officerId,
         sch.siteId
@@ -830,20 +853,40 @@ async function checkClockOutMissed() {
   try {
     const nowPT = moment().tz("America/Los_Angeles");
 
-    const baseStartPT = nowPT.clone().subtract(30, "seconds");
-    const baseEndPT = nowPT.clone().add(30, "seconds");
-
-    const windowStart = baseStartPT.clone().subtract(20, "minutes");
-    const windowEnd = baseEndPT.clone().subtract(20, "minutes");
-
     const schedules = await Schedule.aggregate([
       { $unwind: "$dates" },
       {
         $match: {
           "dates.clockOutNotified": false,
-          "dates.endDateTime": {
-            $gte: windowStart.toDate(),
-            $lte: windowEnd.toDate(),
+          $expr: {
+            $and: [
+              {
+                $gte: [
+                  {
+                    $dateDiff: {
+                      startDate: "$dates.endDateTime",
+                      endDate: "$$NOW",
+                      unit: "minute",
+                      timezone: "America/Los_Angeles",
+                    },
+                  },
+                  20,
+                ],
+              },
+              {
+                $lt: [
+                  {
+                    $dateDiff: {
+                      startDate: "$dates.endDateTime",
+                      endDate: "$$NOW",
+                      unit: "minute",
+                      timezone: "America/Los_Angeles",
+                    },
+                  },
+                  21,
+                ],
+              },
+            ],
           },
         },
       },
@@ -884,7 +927,7 @@ async function checkClockOutMissed() {
 
       if (!activeSession) continue;
 
-      const shiftEndPT = moment.utc(d.endDateTime).tz("America/Los_Angeles");
+      const shiftEnd = moment(d.endDateTime);
 
       const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
       const phoneNumber = sch.officer.phoneNumber;
@@ -894,7 +937,7 @@ async function checkClockOutMissed() {
         officerName,
         phoneNumber,
         siteName,
-        shiftEndPT,
+        shiftEnd,
         nowPT,
         sch.officerId,
         sch.siteId

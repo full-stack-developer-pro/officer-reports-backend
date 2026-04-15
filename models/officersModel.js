@@ -44,6 +44,7 @@ const officersSchema = new mongoose.Schema(
     assignSiteIds: [{ type: mongoose.Schema.ObjectId, ref: "Site" }],
     organizationId: { type: mongoose.Schema.ObjectId, ref: "Officer" },
     isSupervisor: { type: Boolean, default: false },
+    isArmed: { type: Boolean, default: false },
     customerSourceId: { type: Number },
     payrollEmployeeNumber: { type: String },
     overtimePaidWeekly: { type: Boolean, default: false },

@@ -50,6 +50,7 @@ module.exports.officerCreate = async (req, res) => {
       payRate,
       payRateOvertime,
       payRateOvertime2,
+      isArmed
     } = req.body;
 
     const normalizedGroup = organizationGroup === "" ? null : organizationGroup;
@@ -176,6 +177,7 @@ module.exports.officerCreate = async (req, res) => {
       hireDate,
       notes,
       isPermanent,
+      isArmed,
       organizationGroup: normalizedGroup,
       profileImage: profileImageFile,
     });
@@ -210,7 +212,6 @@ module.exports.officerUpdate = async (req, res) => {
       pushoverKey,
       address1,
       address2,
-      organizationId,
       city,
       state,
       postalCode,
@@ -233,6 +234,7 @@ module.exports.officerUpdate = async (req, res) => {
       isActive,
       notes,
       organizationGroup,
+      isArmed
     } = req.body;
 
     const normalizedGroup = organizationGroup === "" ? null : organizationGroup;
@@ -282,7 +284,6 @@ module.exports.officerUpdate = async (req, res) => {
       postalCode,
       country,
       assignSiteIds,
-      //organizationId,
       timeZoneId,
       payrollEmployeeNumber,
       overtimePaidWeekly,
@@ -301,6 +302,7 @@ module.exports.officerUpdate = async (req, res) => {
       isPermanent,
       organizationGroup: normalizedGroup,
       notes,
+      isArmed
     };
 
     const updateQuery = { $set: updateFields };
@@ -371,62 +373,6 @@ module.exports.officerUpdate = async (req, res) => {
     const updatedData = await Officer.findByIdAndUpdate(_id, updateQuery, {
       new: true,
     });
-
-    // const files = req.files || [];
-
-    // const profileImageFile = files.find(file => file.fieldname === 'profileImage');
-    // if (profileImageFile) {
-    //   updateFields.profileImage = profileImageFile;
-    // } else {
-    //   updateFields.profileImage = officer.profileImage;
-    // }
-
-    // const fixedDocuments = ["handbook", "i9", "w4", "employeeRecord"];
-
-    // fixedDocuments.forEach(field => {
-    //   const file = files.find(f => f.fieldname === field);
-    //   updateFields[field] = file || officer[field];
-    // });
-
-    // if (req.body.documentDetails === '[]') {
-    //   updateFields.documentDetails = [];
-    // } else if (req.body.documentName || req.body.documentNumber) {
-    //   const files = req.files.filter(file => file.fieldname.startsWith('documentFile['));
-    //   const fileMap = {};
-
-    //   files.forEach(file => {
-    //     const match = file.fieldname.match(/documentFile\[(\d+)\]/);
-    //     if (match) {
-    //       const index = parseInt(match[1]);
-    //       fileMap[index] = file;
-    //     }
-    //   });
-
-    //   const docNames = req.body.documentName || [];
-    //   const docNumbers = req.body.documentNumber || [];
-    //   const startDates = req.body.startDate || [];
-    //   const expiryDates = req.body.expiryDate || [];
-
-    //   const totalDocs = Array.isArray(docNames) ? docNames.length : (docNames ? 1 : 0);
-    //   const documentDetails = [];
-
-    //   for (let i = 0; i < totalDocs; i++) {
-    //     const doc = {
-    //       documentName: Array.isArray(docNames) ? docNames[i] : docNames,
-    //       documentNumber: Array.isArray(docNumbers) ? docNumbers[i] || null : docNumbers || null,
-    //       startDate: Array.isArray(startDates) ? startDates[i] || null : startDates || null,
-    //       expiryDate: Array.isArray(expiryDates) ? expiryDates[i] || null : expiryDates || null,
-    //       documentFile: fileMap[i] || null
-    //     };
-    //     documentDetails.push(doc);
-    //   }
-
-    //   updateFields.documentDetails = documentDetails;
-    // } else {
-    //   updateFields.documentDetails = officer.documentDetails;
-    // }
-
-    // const updatedData = await Officer.findByIdAndUpdate(_id, updateFields, { new: true });
 
     return res.status(200).json({
       success: true,
