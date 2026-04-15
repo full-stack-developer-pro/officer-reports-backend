@@ -44,28 +44,6 @@ const getActiveShift = async (userId) => {
   }).populate('clockInOutId');
 };
 
-// async function createOrUpdateTimeSheet({ userId, clientSiteId, endClock }) {
-//   const activeSession = await ActiveSession.findOne({ userId, isActive: true });
-//   if (!activeSession || !activeSession.clockIds?.length) return null;
-//   const shiftStart = await ClockInOut.findOne({
-//     _id: { $in: activeSession.clockIds },
-//     clockInType: 1
-//   }).sort({ inDate: 1 });
-//   if (!shiftStart) return null;
-//   const totalMinutes = Math.floor((endClock.outDate - shiftStart.inDate) / 60000);
-//   const totalHours = formatHoursAndMinutesByMinutes(Math.max(0, totalMinutes));
-//   return await TimeSheet.findOneAndUpdate({ clockInOutId: endClock._id },
-//     {
-//       userId,
-//       clientSiteId,
-//       clockInOutId: endClock._id,
-//       clockIds: activeSession.clockIds,
-//       startDateTime: shiftStart.inDateLocal,
-//       endDateTime: endClock.outDateLocal, totalHours
-//     },
-//     { upsert: true, new: true });
-// }
-
 async function createOrUpdateTimeSheet({ userId, clientSiteId, endClock }) {
   const activeSession = await ActiveSession.findOne({
     userId,

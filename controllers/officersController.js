@@ -733,6 +733,8 @@ module.exports.officerFire = async (req, res) => {
 
     await Officer.findByIdAndUpdate(userId, { isActive: false, isFired: true });
 
+    await Schedule.deleteMany({ officerId: userId });
+
     return res.status(201).json({
       success: true,
       message: "Officer Fire Record Created Successfully",

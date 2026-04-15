@@ -601,6 +601,10 @@ module.exports.getStatistics = async (req, res) => {
           siteAddress: "$site.address1",
           startDateTime: "$todaySchedule.startDateTime",
           endDateTime: "$todaySchedule.endDateTime",
+          clockInOutId: "$clock._id",
+          clockInTime: "$clock.inDateLocal",
+          clockInType: "$clock.clockInType",
+          clockStatus: "$clock.isComplete",
           createdAt: 1,
           status: {
             $cond: {
