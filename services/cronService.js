@@ -736,40 +736,19 @@ async function checkBreakNotTaken() {
   try {
     const nowPT = moment().tz("America/Los_Angeles");
 
+    const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
+
+    const minTime = nowFakeUTC.clone().add(120, "minutes").toDate();
+    const maxTime = nowFakeUTC.clone().add(125, "minutes").toDate();
+
     const schedules = await Schedule.aggregate([
       { $unwind: "$dates" },
       {
         $match: {
           "dates.breakNotified": false,
-          $expr: {
-            $and: [
-              {
-                $gte: [
-                  {
-                    $dateDiff: {
-                      startDate: "$$NOW",
-                      endDate: "$dates.endDateTime",
-                      unit: "minute",
-                      timezone: "America/Los_Angeles",
-                    },
-                  },
-                  120,
-                ],
-              },
-              {
-                $lt: [
-                  {
-                    $dateDiff: {
-                      startDate: "$$NOW",
-                      endDate: "$dates.endDateTime",
-                      unit: "minute",
-                      timezone: "America/Los_Angeles",
-                    },
-                  },
-                  121,
-                ],
-              },
-            ],
+          "dates.endDateTime": {
+            $gte: minTime,
+            $lt: maxTime,
           },
         },
       },
@@ -819,7 +798,7 @@ async function checkBreakNotTaken() {
 
       if (breakExists) continue;
 
-      const shiftEnd = moment(d.endDateTime);
+      const shiftEnd = moment.utc(d.endDateTime);
 
       const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
       const phoneNumber = sch.officer.phoneNumber;
@@ -853,40 +832,19 @@ async function checkClockOutMissed() {
   try {
     const nowPT = moment().tz("America/Los_Angeles");
 
+    const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
+
+    const minTime = nowFakeUTC.clone().subtract(25, "minutes").toDate();
+    const maxTime = nowFakeUTC.clone().subtract(20, "minutes").toDate();
+
     const schedules = await Schedule.aggregate([
       { $unwind: "$dates" },
       {
         $match: {
           "dates.clockOutNotified": false,
-          $expr: {
-            $and: [
-              {
-                $gte: [
-                  {
-                    $dateDiff: {
-                      startDate: "$dates.endDateTime",
-                      endDate: "$$NOW",
-                      unit: "minute",
-                      timezone: "America/Los_Angeles",
-                    },
-                  },
-                  20,
-                ],
-              },
-              {
-                $lt: [
-                  {
-                    $dateDiff: {
-                      startDate: "$dates.endDateTime",
-                      endDate: "$$NOW",
-                      unit: "minute",
-                      timezone: "America/Los_Angeles",
-                    },
-                  },
-                  21,
-                ],
-              },
-            ],
+          "dates.endDateTime": {
+            $gte: minTime,
+            $lt: maxTime,
           },
         },
       },
@@ -927,7 +885,7 @@ async function checkClockOutMissed() {
 
       if (!activeSession) continue;
 
-      const shiftEnd = moment(d.endDateTime);
+      const shiftEnd = moment.utc(d.endDateTime);
 
       const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
       const phoneNumber = sch.officer.phoneNumber;

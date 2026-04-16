@@ -479,6 +479,10 @@ module.exports.getStatistics = async (req, res) => {
     const todayStart = moment().tz(timezone).startOf('day').toDate();
     const todayEnd = moment().tz(timezone).endOf('day').toDate();
 
+    const now = moment().tz("America/Los_Angeles").toDate();
+    const startOfDay = moment().tz("America/Los_Angeles").startOf("day").toDate();
+    const endOfDay = moment().tz("America/Los_Angeles").endOf("day").toDate();
+
     const dutyList = await ActiveSession.aggregate([
       { $match: { isActive: true } },
       {
@@ -519,8 +523,9 @@ module.exports.getStatistics = async (req, res) => {
           let: {
             officerId: "$userId",
             siteId: "$clientSiteId",
-            sessionTime: "$createdAt",
-            sessionDate: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }
+            now: now,
+            startOfDay: startOfDay,
+            endOfDay: endOfDay
           },
           pipeline: [
             {
@@ -534,44 +539,51 @@ module.exports.getStatistics = async (req, res) => {
               }
             },
             { $unwind: "$dates" },
+
+            {
+              $addFields: {
+                isActiveShift: {
+                  $and: [
+                    { $lte: ["$dates.startDateTime", "$$now"] },
+                    { $gte: ["$dates.endDateTime", "$$now"] }
+                  ]
+                },
+
+                isTodayShift: {
+                  $and: [
+                    { $gte: ["$dates.startDateTime", "$$startOfDay"] },
+                    { $lte: ["$dates.startDateTime", "$$endOfDay"] }
+                  ]
+                },
+
+                isPastShift: {
+                  $lt: ["$dates.endDateTime", "$$now"]
+                }
+              }
+            },
+
             {
               $match: {
                 $expr: {
                   $or: [
-                    {
-                      $and: [
-                        { $lte: ["$dates.startDateTime", "$$sessionTime"] },
-                        { $gte: ["$dates.endDateTime", "$$sessionTime"] }
-                      ]
-                    },
-                    {
-                      $eq: [
-                        { $dateToString: { format: "%Y-%m-%d", date: "$dates.startDateTime" } },
-                        "$$sessionDate"
-                      ]
-                    }
+                    "$isActiveShift",
+                    "$isTodayShift",
+                    "$isPastShift"
                   ]
                 }
               }
             },
+
             {
-              $addFields: {
-                matchPriority: {
-                  $cond: [
-                    {
-                      $and: [
-                        { $lte: ["$dates.startDateTime", "$$sessionTime"] },
-                        { $gte: ["$dates.endDateTime", "$$sessionTime"] }
-                      ]
-                    },
-                    1,
-                    2
-                  ]
-                }
+              $sort: {
+                isActiveShift: -1,
+                isTodayShift: -1,
+                "dates.startDateTime": -1
               }
             },
-            { $sort: { matchPriority: 1 } },
+
             { $limit: 1 },
+
             {
               $project: {
                 _id: 0,
@@ -585,7 +597,8 @@ module.exports.getStatistics = async (req, res) => {
       },
       {
         $addFields: {
-          todaySchedule: { $arrayElemAt: ["$todaySchedule", 0] }
+          todaySchedule: { $arrayElemAt: ["$todaySchedule", 0] },
+          now: now
         }
       },
       {
@@ -593,6 +606,7 @@ module.exports.getStatistics = async (req, res) => {
           _id: 1,
           userId: 1,
           clientSiteId: 1,
+          createdAt: 1,
           firstName: "$officer.firstName",
           lastName: "$officer.lastName",
           phoneNumber: "$officer.phoneNumber",
@@ -605,21 +619,45 @@ module.exports.getStatistics = async (req, res) => {
           clockInTime: "$clock.inDateLocal",
           clockInType: "$clock.clockInType",
           clockStatus: "$clock.isComplete",
-          createdAt: 1,
-          status: {
-            $cond: {
-              if: {
-                $eq: [
-                  { $ifNull: ["$todaySchedule.startDateTime", null] },
-                  null
+
+          shiftTimeOver: {
+            $cond: [
+              {
+                $and: [
+                  { $ne: ["$clock.inDate", null] },
+                  {
+                    $gt: [
+                      { $subtract: ["$now", "$clock.inDate"] },
+                      1000 * 60 * 60 * 12
+                    ]
+                  }
                 ]
               },
+              true,
+              {
+                $cond: [
+                  {
+                    $and: [
+                      { $ne: ["$todaySchedule.endDateTime", null] },
+                      { $lt: ["$todaySchedule.endDateTime", "$now"] }
+                    ]
+                  },
+                  true,
+                  false
+                ]
+              }
+            ]
+          },
+          status: {
+            $cond: {
+              if: { $eq: ["$clock.isComplete", true] },
               then: "old session",
               else: "active"
             }
           }
         }
       },
+
       { $sort: { createdAt: -1 } }
     ]);
 
