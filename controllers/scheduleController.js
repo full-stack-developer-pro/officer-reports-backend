@@ -252,6 +252,12 @@ module.exports.updateSchedule = async (req, res) => {
 
             await schedule.save();
 
+            await Officer.findByIdAndUpdate(
+                schedule.officerId,
+                { $addToSet: { assignSiteIds: schedule.siteId } },
+                { new: true }
+            );
+
             sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "slot");
 
             return res.status(200).json({
@@ -264,25 +270,6 @@ module.exports.updateSchedule = async (req, res) => {
         if (from && to && Array.isArray(times)) {
             const fromDate = new Date(from);
             const toDate = new Date(to);
-
-            // const overlappingSchedule = await Schedule.findOne({
-            //     _id: { $ne: scheduleId },
-            //     officerId,
-            //     $or: [
-            //         { from: { $lt: toDate }, to: { $gt: fromDate } },
-            //         { from: { $gte: fromDate, $lt: toDate } },
-            //         { to: { $gt: fromDate, $lte: toDate } },
-            //         { from: { $lte: fromDate }, to: { $gte: toDate } }
-            //     ]
-            // });
-
-            // if (overlappingSchedule) {
-            //     return res.status(400).json({
-            //         success: false,
-            //         message: "This officer already has a schedule during the specified period.",
-            //         data: null
-            //     });
-            // }
 
             const overlappingSchedule = await Schedule.findOne({
                 _id: { $ne: scheduleId },
@@ -361,6 +348,12 @@ module.exports.updateSchedule = async (req, res) => {
             schedule.dates = dates;
 
             await schedule.save();
+
+            await Officer.findByIdAndUpdate(
+                schedule.officerId,
+                { $addToSet: { assignSiteIds: schedule.siteId } },
+                { new: true }
+            );
 
             sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "range");
 
