@@ -9,6 +9,7 @@ const ClockInOut = require("../models/clockInOutModel");
 const Vacation = require("../models/vacationRequestModel");
 const { sendEmail } = require("../services/emailService");
 const UserToken = require("../models/fcmTokenModel");
+const WorkorderSign = require("../models/workorderSignModel");
 
 module.exports.officerCreate = async (req, res) => {
   try {
@@ -1176,6 +1177,65 @@ module.exports.getOfficerPhotos = async (req, res) => {
     });
   }
 
+  catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      data: null,
+    });
+  }
+};
+
+module.exports.signToWorkOrder = async (req, res) => {
+  try {
+    const { workOrderId, sign } = req.body;
+
+    const workorderSign = new WorkorderSign({
+      workOrderId,
+      officerId: req.info._id,
+      sign,
+      signDate: new Date(),
+    });
+
+    const savedSign = await workorderSign.save();
+
+    return res.status(201).json({
+      success: true,
+      message: "Work order signature saved successfully",
+      data: savedSign,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      data: null,
+    });
+  }
+};
+
+module.exports.getWorkOrderSignature = async (req, res) => {
+  try {
+    const userId = req.info._id;
+    const signatures = await WorkorderSign.find({ officerId: userId })
+    .populate("workOrderId", "content")
+    .populate("officerId", "firstName lastName");
+
+    if (!signatures.length) {
+      return res.status(404).json({
+        success: false,
+        message: "No signatures found for this officer",
+        data: null,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Signatures retrieved successfully",
+      data: signatures,
+    });
+  }
   catch (error) {
     console.error(error);
     return res.status(500).json({

@@ -24,6 +24,7 @@ const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
 const moment = require('moment-timezone');
+const WorkorderContent = require("../models/workorderContentModel");
 
 module.exports.login = async (req, res) => {
   try {
@@ -566,16 +567,13 @@ module.exports.getStatistics = async (req, res) => {
                 }
               }
             },
-
             {
               $sort: {
                 isActiveShift: -1,
                 "dates.startDateTime": -1
               }
             },
-
             { $limit: 1 },
-
             {
               $project: {
                 _id: 0,
@@ -969,5 +967,52 @@ module.exports.markNotificationAsRead = async (req, res) => {
       message: "Internal Server Error",
       error: error.message
     });
+  }
+};
+
+module.exports.workOrderContentAdd = async (req, res) => {
+  try {
+    const { content } = req.body;
+
+    const updatedContent = await WorkorderContent.findOneAndUpdate(
+      {},
+      { content },
+      { upsert: true, new: true }
+    );
+
+    response.success = true;
+    response.message = 'Work order content saved successfully.';
+    response.data = updatedContent;
+    return res.status(200).json(response);
+  } catch (error) {
+    response.success = false;
+    response.message = 'Internal Server Error';
+    response.data = null;
+    res.status(500).json(response);
+  }
+};
+
+module.exports.getWorkOrderContent = async (req, res) => {
+  try {
+    const contentData = await WorkorderContent.findOne();
+
+    if (!contentData) {
+      response.success = false;
+      response.message = 'No work order content found.';
+      response.data = null;
+      return res.status(404).json(response);
+    }
+
+    response.success = true;
+    response.message = 'Work order content fetched successfully.';
+    response.data = contentData;
+    return res.status(200).json(response);
+  }
+
+  catch (error) {
+    response.success = false;
+    response.message = 'Internal Server Error';
+    response.data = null;
+    res.status(500).json(response);
   }
 };

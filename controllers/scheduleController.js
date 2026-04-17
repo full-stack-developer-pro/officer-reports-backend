@@ -6,6 +6,8 @@ const response = require("../services/response");
 const { sendEmail } = require('../services/emailService');
 const { sendScheduleUpdateEmail } = require('../services/emailService');
 const mongoose = require("mongoose");
+const ActiveSession = require('../models/activeStatusModel');
+const ClockInOut = require('../models/clockInOutModel');
 
 module.exports.createSchedule = async (req, res) => {
     try {
@@ -533,17 +535,29 @@ module.exports.scheduleDelete = async (req, res) => {
     try {
         const { _id } = req.params;
 
-        const Data = await Schedule.findByIdAndDelete(_id);
+        const deletedSchedule = await Schedule.findByIdAndDelete(_id);
 
-        if (!Data || Data.length === 0) {
+        if (!deletedSchedule) {
             response.success = false;
             response.message = "Schedule Not Found.";
             response.data = null;
             res.status(404).json(response);
         } else {
+            await ActiveSession.updateMany(
+                {
+                    userId: deletedSchedule.officerId,
+                    clientSiteId: deletedSchedule.siteId,
+                    isActive: true
+                },
+                {
+                    isActive: false,
+                    lastActivity: new Date()
+                }
+            );
+
             response.success = true;
             response.message = "Schedule Deleted Successfully.";
-            response.data = Data;
+            response.data = deletedSchedule;
             res.status(200).json(response);
         }
     } catch (error) {

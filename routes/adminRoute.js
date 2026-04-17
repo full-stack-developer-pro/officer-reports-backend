@@ -24,5 +24,7 @@ app.delete('/logo-remove/:adminId/:logoId', checkUserAuth, auth.superadmin, Cont
 app.get('/get-statistics', checkUserAuth, auth.superadmin, Controller.getStatistics);
 app.get('/get-notifications', checkUserAuth, auth.superadmin, Controller.getNotifications);
 app.put('/update-notification/:id', checkUserAuth, auth.superadmin, Controller.markNotificationAsRead);
+app.post('/workorder-content', checkUserAuth, Controller.workOrderContentAdd);
+app.get('/workorder-content', checkUserAuth, Controller.getWorkOrderContent);
 
 module.exports = (app);

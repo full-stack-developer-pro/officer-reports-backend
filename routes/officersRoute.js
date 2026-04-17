@@ -28,5 +28,7 @@ app.get("/with-schedules", checkUserAuth, Controller.getOfficersWithSchedules);
 app.post("/fcm-token", checkUserAuth, Controller.saveFCMToken);
 app.post("/upload-photos", checkUserAuth, upload.array("photos"), Controller.officerPhotos);
 app.get("/photos/:userId", checkUserAuth, Controller.getOfficerPhotos);
+app.post("/sign-workorder", checkUserAuth, Controller.signToWorkOrder);
+app.get("/sign-workorder", checkUserAuth, Controller.getWorkOrderSignature);
 
 module.exports = (app);
