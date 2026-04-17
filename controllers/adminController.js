@@ -972,18 +972,35 @@ module.exports.markNotificationAsRead = async (req, res) => {
 
 module.exports.workOrderContentAdd = async (req, res) => {
   try {
-    const { content } = req.body;
+    const { content, title, organizationId } = req.body;
 
-    const updatedContent = await WorkorderContent.findOneAndUpdate(
-      {},
-      { content },
-      { upsert: true, new: true }
-    );
+    if (!organizationId) {
+      response.success = false;
+      response.message = 'Organization ID is required.';
+      response.data = null;
+      return res.status(400).json(response);
+    }
+    const existingContent = await WorkorderContent.findOne({ organizationId })
+    
+    if (existingContent) {
+      response.success = false;
+      response.message = 'Work order for this organization already exists.';
+      response.data = null;
+      return res.status(409).json(response);
+    }
+    const newContent = new WorkorderContent({
+      content,
+      title,
+      organizationId
+    });
+
+    await newContent.save();
 
     response.success = true;
-    response.message = 'Work order content saved successfully.';
-    response.data = updatedContent;
-    return res.status(200).json(response);
+    response.message = 'Work order content created successfully.';
+    response.data = newContent;
+    res.status(201).json(response);
+
   } catch (error) {
     response.success = false;
     response.message = 'Internal Server Error';
@@ -992,27 +1009,63 @@ module.exports.workOrderContentAdd = async (req, res) => {
   }
 };
 
+module.exports.workOrderContentUpdate = async (req, res) => {
+  try {
+    const { organizationId } = req.params;
+    const { content, title } = req.body;
+
+    const existingContent = await WorkorderContent.findOne({ organizationId });
+
+    if (!existingContent) {
+      response.success = false;
+      response.message = 'Work order content not found for this organization.';
+      response.data = null;
+      return res.status(404).json(response);
+    }
+
+    if (content !== undefined) existingContent.content = content;
+    if (title !== undefined) existingContent.title = title;
+
+    await existingContent.save();
+
+    response.success = true;
+    response.message = 'Work order content updated successfully.';
+    response.data = existingContent;
+    return res.status(200).json(response);
+  } catch (error) {
+    response.success = false;
+    response.message = 'Internal Server Error';
+    response.data = null;
+    return res.status(500).json(response);
+  }
+};
+
 module.exports.getWorkOrderContent = async (req, res) => {
   try {
-    const contentData = await WorkorderContent.findOne();
+    const { organizationId } = req.params;
 
-    if (!contentData) {
+    const content = await WorkorderContent.findOne({ organizationId })
+    .populate({
+        path: "organizationId",
+        select: "firstName lastName emailAddress phoneNumber"
+      });
+
+    if (!content) {
       response.success = false;
-      response.message = 'No work order content found.';
+      response.message = 'Work order content not found.';
       response.data = null;
       return res.status(404).json(response);
     }
 
     response.success = true;
     response.message = 'Work order content fetched successfully.';
-    response.data = contentData;
+    response.data = content;
     return res.status(200).json(response);
-  }
 
-  catch (error) {
+  } catch (error) {
     response.success = false;
     response.message = 'Internal Server Error';
     response.data = null;
-    res.status(500).json(response);
+    return res.status(500).json(response);
   }
 };

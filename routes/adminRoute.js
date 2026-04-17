@@ -25,6 +25,7 @@ app.get('/get-statistics', checkUserAuth, auth.superadmin, Controller.getStatist
 app.get('/get-notifications', checkUserAuth, auth.superadmin, Controller.getNotifications);
 app.put('/update-notification/:id', checkUserAuth, auth.superadmin, Controller.markNotificationAsRead);
 app.post('/workorder-content', checkUserAuth, Controller.workOrderContentAdd);
-app.get('/workorder-content', checkUserAuth, Controller.getWorkOrderContent);
+app.put('/workorder-content/:organizationId', checkUserAuth, Controller.workOrderContentUpdate);
+app.get('/workorder-content/:organizationId', checkUserAuth, Controller.getWorkOrderContent);
 
 module.exports = (app);
