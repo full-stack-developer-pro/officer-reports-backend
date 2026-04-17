@@ -479,7 +479,12 @@ module.exports.getStatistics = async (req, res) => {
     const todayStart = moment().tz(timezone).startOf('day').toDate();
     const todayEnd = moment().tz(timezone).endOf('day').toDate();
 
-    const now = moment().tz("America/Los_Angeles").toDate();
+    const nowPT = moment().tz(timezone);
+
+    const now = moment
+      .utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"))
+      .toDate();
+    console.log("Current Time (PT):", now);
     const startOfDay = moment().tz("America/Los_Angeles").startOf("day").toDate();
     const endOfDay = moment().tz("America/Los_Angeles").endOf("day").toDate();
 
@@ -548,28 +553,18 @@ module.exports.getStatistics = async (req, res) => {
                     { $gte: ["$dates.endDateTime", "$$now"] }
                   ]
                 },
-
                 isTodayShift: {
                   $and: [
                     { $gte: ["$dates.startDateTime", "$$startOfDay"] },
                     { $lte: ["$dates.startDateTime", "$$endOfDay"] }
                   ]
-                },
-
-                isPastShift: {
-                  $lt: ["$dates.endDateTime", "$$now"]
                 }
               }
             },
-
             {
               $match: {
                 $expr: {
-                  $or: [
-                    "$isActiveShift",
-                    "$isTodayShift",
-                    "$isPastShift"
-                  ]
+                  $or: ["$isActiveShift", "$isTodayShift"]
                 }
               }
             },
@@ -577,7 +572,6 @@ module.exports.getStatistics = async (req, res) => {
             {
               $sort: {
                 isActiveShift: -1,
-                isTodayShift: -1,
                 "dates.startDateTime": -1
               }
             },
@@ -622,24 +616,21 @@ module.exports.getStatistics = async (req, res) => {
 
           shiftTimeOver: {
             $cond: [
+              { $ne: ["$todaySchedule.endDateTime", null] },
               {
-                $and: [
-                  { $ne: ["$clock.inDate", null] },
-                  {
-                    $gt: [
-                      { $subtract: ["$now", "$clock.inDate"] },
-                      1000 * 60 * 60 * 12
-                    ]
-                  }
-                ]
+                $lt: ["$todaySchedule.endDateTime", "$now"]
               },
-              true,
               {
                 $cond: [
                   {
                     $and: [
-                      { $ne: ["$todaySchedule.endDateTime", null] },
-                      { $lt: ["$todaySchedule.endDateTime", "$now"] }
+                      { $ne: ["$clock.inDate", null] },
+                      {
+                        $gt: [
+                          { $subtract: ["$now", "$clock.inDate"] },
+                          1000 * 60 * 60 * 12
+                        ]
+                      }
                     ]
                   },
                   true,
@@ -662,6 +653,8 @@ module.exports.getStatistics = async (req, res) => {
     ]);
 
     const onDutyCount = dutyList.length;
+
+    // console.log("Duty List:", dutyList);
 
     const lateArrivalList = await ClockInOut.aggregate([
       {
