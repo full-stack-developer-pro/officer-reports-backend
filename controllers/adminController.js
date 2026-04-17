@@ -481,10 +481,8 @@ module.exports.getStatistics = async (req, res) => {
 
     const nowPT = moment().tz(timezone);
 
-    const now = moment
-      .utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"))
-      .toDate();
-    console.log("Current Time (PT):", now);
+    const now = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss")).toDate();
+    //console.log("Current Time (PT):", now);
     const startOfDay = moment().tz("America/Los_Angeles").startOf("day").toDate();
     const endOfDay = moment().tz("America/Los_Angeles").endOf("day").toDate();
 
