@@ -113,14 +113,6 @@ module.exports.createSchedule = async (req, res) => {
             });
         }
 
-        // if (overlappingSchedule) {
-        //     return res.status(400).json({
-        //         success: false,
-        //         message: "This officer already has an overlapping schedule (date & time).",
-        //         data: null
-        //     });
-        // }
-
         const schedule = new Schedule({
             postItem,
             instruction,
@@ -204,182 +196,390 @@ module.exports.createSchedule = async (req, res) => {
     }
 };
 
+// module.exports.updateSchedule = async (req, res) => {
+//     try {
+//         const { scheduleId } = req.params;
+//         const { slotUpdates, postItem, instruction, siteId, officerId, from, to, times } = req.body;
+
+//         const schedule = await Schedule.findById(scheduleId);
+//         if (!schedule) {
+//             return res.status(404).json({ success: false, message: "Schedule not found", data: null });
+//         }
+
+//         if (Array.isArray(slotUpdates) && slotUpdates.length > 0) {
+//             for (const slot of slotUpdates) {
+//                 const { slotId, date, day, startDateTime, endDateTime } = slot;
+
+//                 const slotIndex = schedule.dates.findIndex(d => d._id.toString() === slotId);
+//                 if (slotIndex === -1) continue;
+
+//                 const overlappingSchedule = await Schedule.findOne({
+//                     _id: { $ne: scheduleId },
+//                     officerId: schedule.officerId,
+//                     dates: {
+//                         $elemMatch: {
+//                             startDateTime: { $lt: new Date(endDateTime) },
+//                             endDateTime: { $gt: new Date(startDateTime) }
+//                         }
+//                     }
+//                 });
+
+//                 if (overlappingSchedule) {
+//                     return res.status(400).json({
+//                         success: false,
+//                         message: `Officer already has a schedule for the time slot on ${date}.`,
+//                         data: null
+//                     });
+//                 }
+
+//                 const startDateUTC = startDateTime ? moment.utc(new Date(startDateTime)).toDate() : null;
+//                 const endDateUTC = endDateTime ? moment.utc(new Date(endDateTime)).toDate() : null;
+
+//                 schedule.dates[slotIndex] = {
+//                     ...schedule.dates[slotIndex]._doc,
+//                     date: date ? new Date(date) : schedule.dates[slotIndex].date,
+//                     day: day || schedule.dates[slotIndex].day,
+//                     startDateTime: startDateUTC ? new Date(startDateUTC) : schedule.dates[slotIndex].startDateTime,
+//                     endDateTime: endDateUTC ? new Date(endDateUTC) : schedule.dates[slotIndex].endDateTime,
+//                 };
+//             }
+
+//             await schedule.save();
+
+//             await Officer.findByIdAndUpdate(
+//                 schedule.officerId,
+//                 { $addToSet: { assignSiteIds: schedule.siteId } },
+//                 { new: true }
+//             );
+
+//             sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "slot");
+
+//             return res.status(200).json({
+//                 success: true,
+//                 message: "Schedule slots updated successfully",
+//                 data: schedule
+//             });
+//         }
+
+//         if (from && to && Array.isArray(times)) {
+//             const fromDate = new Date(from);
+//             const toDate = new Date(to);
+
+//             const overlappingSchedule = await Schedule.findOne({
+//                 _id: { $ne: scheduleId },
+//                 officerId,
+//                 from: { $lt: toDate },
+//                 to: { $gt: fromDate }
+//             });
+
+//             if (overlappingSchedule) {
+
+//                 const conflictingSlots = overlappingSchedule.dates.filter(slot =>
+//                     slot.startDateTime < toDate &&
+//                     slot.endDateTime > fromDate
+//                 );
+
+//                 const formattedConflicts = conflictingSlots.map(slot => {
+//                     const start = moment(slot.startDateTime)
+//                         .local()
+//                         .format("DD MMM YYYY, hh:mm A");
+
+//                     const end = moment(slot.endDateTime)
+//                         .local()
+//                         .format("DD MMM YYYY, hh:mm A");
+
+//                     return `${start} → ${end}`;
+//                 });
+
+//                 return res.status(400).json({
+//                     success: false,
+//                     message: `Officer already scheduled during: ${formattedConflicts.join(" | ")}`,
+//                     data: null
+//                 });
+//             }
+
+//             const dates = [];
+//             let currentDate = moment(fromDate);
+
+//             while (currentDate.isSameOrBefore(toDate, "day")) {
+//                 const currentDay = currentDate.format("dddd");
+//                 const matchingTime = times.find(t => t.day.toLowerCase() === currentDay.toLowerCase());
+
+//                 if (matchingTime) {
+//                     const [startH, startM] = matchingTime.startTime.split(":").map(Number);
+//                     const [endH, endM] = matchingTime.endTime.split(":").map(Number);
+
+//                     const startDT = moment.utc(currentDate).hours(startH).minutes(startM).seconds(0).toDate();
+
+//                     let endDT = moment.utc(currentDate).hours(endH).minutes(endM).seconds(0);
+//                     if (endH < startH || (endH === startH && endM <= startM)) endDT.add(1, "day");
+
+//                     dates.push({
+//                         date: currentDate.toDate(),
+//                         day: currentDay,
+//                         startDateTime: startDT,
+//                         endDateTime: endDT.toDate()
+//                     });
+//                 }
+
+//                 currentDate.add(1, "day");
+//             }
+
+//             if (dates.length === 0) {
+//                 return res.status(400).json({
+//                     success: false,
+//                     message: "No matching days found between provided date range and times array.",
+//                     data: null
+//                 });
+//             }
+
+//             schedule.postItem = postItem || schedule.postItem;
+//             schedule.instruction = instruction || schedule.instruction;
+//             schedule.siteId = siteId || schedule.siteId;
+//             schedule.officerId = officerId || schedule.officerId;
+//             schedule.from = fromDate;
+//             schedule.to = toDate;
+//             schedule.dates = dates;
+
+//             await schedule.save();
+
+//             await Officer.findByIdAndUpdate(
+//                 schedule.officerId,
+//                 { $addToSet: { assignSiteIds: schedule.siteId } },
+//                 { new: true }
+//             );
+
+//             sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "range");
+
+//             return res.status(200).json({
+//                 success: true,
+//                 message: "Schedule updated successfully",
+//                 data: schedule
+//             });
+//         }
+
+//         return res.status(400).json({
+//             success: false,
+//             message: "Invalid request payload.",
+//             data: null
+//         });
+
+//     } catch (error) {
+//         console.error(error);
+//         return res.status(500).json({
+//             success: false,
+//             message: "Internal Server Error",
+//             error: error.message
+//         });
+//     }
+// };
+
 module.exports.updateSchedule = async (req, res) => {
-    try {
-        const { scheduleId } = req.params;
-        const { slotUpdates, postItem, instruction, siteId, officerId, from, to, times } = req.body;
+  try {
+    const { scheduleId } = req.params;
+    const {
+      slotUpdates,
+      postItem,
+      instruction,
+      siteId,
+      officerId,
+      from,
+      to,
+      times
+    } = req.body;
 
-        const schedule = await Schedule.findById(scheduleId);
-        if (!schedule) {
-            return res.status(404).json({ success: false, message: "Schedule not found", data: null });
+    const schedule = await Schedule.findById(scheduleId);
+    if (!schedule) {
+      return res.status(404).json({
+        success: false,
+        message: "Schedule not found",
+        data: null
+      });
+    }
+
+    if (Array.isArray(slotUpdates) && slotUpdates.length > 0) {
+
+      const otherSchedules = await Schedule.find({
+        _id: { $ne: scheduleId },
+        officerId: schedule.officerId
+      });
+
+      for (const slot of slotUpdates) {
+        const { slotId, date, day, startDateTime, endDateTime } = slot;
+
+        const slotIndex = schedule.dates.findIndex(
+          d => d._id.toString() === slotId
+        );
+        if (slotIndex === -1) continue;
+
+        const newStart = new Date(startDateTime);
+        const newEnd = new Date(endDateTime);
+
+        for (const otherSchedule of otherSchedules) {
+          for (const existingSlot of otherSchedule.dates) {
+
+            if (
+              existingSlot.startDateTime < newEnd &&
+              existingSlot.endDateTime > newStart
+            ) {
+              return res.status(400).json({
+                success: false,
+                message: `Conflict with existing schedule: ${moment(existingSlot.startDateTime).format("DD MMM YYYY, hh:mm A")} → ${moment(existingSlot.endDateTime).format("DD MMM YYYY, hh:mm A")}`,
+                data: null
+              });
+            }
+          }
         }
 
-        if (Array.isArray(slotUpdates) && slotUpdates.length > 0) {
-            for (const slot of slotUpdates) {
-                const { slotId, date, day, startDateTime, endDateTime } = slot;
+        schedule.dates[slotIndex] = {
+          ...schedule.dates[slotIndex]._doc,
+          date: date ? new Date(date) : schedule.dates[slotIndex].date,
+          day: day || schedule.dates[slotIndex].day,
+          startDateTime: newStart,
+          endDateTime: newEnd
+        };
+      }
 
-                const slotIndex = schedule.dates.findIndex(d => d._id.toString() === slotId);
-                if (slotIndex === -1) continue;
+      await schedule.save();
 
-                const overlappingSchedule = await Schedule.findOne({
-                    _id: { $ne: scheduleId },
-                    officerId: schedule.officerId,
-                    dates: {
-                        $elemMatch: {
-                            startDateTime: { $lt: new Date(endDateTime) },
-                            endDateTime: { $gt: new Date(startDateTime) }
-                        }
-                    }
-                });
+      await Officer.findByIdAndUpdate(
+        schedule.officerId,
+        { $addToSet: { assignSiteIds: schedule.siteId } }
+      );
 
-                if (overlappingSchedule) {
-                    return res.status(400).json({
-                        success: false,
-                        message: `Officer already has a schedule for the time slot on ${date}.`,
-                        data: null
-                    });
-                }
+      sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "slot");
 
-                const startDateUTC = startDateTime ? moment.utc(new Date(startDateTime)).toDate() : null;
-                const endDateUTC = endDateTime ? moment.utc(new Date(endDateTime)).toDate() : null;
+      return res.status(200).json({
+        success: true,
+        message: "Schedule slots updated successfully",
+        data: schedule
+      });
+    }
 
-                schedule.dates[slotIndex] = {
-                    ...schedule.dates[slotIndex]._doc,
-                    date: date ? new Date(date) : schedule.dates[slotIndex].date,
-                    day: day || schedule.dates[slotIndex].day,
-                    startDateTime: startDateUTC ? new Date(startDateUTC) : schedule.dates[slotIndex].startDateTime,
-                    endDateTime: endDateUTC ? new Date(endDateUTC) : schedule.dates[slotIndex].endDateTime,
-                };
-            }
+    if (from && to && Array.isArray(times)) {
 
-            await schedule.save();
+      const fromDate = new Date(from);
+      const toDate = new Date(to);
 
-            await Officer.findByIdAndUpdate(
-                schedule.officerId,
-                { $addToSet: { assignSiteIds: schedule.siteId } },
-                { new: true }
-            );
+      const dates = [];
+      let currentDate = moment(fromDate);
 
-            sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "slot");
+      while (currentDate.isSameOrBefore(toDate, "day")) {
+        const currentDay = currentDate.format("dddd");
 
-            return res.status(200).json({
-                success: true,
-                message: "Schedule slots updated successfully",
-                data: schedule
-            });
+        const matchingTime = times.find(
+          t => t.day.toLowerCase() === currentDay.toLowerCase()
+        );
+
+        if (matchingTime) {
+          const [startH, startM] = matchingTime.startTime.split(":").map(Number);
+          const [endH, endM] = matchingTime.endTime.split(":").map(Number);
+
+          const startDT = moment.utc(currentDate)
+            .hours(startH)
+            .minutes(startM)
+            .seconds(0);
+
+          let endDT = moment.utc(currentDate)
+            .hours(endH)
+            .minutes(endM)
+            .seconds(0);
+
+          if (endDT.isSameOrBefore(startDT)) {
+            endDT.add(1, "day");
+          }
+
+          dates.push({
+            date: currentDate.toDate(),
+            day: currentDay,
+            startDateTime: startDT.toDate(),
+            endDateTime: endDT.toDate()
+          });
         }
 
-        if (from && to && Array.isArray(times)) {
-            const fromDate = new Date(from);
-            const toDate = new Date(to);
+        currentDate.add(1, "day");
+      }
 
-            const overlappingSchedule = await Schedule.findOne({
-                _id: { $ne: scheduleId },
-                officerId,
-                from: { $lt: toDate },
-                to: { $gt: fromDate }
-            });
+      if (dates.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: "No matching days found.",
+          data: null
+        });
+      }
 
-            if (overlappingSchedule) {
+      const otherSchedules = await Schedule.find({
+        _id: { $ne: scheduleId },
+        officerId: officerId || schedule.officerId
+      });
 
-                const conflictingSlots = overlappingSchedule.dates.filter(slot =>
-                    slot.startDateTime < toDate &&
-                    slot.endDateTime > fromDate
-                );
+      const conflicts = [];
 
-                const formattedConflicts = conflictingSlots.map(slot => {
-                    const start = moment(slot.startDateTime)
-                        .local()
-                        .format("DD MMM YYYY, hh:mm A");
+      for (const newSlot of dates) {
+        for (const otherSchedule of otherSchedules) {
+          for (const existingSlot of otherSchedule.dates) {
 
-                    const end = moment(slot.endDateTime)
-                        .local()
-                        .format("DD MMM YYYY, hh:mm A");
-
-                    return `${start} → ${end}`;
-                });
-
-                return res.status(400).json({
-                    success: false,
-                    message: `Officer already scheduled during: ${formattedConflicts.join(" | ")}`,
-                    data: null
-                });
+            if (
+              existingSlot.startDateTime < newSlot.endDateTime &&
+              existingSlot.endDateTime > newSlot.startDateTime
+            ) {
+              conflicts.push(existingSlot);
             }
-
-            const dates = [];
-            let currentDate = moment(fromDate);
-
-            while (currentDate.isSameOrBefore(toDate, "day")) {
-                const currentDay = currentDate.format("dddd");
-                const matchingTime = times.find(t => t.day.toLowerCase() === currentDay.toLowerCase());
-
-                if (matchingTime) {
-                    const [startH, startM] = matchingTime.startTime.split(":").map(Number);
-                    const [endH, endM] = matchingTime.endTime.split(":").map(Number);
-
-                    const startDT = moment.utc(currentDate).hours(startH).minutes(startM).seconds(0).toDate();
-
-                    let endDT = moment.utc(currentDate).hours(endH).minutes(endM).seconds(0);
-                    if (endH < startH || (endH === startH && endM <= startM)) endDT.add(1, "day");
-
-                    dates.push({
-                        date: currentDate.toDate(),
-                        day: currentDay,
-                        startDateTime: startDT,
-                        endDateTime: endDT.toDate()
-                    });
-                }
-
-                currentDate.add(1, "day");
-            }
-
-            if (dates.length === 0) {
-                return res.status(400).json({
-                    success: false,
-                    message: "No matching days found between provided date range and times array.",
-                    data: null
-                });
-            }
-
-            schedule.postItem = postItem || schedule.postItem;
-            schedule.instruction = instruction || schedule.instruction;
-            schedule.siteId = siteId || schedule.siteId;
-            schedule.officerId = officerId || schedule.officerId;
-            schedule.from = fromDate;
-            schedule.to = toDate;
-            schedule.dates = dates;
-
-            await schedule.save();
-
-            await Officer.findByIdAndUpdate(
-                schedule.officerId,
-                { $addToSet: { assignSiteIds: schedule.siteId } },
-                { new: true }
-            );
-
-            sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "range");
-
-            return res.status(200).json({
-                success: true,
-                message: "Schedule updated successfully",
-                data: schedule
-            });
+          }
         }
+      }
+
+      if (conflicts.length > 0) {
+
+        const formatted = conflicts.map(slot =>
+          `${moment(slot.startDateTime).format("DD MMM YYYY, hh:mm A")} → ${moment(slot.endDateTime).format("DD MMM YYYY, hh:mm A")}`
+        );
 
         return res.status(400).json({
-            success: false,
-            message: "Invalid request payload.",
-            data: null
+          success: false,
+          message: `Officer already scheduled during: ${formatted.join(" | ")}`,
+          data: null
         });
+      }
 
-    } catch (error) {
-        console.error(error);
-        return res.status(500).json({
-            success: false,
-            message: "Internal Server Error",
-            error: error.message
-        });
+      schedule.postItem = postItem || schedule.postItem;
+      schedule.instruction = instruction || schedule.instruction;
+      schedule.siteId = siteId || schedule.siteId;
+      schedule.officerId = officerId || schedule.officerId;
+      schedule.from = fromDate;
+      schedule.to = toDate;
+      schedule.dates = dates;
+
+      await schedule.save();
+
+      await Officer.findByIdAndUpdate(
+        schedule.officerId,
+        { $addToSet: { assignSiteIds: schedule.siteId } }
+      );
+
+      sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "range");
+
+      return res.status(200).json({
+        success: true,
+        message: "Schedule updated successfully",
+        data: schedule
+      });
     }
+
+    return res.status(400).json({
+      success: false,
+      message: "Invalid request payload.",
+      data: null
+    });
+
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message
+    });
+  }
 };
 
 module.exports.scheduleGetById = async (req, res) => {
