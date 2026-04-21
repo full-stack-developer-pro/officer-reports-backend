@@ -603,16 +603,16 @@ module.exports.filter = async (req, res) => {
         if (shiftType) {
             let condition;
 
-            if (shiftType === "Day") {
+            if (shiftType === "day") {
                 condition = { $lt: [{ $hour: "$dates.startDateTime" }, 10] };
-            } else if (shiftType === "Swing") {
+            } else if (shiftType === "swing") {
                 condition = {
                     $and: [
                         { $gte: [{ $hour: "$dates.startDateTime" }, 10] },
                         { $lt: [{ $hour: "$dates.startDateTime" }, 18] }
                     ]
                 };
-            } else if (shiftType === "Graveyard") {
+            } else if (shiftType === "graveyard") {
                 condition = { $gte: [{ $hour: "$dates.startDateTime" }, 18] };
             }
 
