@@ -13,6 +13,7 @@ const Subscription = require("../models/subscriptionModel");
 const Insurance = require("../models/insuranceModel");
 const License = require("../models/licenseModel");
 const HourlyReport = require("../models/hourlyReportModel");
+const OfficerPhotos = require("../models/officerPhotosModel");
 const { deleteCloudinaryFiles } = require("./multerService");
 
 const sendExpiryReminders = async (silent = false) => {
@@ -1029,6 +1030,26 @@ async function deleteOldSessionsAndNotificationsRecords() {
     }
 
     await HourlyReport.deleteMany({
+      createdAt: { $lt: oneMonthAgo },
+    });
+
+      const oldPhotosDocs = await OfficerPhotos.find({
+      createdAt: { $lt: oneMonthAgo },
+    });
+
+    let photoAttachments = [];
+
+    oldPhotosDocs.forEach((doc) => {
+      if (doc.photos?.length) {
+        photoAttachments.push(...doc.photos);
+      }
+    });
+
+    if (photoAttachments.length) {
+      await deleteCloudinaryFiles(photoAttachments);
+    }
+
+    await OfficerPhotos.deleteMany({
       createdAt: { $lt: oneMonthAgo },
     });
 
