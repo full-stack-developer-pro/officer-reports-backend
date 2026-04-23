@@ -279,7 +279,7 @@ async function sendClockOutEmail(userId, siteId, clockOutTime, totalHours) {
       .tz("America/Los_Angeles")
       .format("hh:mm A");
 
-      const adminUsers = await Officer.find({ role: { $in: ["admin", "superadmin"] } }).select("_id");
+    const adminUsers = await Officer.find({ role: { $in: ["admin", "superadmin"] } }).select("_id");
 
     if (adminUsers.length) {
       const adminIds = adminUsers.map((admin) => admin._id);
@@ -379,6 +379,93 @@ async function sendClockOutEmail(userId, siteId, clockOutTime, totalHours) {
     );
   } catch (err) {
     console.error("Error sending clock-out email:", err);
+  }
+}
+
+async function sendClockOutReminderToOfficer(userId, siteId, endDateTime) {
+  try {
+    const [user, site] = await Promise.all([
+      Officer.findById(userId),
+      Site.findById(siteId),
+    ]);
+
+    if (!user || !site || !user.emailAddress) return;
+
+    const siteName = site?.siteName || "Assigned Site";
+    const officerName = `${user.firstName || ""} ${user.lastName || ""}`.trim();
+
+    const timezone = "America/Los_Angeles";
+
+    const endTimeFormatted = moment(endDateTime)
+      .tz(timezone)
+      .format("hh:mm A");
+
+    const nowFormatted = moment()
+      .tz(timezone)
+      .format("hh:mm A");
+
+    const subject = `Reminder: Please Clock Out - ${siteName}`;
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto;">
+        
+        <div style="background: linear-gradient(135deg, #FF9800, #F57C00); color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
+          <h1 style="margin: 0; font-size: 22px;">⏳ CLOCK-OUT REMINDER</h1>
+        </div>
+
+        <div style="background: #f9f9f9; padding: 25px; border: 1px solid #e0e0e0; border-top: none;">
+          
+          <p style="font-size: 16px;">Hello <strong>${officerName}</strong>,</p>
+
+          <p style="font-size: 15px;">
+            Your shift at <strong>${siteName}</strong> has ended, but we noticed that you have not clocked out yet.
+          </p>
+
+          <div style="background: white; padding: 18px; border-radius: 8px; margin: 20px 0;">
+            <table style="width: 100%;">
+              <tr>
+                <td style="padding: 6px 0; font-weight: bold;">🏢 Site:</td>
+                <td>${siteName}</td>
+              </tr>
+              <tr>
+                <td style="padding: 6px 0; font-weight: bold;">⏰ Shift End:</td>
+                <td style="color: #F57C00; font-weight: bold;">
+                  ${endTimeFormatted} (PST)
+                </td>
+              </tr>
+              <tr>
+                <td style="padding: 6px 0; font-weight: bold;">🕒 Current Time:</td>
+                <td>${nowFormatted} (PST)</td>
+              </tr>
+            </table>
+          </div>
+
+          <div style="padding: 15px; background: #FFF3E0; border-left: 4px solid #F57C00;">
+            <strong>Action Required:</strong> Please clock out immediately to complete your shift.
+          </div>
+
+          <p style="margin-top: 25px;">
+            If you have already clocked out, please ignore this message.
+          </p>
+
+          <hr style="margin: 25px 0; border: none; border-top: 1px dashed #ccc;" />
+
+          <p style="font-size: 13px; color: #777; text-align: center;">
+            This is an automated message from <strong>Security Base Group</strong>.
+          </p>
+
+        </div>
+      </div>
+    `;
+
+    await sendEmail(
+      [user.emailAddress],
+      subject,
+      html
+    );
+
+  } catch (err) {
+    console.error("Error sending clock-out reminder to officer:", err);
   }
 }
 
@@ -1316,5 +1403,6 @@ module.exports = {
   sendApplicationStatusChangeEmail,
   sendBreakNotification,
   sendClockOutMissedNotification,
-  sendHourlyReportEmail
+  sendHourlyReportEmail,
+  sendClockOutReminderToOfficer
 };

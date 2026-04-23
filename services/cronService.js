@@ -916,11 +916,71 @@ async function checkClockOutMissed() {
   }
 };
 
+const checkClockOutReminderToOfficer = async () => {
+  try {
+    const nowPT = moment().tz("America/Los_Angeles");
+    const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
+
+    const minTime = nowFakeUTC.clone().subtract(5, "minutes").toDate();
+    const maxTime = nowFakeUTC.toDate();
+
+    const activeSessions = await ActiveSession.find({ isActive: true });
+    if (!activeSessions.length) return;
+
+    const officerIds = activeSessions.map(s => s.userId);
+
+    const schedules = await Schedule.aggregate([
+      { $unwind: "$dates" },
+      {
+        $match: {
+          officerId: { $in: officerIds },
+          "dates.endDateTime": {
+            $gte: minTime,
+            $lt: maxTime
+          },
+
+          $or: [
+            { "dates.clockOutNotifiedToOfficer": false },
+            { "dates.clockOutNotifiedToOfficer": { $exists: false } }
+          ]
+        }
+      }
+    ]);
+
+    for (const sch of schedules) {
+      const session = activeSessions.find(s =>
+        s.userId.toString() === sch.officerId.toString()
+      );
+
+      if (!session) continue;
+
+      await emailService.sendClockOutReminderToOfficer(
+        sch.officerId,
+        sch.siteId,
+        sch.dates.endDateTime
+      );
+
+      await Schedule.updateOne(
+        { _id: sch._id, "dates._id": sch.dates._id },
+        {
+          $set: {
+            "dates.$.clockOutNotifiedToOfficer": true
+          }
+        }
+      );
+    }
+
+  } catch (err) {
+    console.error("Cron Error:", err);
+  }
+};
+
 cron.schedule("* * * * *", async () => {
   await Promise.all([
     checkLateOfficers(),
     checkBreakNotTaken(),
     checkClockOutMissed(),
+    checkClockOutReminderToOfficer()
   ]);
 });
 
@@ -1033,7 +1093,7 @@ async function deleteOldSessionsAndNotificationsRecords() {
       createdAt: { $lt: oneMonthAgo },
     });
 
-      const oldPhotosDocs = await OfficerPhotos.find({
+    const oldPhotosDocs = await OfficerPhotos.find({
       createdAt: { $lt: oneMonthAgo },
     });
 
