@@ -35,6 +35,20 @@ module.exports.getDisciplinaryActionById = async (req, res) => {
     }
 };
 
+module.exports.updateDisciplinaryAction = async (req, res) => {
+    try {
+        const disciplinaryAction = await DosciplinaryAction.findByIdAndUpdate(req.params.id, req.body, { new: true });
+
+        if (!disciplinaryAction) {
+            return res.status(404).json({ success: false, message: 'Disciplinary action report not found', data: null });
+        }
+
+        res.status(200).json({ success: true, message: 'Disciplinary action report updated successfully', data: disciplinaryAction });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal server error", error: error.message, data: null });
+    }
+};
+
 module.exports.deleteDisciplinaryAction = async (req, res) => {
     try {
         const disciplinaryAction = await DosciplinaryAction.findByIdAndDelete(req.params.id);
