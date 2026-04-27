@@ -1,0 +1,50 @@
+const DosciplinaryAction = require('../models/disciplinaryActionReport');
+
+module.exports.createDisciplinaryAction = async (req, res) => {
+    try {
+        const disciplinaryAction = new DosciplinaryAction(req.body);
+        await disciplinaryAction.save();
+
+        res.status(201).json({ success: true, message: 'Disciplinary action report created successfully', data: disciplinaryAction });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal server error", error: error.message, data: null });
+    }   
+};
+
+module.exports.getAllDisciplinaryActions = async (req, res) => {
+    try {
+        const disciplinaryActions = await DosciplinaryAction.find();
+
+        res.status(200).json({ success: true, message: 'Disciplinary action reports retrieved successfully', data: disciplinaryActions });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal server error", error: error.message, data: null });
+    }
+};
+
+module.exports.getDisciplinaryActionById = async (req, res) => {
+    try {
+        const disciplinaryAction = await DosciplinaryAction.findById(req.params.id);
+
+        if (!disciplinaryAction) {
+            return res.status(404).json({ success: false, message: 'Disciplinary action report not found', data: null });
+        }
+
+        res.status(200).json({ success: true, message: 'Disciplinary action report retrieved successfully', data: disciplinaryAction });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal server error", error: error.message, data: null });
+    }
+};
+
+module.exports.deleteDisciplinaryAction = async (req, res) => {
+    try {
+        const disciplinaryAction = await DosciplinaryAction.findByIdAndDelete(req.params.id);
+
+        if (!disciplinaryAction) {
+            return res.status(404).json({ success: false, message: 'Disciplinary action report not found', data: null });
+        }
+
+        res.status(200).json({ success: true, message: 'Disciplinary action report deleted successfully', data: disciplinaryAction });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal server error", error: error.message, data: null });
+    }   
+};

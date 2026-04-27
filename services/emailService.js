@@ -1184,7 +1184,7 @@ async function sendBreakNotification(
     });
 
     await sendEmail(
-      ["gurleenkaur58881@gmail.com", "vickyingenious@gmail.com"],
+      ["gurleenkaur58881@gmail.com"],
       subject,
       html
     );
@@ -1286,7 +1286,7 @@ async function sendClockOutMissedNotification(
     });
 
     await sendEmail(
-      ["gurleenkaur58881@gmail.com", "vickyingenious@gmail.com"],
+      ["gurleenkaur58881@gmail.com"],
       subject,
       html
     );
