@@ -396,9 +396,7 @@ async function sendClockOutReminderToOfficer(userId, siteId, endDateTime) {
 
     const timezone = "America/Los_Angeles";
 
-    const endTimeFormatted = moment(endDateTime)
-      .tz(timezone)
-      .format("hh:mm A");
+    const endTimeFormatted = moment(endDateTime).utc().format("hh:mm A");
 
     const nowFormatted = moment()
       .tz(timezone)
@@ -430,12 +428,12 @@ async function sendClockOutReminderToOfficer(userId, siteId, endDateTime) {
               <tr>
                 <td style="padding: 6px 0; font-weight: bold;">⏰ Shift End:</td>
                 <td style="color: #F57C00; font-weight: bold;">
-                  ${endTimeFormatted} (PST)
+                  ${endTimeFormatted}
                 </td>
               </tr>
               <tr>
                 <td style="padding: 6px 0; font-weight: bold;">🕒 Current Time:</td>
-                <td>${nowFormatted} (PST)</td>
+                <td>${nowFormatted}</td>
               </tr>
             </table>
           </div>

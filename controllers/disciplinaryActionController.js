@@ -13,7 +13,7 @@ module.exports.createDisciplinaryAction = async (req, res) => {
 
 module.exports.getAllDisciplinaryActions = async (req, res) => {
     try {
-        const disciplinaryActions = await DosciplinaryAction.find();
+        const disciplinaryActions = await DosciplinaryAction.find().sort({ createdAt: -1 });
 
         res.status(200).json({ success: true, message: 'Disciplinary action reports retrieved successfully', data: disciplinaryActions });
     } catch (error) {
@@ -61,4 +61,16 @@ module.exports.deleteDisciplinaryAction = async (req, res) => {
     } catch (error) {
         res.status(500).json({ success: false, message: "Internal server error", error: error.message, data: null });
     }   
+};
+
+module.exports.getDisciplinaryActionsByOfficerId = async (req, res) => {
+    try {
+        const disciplinaryActions = await DosciplinaryAction.find({ officerId: req.params.officerId })
+        .populate('officerId', 'firstName lastName emailAddress phoneNumber')
+        .sort({ createdAt: -1 });
+
+        res.status(200).json({ success: true, message: 'Disciplinary action reports retrieved successfully', data: disciplinaryActions });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal server error", error: error.message, data: null });
+    }
 };

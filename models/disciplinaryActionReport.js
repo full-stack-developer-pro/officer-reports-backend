@@ -1,6 +1,10 @@
 const mongoose = require("mongoose");
 
 const disciplinaryActionSchema = new mongoose.Schema({
+    officerId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Officer"
+    },
     employeeName: {
         type: String,
     },

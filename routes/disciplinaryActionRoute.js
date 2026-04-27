@@ -9,5 +9,6 @@ app.get('/get/:id', checkUserAuth, Controller.getDisciplinaryActionById);
 app.get('/getAll', checkUserAuth, Controller.getAllDisciplinaryActions);
 app.put('/update/:id', checkUserAuth, Controller.updateDisciplinaryAction);
 app.delete('/delete/:id', checkUserAuth, Controller.deleteDisciplinaryAction);
+app.get('/getByOfficer/:officerId', checkUserAuth, Controller.getDisciplinaryActionsByOfficerId);
 
 module.exports = (app);
