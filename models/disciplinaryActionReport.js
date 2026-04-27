@@ -25,9 +25,9 @@ const disciplinaryActionSchema = new mongoose.Schema({
     otherViolation: {
         type: String,
     },
-    offenseLevel: {
+    offenseLevel: [{
         type: String,
-    },
+    }],
     disciplinaryAction: {
         actions: [{
             type: String,
