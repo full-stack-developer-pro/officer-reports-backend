@@ -10,7 +10,6 @@ const createNotification = async (data) => {
   }
 };
 
-
 const sendToUser = async (userId, title, body, data = {}, link = null) => {
   const userToken = await UserToken.findOne({ userId });
 
@@ -18,16 +17,22 @@ const sendToUser = async (userId, title, body, data = {}, link = null) => {
     throw new Error(`No FCM token found for user ${userId}`);
   }
 
+  const finalLink =
+    link ||
+    process.env.DEFAULT_NOTIFICATION_LINK ||
+    "https://officer-apps.vercel.app/";
+
   const message = {
     token: userToken.fcmToken,
-    notification: { title, body },
-    data: stringifyData(data),
+    data: stringifyData({
+      ...data,
+      title,
+      body,
+      link: finalLink,
+    }),
     webpush: {
       fcmOptions: {
-        link:
-          link ||
-          process.env.DEFAULT_NOTIFICATION_LINK ||
-          "https://officer-apps.vercel.app/",
+        link: finalLink,
       },
     },
   };
@@ -35,36 +40,37 @@ const sendToUser = async (userId, title, body, data = {}, link = null) => {
   return await admin.messaging().send(message);
 };
 
-/**
- * Send notification to multiple users (by userIds)
- */
 const sendToMultipleUsers = async (
   userIds = [],
   title,
   body,
   data = {},
-  link = null
+  link = null,
 ) => {
   const tokensData = await UserToken.find({
     userId: { $in: userIds },
   });
 
-  const tokens = tokensData
-    .map((t) => t.fcmToken)
-    .filter(Boolean);
+  const tokens = tokensData.map((t) => t.fcmToken).filter(Boolean);
 
   if (!tokens.length) return;
 
+  const finalLink =
+    link ||
+    process.env.DEFAULT_NOTIFICATION_LINK ||
+    "https://officer-apps.vercel.app/";
+
   const message = {
     tokens,
-    notification: { title, body },
-    data: stringifyData(data),
+    data: stringifyData({
+      ...data,
+      title,
+      body,
+      link: finalLink,
+    }),
     webpush: {
       fcmOptions: {
-        link:
-          link ||
-          process.env.DEFAULT_NOTIFICATION_LINK ||
-          "https://officer-apps.vercel.app/",
+        link: finalLink,
       },
     },
   };
@@ -77,7 +83,7 @@ const sendToTokens = async (
   title,
   body,
   data = {},
-  link = null
+  link = null,
 ) => {
   if (!tokens.length) return;
 
@@ -106,7 +112,7 @@ const sendToTokens = async (
   const response = await admin.messaging().sendEachForMulticast(message);
 
   console.log(
-    `Notification sent: ${response.successCount} successful, ${response.failureCount} failed.`
+    `Notification sent: ${response.successCount} successful, ${response.failureCount} failed.`,
   );
 
   return response;
@@ -124,5 +130,5 @@ module.exports = {
   createNotification,
   sendToUser,
   sendToMultipleUsers,
-  sendToTokens
+  sendToTokens,
 };
