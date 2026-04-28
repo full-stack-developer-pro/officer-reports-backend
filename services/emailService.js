@@ -1360,6 +1360,8 @@ async function sendHourlyReportEmail({
           officerId: officerId
         };
 
+        console.log("Sending hourly report notification with data payload:", dataPayload);
+
         const link = `https://officer-apps.vercel.app/hourly-reports/${clientSiteId}/${officerId}`;
 
         await NotificationService.sendToTokens(

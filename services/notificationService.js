@@ -94,8 +94,10 @@ const sendToTokens = async (
       },
     },
   };
+  console.log("Sending notification with message payload:", message);
 
   const response = await admin.messaging().sendEachForMulticast(message);
+  console.log(`Notification sent: ${response.successCount} successful, ${response.failureCount} failed.`);
 
   const failedTokens = [];
   response.responses.forEach((resp, index) => {
