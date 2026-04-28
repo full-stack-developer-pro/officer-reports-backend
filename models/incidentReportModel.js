@@ -21,6 +21,7 @@ const incidentReportSchema = new Schema({
     },
     fromMain: {
         type: Boolean,
+        default: false
     },
     incidentDate: {
         type: String,
@@ -49,6 +50,7 @@ const incidentReportSchema = new Schema({
     },
     policeCalled: {
         type: Boolean,
+        default: false
     },
     policeInfo: {
         type: String,

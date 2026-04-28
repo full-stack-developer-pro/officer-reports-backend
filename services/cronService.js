@@ -1062,11 +1062,14 @@ cron.schedule("*/15 * * * *", async () => {
 
 async function deleteOldSessionsAndNotificationsRecords() {
   try {
+    const fifteenDaysAgo = new Date();
+    fifteenDaysAgo.setDate(fifteenDaysAgo.getDate() - 15);
+
     const oneMonthAgo = new Date();
     oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
 
     await Notification.deleteMany({
-      createdAt: { $lt: oneMonthAgo },
+      createdAt: { $lt: fifteenDaysAgo },
     });
 
     await ActiveSession.deleteMany({

@@ -396,11 +396,9 @@ async function sendClockOutReminderToOfficer(userId, siteId, endDateTime) {
 
     const timezone = "America/Los_Angeles";
 
-    const endTimeFormatted = moment(endDateTime).utc().format("hh:mm A");
+    const endTimeFormatted = moment.utc(endDateTime).format("YYYY-MM-DD hh:mm A");
 
-    const nowFormatted = moment()
-      .tz(timezone)
-      .format("hh:mm A");
+    const nowFormatted = moment().tz(timezone).format("YYYY-MM-DD hh:mm A");
 
     const subject = `Reminder: Please Clock Out - ${siteName}`;
 
@@ -1378,6 +1376,8 @@ async function sendHourlyReportEmail({
       title: `New Hourly Report - ${officerName}`,
       message: `Hourly report submitted by ${officerName} at ${siteName}`,
       type: "hourly_report",
+      siteId: clientSiteId,
+      officerId: officerId
     });
 
     await sendEmail(
