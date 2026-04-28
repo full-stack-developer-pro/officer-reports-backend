@@ -1356,8 +1356,8 @@ async function sendHourlyReportEmail({
           siteName: siteName,
           notes: notes || "",
           timestamp: timestamp.toISOString(),
-          clientSiteId: clientSiteId,
-          officerId: officerId
+          clientSiteId: clientSiteId.toString(),
+          officerId: officerId.toString()
         };
 
         console.log("Sending hourly report notification with data payload:", dataPayload);
