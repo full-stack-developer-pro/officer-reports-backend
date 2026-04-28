@@ -187,7 +187,7 @@ async function sendClockInEmail(userId, siteId, clockInTime) {
           clockInTime: clockInTime.toISOString(),
         };
 
-        const link = "https://officer-apps.vercel.app";
+        const link = "https://officer-apps.vercel.app/clock-in-out-records";
 
         await NotificationService.sendToTokens(
           tokensList,
@@ -300,7 +300,7 @@ async function sendClockOutEmail(userId, siteId, clockOutTime, totalHours) {
           clockOutTime: clockOutTime.toISOString(),
           totalHours: totalHours
         };
-        const link = "https://officer-apps.vercel.app";
+        const link = "https://officer-apps.vercel.app/clock-in-out-records";
         await NotificationService.sendToTokens(
           tokensList,
           title,
@@ -662,7 +662,7 @@ async function sendIncidentReportEmail(incidentReportId) {
           reportNumber: reportNumber,
           incidentType: incidentType,
         };
-        const link = "https://officer-apps.vercel.app";
+        const link = "https://officer-apps.vercel.app/incident-reports?id=" + incidentReportId.toString();
 
         await NotificationService.sendToTokens(
           tokensList,
@@ -755,7 +755,7 @@ async function sendVacationRequestNotification(adminEmail, vacationData) {
           employeeEmail: vacationData.emailAddress,
         };
 
-        const link = "https://officer-apps.vercel.app";
+        const link = " https://officer-apps.vercel.app/officers/vacation-request?id=" + vacationData._id.toString();
 
         await NotificationService.sendToTokens(
           tokensList,
@@ -1161,7 +1161,7 @@ async function sendBreakNotification(
           shiftEndTime: shiftEndTime.toISOString(),
         };
 
-        const link = "https://officer-apps.vercel.app";
+        const link = "https://officer-apps.vercel.app/dashboard";
 
         await NotificationService.sendToTokens(
           tokensList,
@@ -1263,7 +1263,7 @@ async function sendClockOutMissedNotification(
           shiftEndTime: shiftEndTime.toISOString(),
         };
 
-        const link = "https://officer-apps.vercel.app";
+        const link = "https://officer-apps.vercel.app/dashboard";
 
         await NotificationService.sendToTokens(
           tokensList,
@@ -1295,6 +1295,8 @@ async function sendClockOutMissedNotification(
 }
 
 async function sendHourlyReportEmail({
+  clientSiteId,
+  officerId,
   officerName,
   siteName,
   notes,
@@ -1356,9 +1358,11 @@ async function sendHourlyReportEmail({
           siteName: siteName,
           notes: notes || "",
           timestamp: timestamp.toISOString(),
+          clientSiteId: clientSiteId,
+          officerId: officerId
         };
 
-        const link = "https://officer-apps.vercel.app";
+        const link = `https://officer-apps.vercel.app/hourly-reports/${clientSiteId}/${officerId}`;
 
         await NotificationService.sendToTokens(
           tokensList,

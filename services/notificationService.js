@@ -72,58 +72,6 @@ const sendToMultipleUsers = async (
   return await admin.messaging().sendEachForMulticast(message);
 };
 
-// const sendToTokens = async (
-//   tokens = [],
-//   title,
-//   body,
-//   data = {},
-//   link = null
-// ) => {
-//   if (!tokens.length) return;
-
-//   const message = {
-//     tokens,
-//     notification: { title, body },
-//     data: stringifyData(data),
-//     webpush: {
-//       fcmOptions: {
-//         link:
-//           link ||
-//           process.env.DEFAULT_NOTIFICATION_LINK ||
-//           "https://officer-apps.vercel.app/",
-//       },
-//     },
-//   };
-
-//   const response = await admin.messaging().sendEachForMulticast(message);
-
-//   const failedTokens = [];
-//   response.responses.forEach((resp, index) => {
-//     if (!resp.success) {
-//       const errorCode = resp.error?.code;
-//       console.log(`Failed token ${tokens[index]}: ${errorCode}`);
-//       if (errorCode === 'messaging/registration-token-not-registered' ||
-//           errorCode === 'messaging/invalid-registration-token') {
-//         failedTokens.push(tokens[index]);
-//       }
-//     }
-//   });
-
-//   if (failedTokens.length > 0) {
-//     console.log(`Found ${failedTokens.length} invalid FCM tokens (not removing):`, failedTokens);
-//   }
-
-//   return response;
-// };
-
-// const stringifyData = (data) => {
-//   const result = {};
-//   for (const key in data) {
-//     result[key] = String(data[key]);
-//   }
-//   return result;
-// };
-
 const sendToTokens = async (
   tokens = [],
   title,
@@ -131,59 +79,41 @@ const sendToTokens = async (
   data = {},
   link = null
 ) => {
-  try {
-    if (!tokens.length) return;
-    const uniqueTokens = [...new Set(tokens)].filter(Boolean);
+  if (!tokens.length) return;
 
-    if (!uniqueTokens.length) return;
-
-    const message = {
-      tokens: uniqueTokens,
-      data: {
-        title: String(title || ""),
-        body: String(body || ""),
-        ...stringifyData(data),
+  const message = {
+    tokens,
+    notification: { title, body },
+    data: stringifyData(data),
+    webpush: {
+      fcmOptions: {
+        link:
+          link ||
+          process.env.DEFAULT_NOTIFICATION_LINK ||
+          "https://officer-apps.vercel.app/",
       },
-      webpush: {
-        fcmOptions: {
-          link:
-            link ||
-            process.env.DEFAULT_NOTIFICATION_LINK ||
-            "https://officer-apps.vercel.app/",
-        },
-      },
-    };
+    },
+  };
 
-    const response = await admin.messaging().sendEachForMulticast(message);
+  const response = await admin.messaging().sendEachForMulticast(message);
 
-    const failedTokens = [];
-
-    response.responses.forEach((resp, index) => {
-      if (!resp.success) {
-        const errorCode = resp.error?.code;
-        const failedToken = uniqueTokens[index];
-
-        if (
-          errorCode === "messaging/registration-token-not-registered" ||
-          errorCode === "messaging/invalid-registration-token"
-        ) {
-          failedTokens.push(failedToken);
-        }
+  const failedTokens = [];
+  response.responses.forEach((resp, index) => {
+    if (!resp.success) {
+      const errorCode = resp.error?.code;
+      console.log(`Failed token ${tokens[index]}: ${errorCode}`);
+      if (errorCode === 'messaging/registration-token-not-registered' ||
+        errorCode === 'messaging/invalid-registration-token') {
+        failedTokens.push(tokens[index]);
       }
-    });
-
-    if (failedTokens.length > 0) {
-
-      await UserToken.deleteMany({
-        fcmToken: { $in: failedTokens },
-      });
     }
+  });
 
-    return response;
-  } catch (error) {
-    console.error("Error sending notifications:", error);
-    throw error;
+  if (failedTokens.length > 0) {
+    console.log(`Found ${failedTokens.length} invalid FCM tokens (not removing):`, failedTokens);
   }
+
+  return response;
 };
 
 const stringifyData = (data) => {
@@ -193,6 +123,76 @@ const stringifyData = (data) => {
   }
   return result;
 };
+
+// const sendToTokens = async (
+//   tokens = [],
+//   title,
+//   body,
+//   data = {},
+//   link = null
+// ) => {
+//   try {
+//     if (!tokens.length) return;
+//     const uniqueTokens = [...new Set(tokens)].filter(Boolean);
+
+//     if (!uniqueTokens.length) return;
+
+//     const message = {
+//       tokens: uniqueTokens,
+//       data: {
+//         title: String(title || ""),
+//         body: String(body || ""),
+//         ...stringifyData(data),
+//       },
+//       webpush: {
+//         fcmOptions: {
+//           link:
+//             link ||
+//             process.env.DEFAULT_NOTIFICATION_LINK ||
+//             "https://officer-apps.vercel.app/",
+//         },
+//       },
+//     };
+
+//     const response = await admin.messaging().sendEachForMulticast(message);
+
+//     const failedTokens = [];
+
+//     response.responses.forEach((resp, index) => {
+//       if (!resp.success) {
+//         const errorCode = resp.error?.code;
+//         const failedToken = uniqueTokens[index];
+
+//         if (
+//           errorCode === "messaging/registration-token-not-registered" ||
+//           errorCode === "messaging/invalid-registration-token"
+//         ) {
+//           failedTokens.push(failedToken);
+//         }
+//       }
+//     });
+
+//     if (failedTokens.length > 0) {
+
+//       await UserToken.deleteMany({
+//         fcmToken: { $in: failedTokens },
+//       });
+//     }
+
+//     return response;
+//   } catch (error) {
+//     console.error("Error sending notifications:", error);
+//     throw error;
+//   }
+// };
+
+// const stringifyData = (data) => {
+//   const result = {};
+//   for (const key in data) {
+//     result[key] = String(data[key]);
+//   }
+//   return result;
+// };
 
 module.exports = {
   createNotification,
