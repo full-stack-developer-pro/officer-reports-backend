@@ -1341,10 +1341,13 @@ async function sendHourlyReportEmail({
       const adminTokens = await UserToken.find({
         userId: { $in: adminIds },
       });
+      console.log("Admin tokens found for hourly report notification:", adminTokens);
 
       const tokensList = adminTokens
         .map((token) => token.fcmToken)
         .filter(Boolean);
+
+      console.log("FCM tokens extracted for hourly report notification:", tokensList);
 
       if (tokensList.length) {
         const title = `📝 New Hourly Report - ${officerName}`;
