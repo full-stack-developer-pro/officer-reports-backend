@@ -510,8 +510,14 @@ module.exports.getStatistics = async (req, res) => {
       {
         $lookup: {
           from: "clockinouts",
-          localField: "clockInOutId",
-          foreignField: "_id",
+          let: { firstClockId: { $arrayElemAt: ["$clockIds", 0] } },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$_id", "$$firstClockId"] }
+              }
+            }
+          ],
           as: "clock"
         }
       },
@@ -527,9 +533,7 @@ module.exports.getStatistics = async (req, res) => {
           let: {
             officerId: "$userId",
             siteId: "$clientSiteId",
-            now: now,
-            startOfDay: startOfDay,
-            endOfDay: endOfDay
+            clockInTime: "$clock.inDate"
           },
           pipeline: [
             {
@@ -543,37 +547,19 @@ module.exports.getStatistics = async (req, res) => {
               }
             },
             { $unwind: "$dates" },
-
-            {
-              $addFields: {
-                isActiveShift: {
-                  $and: [
-                    { $lte: ["$dates.startDateTime", "$$now"] },
-                    { $gte: ["$dates.endDateTime", "$$now"] }
-                  ]
-                },
-                isTodayShift: {
-                  $and: [
-                    { $gte: ["$dates.startDateTime", "$$startOfDay"] },
-                    { $lte: ["$dates.startDateTime", "$$endOfDay"] }
-                  ]
-                }
-              }
-            },
             {
               $match: {
                 $expr: {
-                  $or: ["$isActiveShift", "$isTodayShift"]
+                  $and: [
+                    { $lte: ["$dates.startDateTime", "$$clockInTime"] },
+                    { $gte: ["$dates.endDateTime", "$$clockInTime"] }
+                  ]
                 }
               }
             },
-            {
-              $sort: {
-                isActiveShift: -1,
-                "dates.startDateTime": -1
-              }
-            },
+
             { $limit: 1 },
+
             {
               $project: {
                 _id: 0,
@@ -607,9 +593,17 @@ module.exports.getStatistics = async (req, res) => {
           endDateTime: "$todaySchedule.endDateTime",
           clockInOutId: "$clock._id",
           clockInTime: "$clock.inDateLocal",
-          clockInType: "$clock.clockInType",
           clockStatus: "$clock.isComplete",
-
+          clockInType: {
+            $switch: {
+              branches: [
+                { case: { $eq: ["$lastClockType", "start-shift"] }, then: 1 },
+                { case: { $eq: ["$lastClockType", "end-lunch"] }, then: 2 },
+                { case: { $eq: ["$lastClockType", "end-break"] }, then: 3 }
+              ],
+              default: null
+            }
+          },
           shiftTimeOver: {
             $cond: [
               { $ne: ["$todaySchedule.endDateTime", null] },
@@ -981,7 +975,7 @@ module.exports.workOrderContentAdd = async (req, res) => {
       return res.status(400).json(response);
     }
     const existingContent = await WorkorderContent.findOne({ organizationId })
-    
+
     if (existingContent) {
       response.success = false;
       response.message = 'Work order for this organization already exists.';
@@ -1045,7 +1039,7 @@ module.exports.getWorkOrderContent = async (req, res) => {
     const { organizationId } = req.params;
 
     const content = await WorkorderContent.findOne({ organizationId })
-    .populate({
+      .populate({
         path: "organizationId",
         select: "firstName lastName emailAddress phoneNumber"
       });
