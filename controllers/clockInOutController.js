@@ -154,6 +154,50 @@ module.exports.startShift = async (req, res) => {
         }
       }
 
+      const todayStart = localTime.clone().startOf("day").toDate();
+      const todayEnd = localTime.clone().endOf("day").toDate();
+
+      const schedule = await Schedule.findOne({
+        officerId: userId,
+        siteId: clientSiteId,
+        "dates.date": { $gte: todayStart, $lte: todayEnd },
+      });
+
+      if (!schedule) {
+        return res.status(400).json({
+          success: false,
+          message: "You are not scheduled for this site today.",
+          data: null,
+        });
+      }
+
+      const dateObj = schedule.dates.find((d) =>
+        moment(d.date).isSame(localTime, "day")
+      );
+
+      if (!dateObj) {
+        return res.status(400).json({
+          success: false,
+          message: "No shift found for today.",
+          data: null,
+        });
+      }
+
+      if (dateObj.startDateTime) {
+        const scheduleStart = moment(dateObj.startDateTime).tz(SITE_TZ);
+        const allowedStartTime = scheduleStart.clone().subtract(5, "minutes");
+
+        if (localTime.isBefore(allowedStartTime)) {
+          return res.status(400).json({
+            success: false,
+            message: `You can start shift after ${allowedStartTime.format(
+              "YYYY-MM-DD hh:mm A"
+            )}`,
+            data: null,
+          });
+        }
+      }
+
       const newClockIn = new ClockInOut({
         userId,
         clientSiteId,
@@ -197,15 +241,6 @@ module.exports.startShift = async (req, res) => {
       });
 
       await activeSessionData.save();
-
-      const todayStart = localTime.clone().startOf("day").toDate();
-      const todayEnd = localTime.clone().endOf("day").toDate();
-
-      const schedule = await Schedule.findOne({
-        officerId: userId,
-        siteId: clientSiteId,
-        "dates.date": { $gte: todayStart, $lte: todayEnd },
-      });
 
       if (schedule) {
         const dateObj = schedule.dates.find((d) =>
