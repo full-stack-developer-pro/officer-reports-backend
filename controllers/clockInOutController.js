@@ -75,6 +75,10 @@ function getOutActionMessage(clockOutType) {
   }
 }
 
+function formatFakeTime(m) {
+  return moment.utc(m.format("YYYY-MM-DDTHH:mm:ss")).format("HH:mm");
+}
+
 module.exports.startShift = async (req, res) => {
   const {
     userId,
