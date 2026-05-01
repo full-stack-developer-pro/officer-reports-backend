@@ -180,7 +180,7 @@ module.exports.startShift = async (req, res) => {
       }
 
       const dateObj = schedule.dates.find((d) =>
-        moment.utc(d.date).isSame(nowFakeUTC, "day")
+        moment.utc(d.startDateTime).isSame(nowFakeUTC, "day")
       );
 
       if (!dateObj) {
