@@ -87,8 +87,12 @@ module.exports.startShift = async (req, res) => {
   } = req.body;
   try {
     const nowUtc = new Date();
-    const localTime = moment.tz(nowUtc, SITE_TZ);
-    const day = localTime.format("dddd");
+    // const localTime = moment.tz(nowUtc, SITE_TZ);
+    // const day = localTime.format("dddd");
+
+    const nowPT = moment().tz(SITE_TZ);
+    const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
+    const day = nowPT.format("dddd");
 
     const siteData = await Site.findById(clientSiteId);
     if (!siteData) {
@@ -154,8 +158,8 @@ module.exports.startShift = async (req, res) => {
         }
       }
 
-      const todayStart = localTime.clone().startOf("day").toDate();
-      const todayEnd = localTime.clone().endOf("day").toDate();
+      const todayStart = nowFakeUTC.clone().startOf("day").toDate();
+      const todayEnd = nowFakeUTC.clone().endOf("day").toDate();
 
       const schedule = await Schedule.findOne({
         officerId: userId,
@@ -172,7 +176,7 @@ module.exports.startShift = async (req, res) => {
       }
 
       const dateObj = schedule.dates.find((d) =>
-        moment(d.date).isSame(localTime, "day")
+        moment.utc(d.date).isSame(nowFakeUTC, "day")
       );
 
       if (!dateObj) {
@@ -184,15 +188,13 @@ module.exports.startShift = async (req, res) => {
       }
 
       if (dateObj.startDateTime) {
-        const scheduleStart = moment(dateObj.startDateTime).tz(SITE_TZ);
+        const scheduleStart = moment.utc(dateObj.startDateTime);
         const allowedStartTime = scheduleStart.clone().subtract(5, "minutes");
 
-        if (localTime.isBefore(allowedStartTime)) {
+        if (nowFakeUTC.isBefore(allowedStartTime)) {
           return res.status(400).json({
             success: false,
-            message: `You can start shift after ${allowedStartTime.format(
-              "YYYY-MM-DD hh:mm A"
-            )}`,
+            message: `You can start shift after ${allowedStartTime.format("HH:mm")}`,
             data: null,
           });
         }
@@ -202,7 +204,7 @@ module.exports.startShift = async (req, res) => {
         userId,
         clientSiteId,
         inDate: nowUtc,
-        inDateLocal: localTime.format(),
+        inDateLocal: nowPT.format(),
         isComplete: false,
         minutesBetween: 0,
         clockInType: 1,
@@ -244,7 +246,7 @@ module.exports.startShift = async (req, res) => {
 
       if (schedule) {
         const dateObj = schedule.dates.find((d) =>
-          moment(d.date).isSame(localTime, "day"),
+          moment.utc(d.date).isSame(nowFakeUTC, "day"),
         );
 
         if (dateObj) {
@@ -256,7 +258,7 @@ module.exports.startShift = async (req, res) => {
       }
 
       if (clockInType === 1) {
-        sendClockInEmail(userId, clientSiteId, localTime);
+        sendClockInEmail(userId, clientSiteId, nowPT);
       }
 
       const responseData = {
@@ -296,7 +298,7 @@ module.exports.startShift = async (req, res) => {
         userId,
         clientSiteId,
         inDate: nowUtc,
-        inDateLocal: localTime.format(),
+        inDateLocal: nowPT.format(),
         isComplete: false,
         minutesBetween: 0,
         clockInType,
