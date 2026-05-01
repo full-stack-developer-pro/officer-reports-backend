@@ -820,7 +820,7 @@ module.exports.getAllForUser = async (req, res) => {
 
 module.exports.filterClockInOut = async (req, res) => {
   try {
-    const { clientId, clientSiteId, userId, fromDate, toDate, page, limit } =
+    const { clientId, clientSiteId, userId, type, fromDate, toDate, page, limit } =
       req.body;
     const pageNum = parseInt(page) || 1;
     const limitNum = parseInt(limit) || 15;
@@ -828,6 +828,15 @@ module.exports.filterClockInOut = async (req, res) => {
 
     let pipeline = [];
     let matchStage = {};
+
+    const typeMap = {
+      "start-shift": { clockInType: 1 },
+      "end-shift": { clockOutType: 1 },
+      "start-lunch": { clockOutType: 2 },
+      "end-lunch": { clockInType: 2 },
+      "start-break": { clockOutType: 3 },
+      "end-break": { clockInType: 3 },
+    };
 
     if (clientSiteId) {
       matchStage.clientSiteId = new mongoose.Types.ObjectId(clientSiteId);
@@ -864,6 +873,12 @@ module.exports.filterClockInOut = async (req, res) => {
     }
 
     pipeline.push({ $match: matchStage });
+
+    if (type) {
+      pipeline.push({
+        $match: typeMap[type],
+      });
+    }
 
     pipeline.push({
       $addFields: {
