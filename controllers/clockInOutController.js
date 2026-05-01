@@ -192,9 +192,11 @@ module.exports.startShift = async (req, res) => {
         const allowedStartTime = scheduleStart.clone().subtract(5, "minutes");
 
         if (nowFakeUTC.isBefore(allowedStartTime)) {
+          const allowedStartDisplay = formatFakeTime(allowedStartTime);
+
           return res.status(400).json({
             success: false,
-            message: `You can start shift after ${allowedStartTime.format("HH:mm")}`,
+            message: `You can start shift after ${allowedStartDisplay}. Please wait until then to clock in.`,
             data: null,
           });
         }
