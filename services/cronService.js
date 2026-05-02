@@ -14,11 +14,12 @@ const Insurance = require("../models/insuranceModel");
 const License = require("../models/licenseModel");
 const HourlyReport = require("../models/hourlyReportModel");
 const OfficerPhotos = require("../models/officerPhotosModel");
+const DisciplinaryAction = require("../models/disciplinaryActionReport");
 const { deleteCloudinaryFiles } = require("./multerService");
 
 const sendExpiryReminders = async (silent = false) => {
   try {
-    const errorLog = silent ? () => { } : console.error;
+    const errorLog = silent ? () => {} : console.error;
 
     const officers = await Officer.find({
       role: "officer",
@@ -38,7 +39,7 @@ const sendExpiryReminders = async (silent = false) => {
 
         const reminder = checkAndPrepareReminder(
           doc.documentName || "Document",
-          doc.expiryDate,
+          doc.expiryDate
         );
 
         if (reminder.sendReminder) {
@@ -52,8 +53,11 @@ const sendExpiryReminders = async (silent = false) => {
           try {
             await createNotification({
               title: `${reminder.docType} Expiry Reminder`,
-              message: `${officer.firstName} ${officer.lastName}'s ${reminder.docType} ${reminder.isPostExpiry ? "has expired" : "will expire"
-                } on ${reminder.expiryDate.toDateString()}.`,
+              message: `${officer.firstName} ${officer.lastName}'s ${
+                reminder.docType
+              } ${
+                reminder.isPostExpiry ? "has expired" : "will expire"
+              } on ${reminder.expiryDate.toDateString()}.`,
               type: "document_expiry",
               officerId: officer._id,
             });
@@ -61,13 +65,13 @@ const sendExpiryReminders = async (silent = false) => {
             await emailService.sendEmail(
               officer.emailAddress,
               subject,
-              officerMessage,
+              officerMessage
             );
 
             await Promise.all(
               adminEmails.map((email) =>
-                emailService.sendEmail(email, subject, adminMessage),
-              ),
+                emailService.sendEmail(email, subject, adminMessage)
+              )
             );
           } catch (emailError) {
             errorLog("Email Sending Error:", emailError);
@@ -86,7 +90,7 @@ const sendExpiryReminders = async (silent = false) => {
 
         const reminder = checkAndPrepareReminder(
           doc.documentName || "Document",
-          doc.expiryDate,
+          doc.expiryDate
         );
 
         if (reminder.sendReminder) {
@@ -98,7 +102,9 @@ const sendExpiryReminders = async (silent = false) => {
             ? `
 <p>Dear ${admin.firstName} ${admin.lastName},</p>
 
-<p>This is an important reminder that your <strong>${reminder.docType}</strong> <span style="color:red;">expired on ${reminder.expiryDate.toDateString()}</span>.</p>
+<p>This is an important reminder that your <strong>${
+                reminder.docType
+              }</strong> <span style="color:red;">expired on ${reminder.expiryDate.toDateString()}</span>.</p>
 
 <p>Please renew and update this document in the system as soon as possible to avoid any disruptions to administrative processes.</p>
 
@@ -111,7 +117,9 @@ const sendExpiryReminders = async (silent = false) => {
             : `
 <p>Dear ${admin.firstName} ${admin.lastName},</p>
 
-<p>This is a friendly reminder that your <strong>${reminder.docType}</strong> is set to expire on <strong>${reminder.expiryDate.toDateString()}</strong>.</p>
+<p>This is a friendly reminder that your <strong>${
+                reminder.docType
+              }</strong> is set to expire on <strong>${reminder.expiryDate.toDateString()}</strong>.</p>
 
 <p>To avoid any disruptions, please ensure this document is renewed and updated in the system before the expiry date.</p>
 
@@ -124,7 +132,9 @@ const sendExpiryReminders = async (silent = false) => {
 
           await createNotification({
             title: `${reminder.docType} Expiry Reminder`,
-            message: `Admin ${admin.firstName} ${admin.lastName} ${reminder.isPostExpiry ? "has an expired" : "has an upcoming"} document: ${reminder.docType}`,
+            message: `Admin ${admin.firstName} ${admin.lastName} ${
+              reminder.isPostExpiry ? "has an expired" : "has an upcoming"
+            } document: ${reminder.docType}`,
             type: "document_expiry",
             officerId: admin._id,
           });
@@ -133,7 +143,7 @@ const sendExpiryReminders = async (silent = false) => {
             await emailService.sendEmail(
               admin.emailAddress,
               subject,
-              adminSelfMessage,
+              adminSelfMessage
             );
           } catch (emailError) {
             errorLog("Email error:", emailError);
@@ -147,7 +157,7 @@ const sendExpiryReminders = async (silent = false) => {
     for (const tool of tools) {
       const reminder = checkAndPrepareReminder(
         "Tool Subscription",
-        tool.expiryDate,
+        tool.expiryDate
       );
 
       if (reminder.sendReminder) {
@@ -159,7 +169,9 @@ const sendExpiryReminders = async (silent = false) => {
           ? `
 <p>Dear Admin,</p>
 
-<p>This is an important reminder that the subscription for <strong>${tool.toolName}</strong> <span style="color:red;">expired on ${reminder.expiryDate.toDateString()}</span>.</p>
+<p>This is an important reminder that the subscription for <strong>${
+              tool.toolName
+            }</strong> <span style="color:red;">expired on ${reminder.expiryDate.toDateString()}</span>.</p>
 
 <p>Please take the necessary steps to renew the subscription as soon as possible to ensure uninterrupted access to this tool.</p>
 
@@ -172,7 +184,9 @@ const sendExpiryReminders = async (silent = false) => {
           : `
 <p>Dear Admin,</p>
 
-<p>This is a friendly reminder that the subscription for <strong>${tool.toolName}</strong> is set to expire on <strong>${reminder.expiryDate.toDateString()}</strong>.</p>
+<p>This is a friendly reminder that the subscription for <strong>${
+              tool.toolName
+            }</strong> is set to expire on <strong>${reminder.expiryDate.toDateString()}</strong>.</p>
 
 <p>To ensure uninterrupted access to this tool, please take the necessary steps to renew the subscription before the expiry date.</p>
 
@@ -185,8 +199,9 @@ const sendExpiryReminders = async (silent = false) => {
 
         await createNotification({
           title: `Tool Subscription Expiry`,
-          message: `${tool.toolName} subscription ${reminder.isPostExpiry ? "expired" : "will expire"
-            } on ${reminder.expiryDate.toDateString()}.`,
+          message: `${tool.toolName} subscription ${
+            reminder.isPostExpiry ? "expired" : "will expire"
+          } on ${reminder.expiryDate.toDateString()}.`,
           type: "tool_expiry",
           toolId: tool._id,
         });
@@ -194,8 +209,8 @@ const sendExpiryReminders = async (silent = false) => {
         try {
           await Promise.all(
             adminEmails.map((email) =>
-              emailService.sendEmail(email, subject, adminToolMessage),
-            ),
+              emailService.sendEmail(email, subject, adminToolMessage)
+            )
           );
         } catch (emailError) {
           errorLog("Email error:", emailError);
@@ -209,7 +224,7 @@ const sendExpiryReminders = async (silent = false) => {
 
 const sendHRExpiryReminders = async (silent = false) => {
   try {
-    const errorLog = silent ? () => { } : console.error;
+    const errorLog = silent ? () => {} : console.error;
     const HR_EMAIL = "Sbghumanresources023@gmail.com";
 
     const subscriptions = await Subscription.find({
@@ -227,13 +242,15 @@ const sendHRExpiryReminders = async (silent = false) => {
           sub.subscriptionName,
           "Subscription",
           sub,
-          reminder,
+          reminder
         );
 
         try {
           await createNotification({
             title: `Subscription Expiry`,
-            message: `Subscription ${sub.subscriptionName} ${reminder.isPostExpiry ? "expired" : "will expire"} on ${reminder.expiryDate.toDateString()}.`,
+            message: `Subscription ${sub.subscriptionName} ${
+              reminder.isPostExpiry ? "expired" : "will expire"
+            } on ${reminder.expiryDate.toDateString()}.`,
             type: "subscription_expiry",
           });
           await emailService.sendEmail(HR_EMAIL, subject, message);
@@ -249,7 +266,7 @@ const sendHRExpiryReminders = async (silent = false) => {
     for (const insurance of insurances) {
       const reminder = checkAndPrepareReminder(
         "Insurance",
-        insurance.expiryDate,
+        insurance.expiryDate
       );
       if (reminder.sendReminder) {
         const subject = reminder.isPostExpiry
@@ -260,13 +277,15 @@ const sendHRExpiryReminders = async (silent = false) => {
           insurance.insuranceName,
           "Insurance",
           insurance,
-          reminder,
+          reminder
         );
 
         try {
           await createNotification({
             title: `Insurance Expiry`,
-            message: `Insurance ${insurance.insuranceName} ${reminder.isPostExpiry ? "expired" : "will expire"} on ${reminder.expiryDate.toDateString()}.`,
+            message: `Insurance ${insurance.insuranceName} ${
+              reminder.isPostExpiry ? "expired" : "will expire"
+            } on ${reminder.expiryDate.toDateString()}.`,
             type: "insurance_expiry",
           });
           await emailService.sendEmail(HR_EMAIL, subject, message);
@@ -290,13 +309,15 @@ const sendHRExpiryReminders = async (silent = false) => {
           license.licenseName,
           "License",
           license,
-          reminder,
+          reminder
         );
 
         try {
           await createNotification({
             title: `License Expiry`,
-            message: `License ${license.licenseName} ${reminder.isPostExpiry ? "expired" : "will expire"} on ${reminder.expiryDate.toDateString()}.`,
+            message: `License ${license.licenseName} ${
+              reminder.isPostExpiry ? "expired" : "will expire"
+            } on ${reminder.expiryDate.toDateString()}.`,
             type: "license_expiry",
           });
           await emailService.sendEmail(HR_EMAIL, subject, message);
@@ -412,7 +433,9 @@ const generateOfficerMessage = (officer, reminder) => {
     return `
 <p>Dear ${officer.firstName} ${officer.lastName},</p>
 
-<p>This is an important reminder that your <strong>${reminder.docType}</strong> <span style="color:red;">expired on ${reminder.expiryDate.toDateString()}</span>.</p>
+<p>This is an important reminder that your <strong>${
+      reminder.docType
+    }</strong> <span style="color:red;">expired on ${reminder.expiryDate.toDateString()}</span>.</p>
 
 <p>Please renew and update this document in our system as soon as possible to avoid any disruptions to your role or responsibilities.</p>
 
@@ -430,7 +453,9 @@ const generateOfficerMessage = (officer, reminder) => {
 
 <p>We hope this message finds you well.</p>
 
-<p>This is a friendly reminder that your <strong>${reminder.docType}</strong> is set to expire on <strong>${reminder.expiryDate.toDateString()}</strong>. To avoid any disruptions to your role or responsibilities, please ensure this document is renewed and updated in our system before the expiry date.</p>
+<p>This is a friendly reminder that your <strong>${
+      reminder.docType
+    }</strong> is set to expire on <strong>${reminder.expiryDate.toDateString()}</strong>. To avoid any disruptions to your role or responsibilities, please ensure this document is renewed and updated in our system before the expiry date.</p>
 
 <p>If you have already submitted the updated document, kindly disregard this message.</p>
 
@@ -448,7 +473,11 @@ const generateAdminMessage = (officer, reminder) => {
     return `
 <p>Dear Admin,</p>
 
-<p>Please be advised that <strong>${officer.firstName} ${officer.lastName}</strong>'s <strong>${reminder.docType}</strong> <span style="color:red;">expired on ${reminder.expiryDate.toDateString()}</span>.</p>
+<p>Please be advised that <strong>${officer.firstName} ${
+      officer.lastName
+    }</strong>'s <strong>${
+      reminder.docType
+    }</strong> <span style="color:red;">expired on ${reminder.expiryDate.toDateString()}</span>.</p>
 
 <p>To maintain compliance and avoid any operational issues, kindly ensure that the necessary steps are taken to follow up with the officer regarding the renewal of this document.</p>
 
@@ -460,7 +489,11 @@ const generateAdminMessage = (officer, reminder) => {
     return `
 <p>Dear Admin,</p>
 
-<p>Please be advised that <strong>${officer.firstName} ${officer.lastName}</strong>'s <strong>${reminder.docType}</strong> is due to expire on <strong>${reminder.expiryDate.toDateString()}</strong>.</p>
+<p>Please be advised that <strong>${officer.firstName} ${
+      officer.lastName
+    }</strong>'s <strong>${
+      reminder.docType
+    }</strong> is due to expire on <strong>${reminder.expiryDate.toDateString()}</strong>.</p>
 
 <p>To maintain compliance and avoid any operational issues, kindly ensure that the necessary steps are taken to follow up with the officer regarding the renewal of this document.</p>
 
@@ -510,7 +543,7 @@ async function sendLateOfficerNotification(
   startTime,
   nowCA,
   officerId,
-  siteId,
+  siteId
 ) {
   try {
     const subject = `🚨 Officer Late for Shift - Immediate Attention Required`;
@@ -522,8 +555,12 @@ async function sendLateOfficerNotification(
           <p><strong>Officer:</strong> ${officerName}</p>
           <p><strong>Phone Number:</strong> ${phoneNumber}</p>
           <p><strong>Site:</strong> ${siteName}</p>
-          <p><strong>Scheduled Shift Start:</strong> ${startTime.format("dddd, MMMM D, YYYY")} at ${startTime.format("h:mm A")} (Pacific Time)</p>
-          <p><strong>Current Time:</strong> ${nowCA.format("h:mm A")} (Pacific Time)</p>
+          <p><strong>Scheduled Shift Start:</strong> ${startTime.format(
+            "dddd, MMMM D, YYYY"
+          )} at ${startTime.format("h:mm A")} (Pacific Time)</p>
+          <p><strong>Current Time:</strong> ${nowCA.format(
+            "h:mm A"
+          )} (Pacific Time)</p>
           <p><strong>Status:</strong> <span style="color: #d9534f; font-weight: bold;">NOT CLOCKED IN</span></p>
         </div>
 
@@ -542,17 +579,15 @@ async function sendLateOfficerNotification(
 
     await createNotification({
       title: `Officer Late for Shift`,
-      message: `${officerName} is late for shift at ${siteName} scheduled at ${startTime.format("h:mm A")}.`,
+      message: `${officerName} is late for shift at ${siteName} scheduled at ${startTime.format(
+        "h:mm A"
+      )}.`,
       type: "late_officer",
       officerId,
       siteId,
     });
 
-    await emailService.sendEmail(
-      ["dar@securitybasegroup.com"],
-      subject,
-      html,
-    );
+    await emailService.sendEmail(["dar@securitybasegroup.com"], subject, html);
   } catch (error) {
     console.error("Error sending late officer notification:", error);
   }
@@ -719,24 +754,23 @@ async function checkLateOfficers() {
           representedPT,
           nowPT,
           sch.officerId,
-          sch.siteId,
+          sch.siteId
         );
 
         await Schedule.updateOne(
           { _id: sch._id, "dates._id": d._id },
-          { $set: { "dates.$.lateNotified": true } },
+          { $set: { "dates.$.lateNotified": true } }
         );
       }
     }
   } catch (err) {
     console.error("Error in late check:", err);
   }
-};
+}
 
 async function checkBreakNotTaken() {
   try {
     const nowPT = moment().tz("America/Los_Angeles");
-
     const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
 
     const minTime = nowFakeUTC.clone().add(120, "minutes").toDate();
@@ -747,10 +781,7 @@ async function checkBreakNotTaken() {
       {
         $match: {
           "dates.breakNotified": false,
-          "dates.endDateTime": {
-            $gte: minTime,
-            $lt: maxTime,
-          },
+          "dates.endDateTime": { $gte: minTime, $lt: maxTime },
         },
       },
       {
@@ -779,6 +810,8 @@ async function checkBreakNotTaken() {
       },
     ]);
 
+    const breakList = [];
+
     for (let sch of schedules) {
       const d = sch.dates;
 
@@ -788,9 +821,7 @@ async function checkBreakNotTaken() {
         isActive: true,
       });
 
-      if (!activeSession) continue;
-
-      if (!activeSession.clockIds || activeSession.clockIds.length === 0) continue;
+      if (!activeSession || !activeSession.clockIds?.length) continue;
 
       const breakExists = await ClockInOut.exists({
         _id: { $in: activeSession.clockIds },
@@ -799,40 +830,38 @@ async function checkBreakNotTaken() {
 
       if (breakExists) continue;
 
-      const shiftEnd = moment.utc(d.endDateTime);
+      breakList.push({
+        officerName: `${sch.officer.firstName} ${sch.officer.lastName}`,
+        phoneNumber: sch.officer.phoneNumber,
+        siteName: sch.site.siteName,
+        shiftEnd: d.endDateTime,
+        officerId: sch.officerId,
+        siteId: sch.siteId,
+        scheduleId: sch._id,
+        dateId: d._id,
+      });
+    }
 
-      const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
-      const phoneNumber = sch.officer.phoneNumber;
-      const siteName = sch.site.siteName;
+    if (breakList.length) {
+      await emailService.sendBreakNotification(breakList, nowPT);
 
-      await emailService.sendBreakNotification(
-        officerName,
-        phoneNumber,
-        siteName,
-        shiftEnd,
-        nowPT,
-        sch.officerId,
-        sch.siteId
-      );
-
-      await Schedule.updateOne(
-        { _id: sch._id, "dates._id": d._id },
-        {
-          $set: {
-            "dates.$.breakNotified": true,
-          },
-        }
+      await Promise.all(
+        breakList.map((item) =>
+          Schedule.updateOne(
+            { _id: item.scheduleId, "dates._id": item.dateId },
+            { $set: { "dates.$.breakNotified": true } }
+          )
+        )
       );
     }
   } catch (err) {
     console.error("Break notification error:", err);
   }
-};
+}
 
 async function checkClockOutMissed() {
   try {
     const nowPT = moment().tz("America/Los_Angeles");
-
     const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
 
     const minTime = nowFakeUTC.clone().subtract(25, "minutes").toDate();
@@ -843,29 +872,12 @@ async function checkClockOutMissed() {
       {
         $match: {
           "dates.clockOutNotified": false,
-          "dates.endDateTime": {
-            $gte: minTime,
-            $lt: maxTime,
-          },
+          "dates.endDateTime": { $gte: minTime, $lt: maxTime },
         },
       },
-      {
-        $lookup: {
-          from: "officers",
-          localField: "officerId",
-          foreignField: "_id",
-          as: "officer",
-        },
-      },
+      { $lookup: { from: "officers", localField: "officerId", foreignField: "_id", as: "officer" } },
       { $unwind: "$officer" },
-      {
-        $lookup: {
-          from: "sites",
-          localField: "siteId",
-          foreignField: "_id",
-          as: "site",
-        },
-      },
+      { $lookup: { from: "sites", localField: "siteId", foreignField: "_id", as: "site" } },
       { $unwind: "$site" },
       {
         $match: {
@@ -874,6 +886,8 @@ async function checkClockOutMissed() {
         },
       },
     ]);
+
+    const clockOutList = [];
 
     for (let sch of schedules) {
       const d = sch.dates;
@@ -886,35 +900,34 @@ async function checkClockOutMissed() {
 
       if (!activeSession) continue;
 
-      const shiftEnd = moment.utc(d.endDateTime);
+      clockOutList.push({
+        officerName: `${sch.officer.firstName} ${sch.officer.lastName}`,
+        phoneNumber: sch.officer.phoneNumber,
+        siteName: sch.site.siteName,
+        shiftEnd: d.endDateTime,
+        officerId: sch.officerId,
+        siteId: sch.siteId,
+        scheduleId: sch._id,
+        dateId: d._id,
+      });
+    }
 
-      const officerName = `${sch.officer.firstName} ${sch.officer.lastName}`;
-      const phoneNumber = sch.officer.phoneNumber;
-      const siteName = sch.site.siteName;
+    if (clockOutList.length) {
+      await emailService.sendClockOutMissedNotification(clockOutList, nowPT);
 
-      await emailService.sendClockOutMissedNotification(
-        officerName,
-        phoneNumber,
-        siteName,
-        shiftEnd,
-        nowPT,
-        sch.officerId,
-        sch.siteId
-      );
-
-      await Schedule.updateOne(
-        { _id: sch._id, "dates._id": d._id },
-        {
-          $set: {
-            "dates.$.clockOutNotified": true,
-          },
-        }
+      await Promise.all(
+        clockOutList.map((item) =>
+          Schedule.updateOne(
+            { _id: item.scheduleId, "dates._id": item.dateId },
+            { $set: { "dates.$.clockOutNotified": true } }
+          )
+        )
       );
     }
   } catch (err) {
     console.error("Clock-out notification error:", err);
   }
-};
+}
 
 const checkClockOutReminderToOfficer = async () => {
   try {
@@ -927,7 +940,7 @@ const checkClockOutReminderToOfficer = async () => {
     const activeSessions = await ActiveSession.find({ isActive: true });
     if (!activeSessions.length) return;
 
-    const officerIds = activeSessions.map(s => s.userId);
+    const officerIds = activeSessions.map((s) => s.userId);
 
     const schedules = await Schedule.aggregate([
       { $unwind: "$dates" },
@@ -936,20 +949,20 @@ const checkClockOutReminderToOfficer = async () => {
           officerId: { $in: officerIds },
           "dates.endDateTime": {
             $gte: minTime,
-            $lt: maxTime
+            $lt: maxTime,
           },
 
           $or: [
             { "dates.clockOutNotifiedToOfficer": false },
-            { "dates.clockOutNotifiedToOfficer": { $exists: false } }
-          ]
-        }
-      }
+            { "dates.clockOutNotifiedToOfficer": { $exists: false } },
+          ],
+        },
+      },
     ]);
 
     for (const sch of schedules) {
-      const session = activeSessions.find(s =>
-        s.userId.toString() === sch.officerId.toString()
+      const session = activeSessions.find(
+        (s) => s.userId.toString() === sch.officerId.toString()
       );
 
       if (!session) continue;
@@ -964,12 +977,11 @@ const checkClockOutReminderToOfficer = async () => {
         { _id: sch._id, "dates._id": sch.dates._id },
         {
           $set: {
-            "dates.$.clockOutNotifiedToOfficer": true
-          }
+            "dates.$.clockOutNotifiedToOfficer": true,
+          },
         }
       );
     }
-
   } catch (err) {
     console.error("Cron Error:", err);
   }
@@ -1047,7 +1059,7 @@ async function expireSessions() {
               lastActivity: nowLa.toDate(),
               lastClockType: "end-shift",
             },
-          },
+          }
         );
       }
     }
@@ -1056,8 +1068,40 @@ async function expireSessions() {
   }
 }
 
+async function checkUnsignedDisciplinaryActions() {
+  try {
+    const nowUTC = new Date();
+    const before24h = new Date(nowUTC.getTime() - 24 * 60 * 60 * 1000);
+
+    const records = await DisciplinaryAction.find({
+      emailNotified: false,
+      createdAt: { $lte: before24h },
+      $or: [
+        { "employeeSignature.name": { $exists: false } },
+        { "employeeSignature.name": "" },
+      ],
+    }).populate("officerId");
+
+    if (!records.length) return;
+
+    for (let record of records) {
+      await emailService.sendDisciplinaryEmail(record);
+
+      await DisciplinaryAction.updateOne(
+        { _id: record._id },
+        { $set: { emailNotified: true } }
+      );
+    }
+
+  } catch (err) {
+    console.error("Disciplinary check error:", err);
+  }
+}
+
 cron.schedule("*/15 * * * *", async () => {
+  // console.log("cron ---- run");
   await expireSessions();
+  await checkUnsignedDisciplinaryActions();
 });
 
 async function deleteOldSessionsAndNotificationsRecords() {
@@ -1115,7 +1159,6 @@ async function deleteOldSessionsAndNotificationsRecords() {
     await OfficerPhotos.deleteMany({
       createdAt: { $lt: oneMonthAgo },
     });
-
   } catch (error) {
     console.error("Error cleaning old records:", error);
   }

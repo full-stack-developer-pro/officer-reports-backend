@@ -1,65 +1,79 @@
 const mongoose = require("mongoose");
 
-const disciplinaryActionSchema = new mongoose.Schema({
+const disciplinaryActionSchema = new mongoose.Schema(
+  {
     officerId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Officer"
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Officer",
     },
     employeeName: {
-        type: String,
+      type: String,
     },
     position: {
-        type: String,
+      type: String,
     },
     hireDate: {
-        type: Date,
+      type: Date,
     },
     incidentDate: {
-        type: Date,
+      type: Date,
     },
     reportDate: {
-        type: Date,
+      type: Date,
     },
     supervisorName: {
-        type: String,
+      type: String,
     },
-    violations: [{
+    violations: [
+      {
         type: String,
-    }],
+      },
+    ],
     otherViolation: {
-        type: String,
+      type: String,
     },
-    offenseLevel: [{
+    offenseLevel: [
+      {
         type: String,
-    }],
+      },
+    ],
     disciplinaryAction: {
-        actions: [{
-            type: String,
-        }],
-        suspensionDays: {
-            type: Number,
-            default: 0,
+      actions: [
+        {
+          type: String,
         },
+      ],
+      suspensionDays: {
+        type: Number,
+        default: 0,
+      },
     },
     description: {
-        type: String,
+      type: String,
     },
     employeeSignature: {
-        name: String,
-        date: Date,
+      name: String,
+      date: Date,
     },
     supervisorSignature: {
-        name: String,
-        date: Date,
+      name: String,
+      date: Date,
     },
     witnessSignature: {
-        name: String,
-        date: Date,
+      name: String,
+      date: Date,
     },
-},
-    { timestamps: true }
+    emailNotified: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  { timestamps: true }
 );
 
-const DisciplinaryAction = mongoose.model("DisciplinaryAction", disciplinaryActionSchema);
+const DisciplinaryAction = mongoose.model(
+  "DisciplinaryAction",
+  disciplinaryActionSchema
+);
 
 module.exports = DisciplinaryAction;
