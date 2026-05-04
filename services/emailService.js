@@ -88,18 +88,16 @@ async function sendOfficerLeftSiteEmail({
 
 const sendSiteVisitReminderEmail = async (site) => {
   try {
-    const subject = `Reminder: Site visit overdue for ${
-      site.siteName || "a site"
-    }`;
+    const subject = `Reminder: Site visit overdue for ${site.siteName || "a site"
+      }`;
     const html = `
       <div style="font-family: Arial, sans-serif; padding: 15px;">
         <h3 style="color: #d9534f;">Site Visit Reminder</h3>
         <p>The following site has not been visited in the last 30 days:</p>
         <ul>
           <li><b>Site Name:</b> ${site.siteName || "N/A"}</li>
-          <li><b>Last Visit:</b> ${
-            site.lastSiteVisitDate?.toDateString() || "N/A"
-          }</li>
+          <li><b>Last Visit:</b> ${site.lastSiteVisitDate?.toDateString() || "N/A"
+      }</li>
         </ul>
         <p>Please schedule a visit soon.</p>
         <hr/>
@@ -142,16 +140,15 @@ async function sendScheduleUpdateEmail(
           `<li><b>${moment.utc(d.date).format("dddd, MMM DD")}</b>: ${moment
             .utc(d.startDateTime)
             .format("hh:mm A")} - ${moment
-            .utc(d.endDateTime)
-            .format("hh:mm A")}</li>`
+              .utc(d.endDateTime)
+              .format("hh:mm A")}</li>`
       )
       .join("");
 
     const html = `
             <div style="font-family: Arial, sans-serif; color: #333; padding: 10px;">
-                <h2 style="color: #2e6c80;">Hello ${
-                  officer.firstName || "Officer"
-                },</h2>
+                <h2 style="color: #2e6c80;">Hello ${officer.firstName || "Officer"
+      },</h2>
                 <p>Your schedule for the site <b>${siteName}</b> has been <b>updated</b>.</p>
 
                 <p>Here are your upcoming shifts:</p>
@@ -489,8 +486,7 @@ async function sendIncidentReportEmail(incidentReportId) {
     }
 
     const officerName = incident.userId
-      ? `${incident.userId.firstName || ""} ${
-          incident.userId.lastName || ""
+      ? `${incident.userId.firstName || ""} ${incident.userId.lastName || ""
         }`.trim()
       : "Unknown Officer";
 
@@ -542,15 +538,13 @@ async function sendIncidentReportEmail(incidentReportId) {
               </tr>
               <tr>
                 <td style="padding: 10px 0; font-weight: bold; color: #555;">📍 LOCATION DETAILS:</td>
-                <td style="padding: 10px 0; font-weight: bold; color: #333;">${
-                  incident.incidentLocation || "Not specified"
-                }</td>
+                <td style="padding: 10px 0; font-weight: bold; color: #333;">${incident.incidentLocation || "Not specified"
+      }</td>
               </tr>
             </table>
           </div>
-          ${
-            incident.incidentSummary
-              ? `
+          ${incident.incidentSummary
+        ? `
           <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px;">
             <h4 style="color: #B71C1C; margin-top: 0;">📝 INCIDENT SUMMARY</h4>
             <p style="color: #333; line-height: 1.6; background: #FFF9C4; padding: 15px; border-radius: 4px; border-left: 4px solid #FFD600;">
@@ -558,13 +552,12 @@ async function sendIncidentReportEmail(incidentReportId) {
             </p>
           </div>
           `
-              : ""
-          }
+        : ""
+      }
 
           <!-- Incident Details -->
-          ${
-            incident.incidentDetails
-              ? `
+          ${incident.incidentDetails
+        ? `
           <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px;">
             <h4 style="color: #B71C1C; margin-top: 0;">📖 DETAILED DESCRIPTION</h4>
             <p style="color: #333; line-height: 1.6;">
@@ -572,13 +565,12 @@ async function sendIncidentReportEmail(incidentReportId) {
             </p>
           </div>
           `
-              : ""
-          }
+        : ""
+      }
 
           <!-- Officer Actions -->
-          ${
-            incident.officerActions
-              ? `
+          ${incident.officerActions
+        ? `
           <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px;">
             <h4 style="color: #B71C1C; margin-top: 0;"> OFFICER ACTIONS TAKEN</h4>
             <p style="color: #333; line-height: 1.6;">
@@ -586,8 +578,8 @@ async function sendIncidentReportEmail(incidentReportId) {
             </p>
           </div>
           `
-              : ""
-          }
+        : ""
+      }
 
           <!-- Emergency Services Information -->
           <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px;">
@@ -596,109 +588,95 @@ async function sendIncidentReportEmail(incidentReportId) {
               <tr>
                 <td style="padding: 8px 0; font-weight: bold; color: #555; width: 160px;">🚔 POLICE CALLED:</td>
                 <td style="padding: 8px 0;">
-                  <span style="font-weight: bold; color: ${
-                    incident.policeCalled ? "#B71C1C" : "#666"
-                  };">
+                  <span style="font-weight: bold; color: ${incident.policeCalled ? "#B71C1C" : "#666"
+      };">
                     ${incident.policeCalled ? "YES" : "NO"}
                   </span>
                 </td>
               </tr>
-              ${
-                incident.policeCalled && incident.policeInfo
-                  ? `
+              ${incident.policeCalled && incident.policeInfo
+        ? `
               <tr>
                 <td style="padding: 8px 0; font-weight: bold; color: #555;">📋 POLICE INFO:</td>
                 <td style="padding: 8px 0; color: #333;">${incident.policeInfo}</td>
               </tr>
               `
-                  : ""
-              }
-              ${
-                !incident.policeCalled && incident.whyPoliceNotCalled
-                  ? `
+        : ""
+      }
+              ${!incident.policeCalled && incident.whyPoliceNotCalled
+        ? `
               <tr>
                 <td style="padding: 8px 0; font-weight: bold; color: #555;">❓ WHY NOT CALLED:</td>
                 <td style="padding: 8px 0; color: #333;">${incident.whyPoliceNotCalled}</td>
               </tr>
               `
-                  : ""
-              }
-              ${
-                incident.ambulanceNumber
-                  ? `
+        : ""
+      }
+              ${incident.ambulanceNumber
+        ? `
               <tr>
                 <td style="padding: 8px 0; font-weight: bold; color: #555;">🚑 AMBULANCE #:</td>
                 <td style="padding: 8px 0; color: #333;">${incident.ambulanceNumber}</td>
               </tr>
               `
-                  : ""
-              }
-              ${
-                incident.fireTruckNumber
-                  ? `
+        : ""
+      }
+              ${incident.fireTruckNumber
+        ? `
               <tr>
                 <td style="padding: 8px 0; font-weight: bold; color: #555;">🚒 FIRE TRUCK #:</td>
                 <td style="padding: 8px 0; color: #333;">${incident.fireTruckNumber}</td>
               </tr>
               `
-                  : ""
-              }
+        : ""
+      }
             </table>
           </div>
           <div style="display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 20px;">
-            ${
-              incident.victimName
-                ? `
+            ${incident.victimName
+        ? `
             <div style="flex: 1; min-width: 200px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
               <h5 style="color: #B71C1C; margin-top: 0;">👤 VICTIM</h5>
-              <p style="margin: 5px 0; font-weight: bold;">${
-                incident.victimName
-              }</p>
-              ${
-                incident.victimContactInfo
-                  ? `<p style="margin: 5px 0; font-size: 14px; color: #666;">${incident.victimContactInfo}</p>`
-                  : ""
-              }
+              <p style="margin: 5px 0; font-weight: bold;">${incident.victimName
+        }</p>
+              ${incident.victimContactInfo
+          ? `<p style="margin: 5px 0; font-size: 14px; color: #666;">${incident.victimContactInfo}</p>`
+          : ""
+        }
             </div>
             `
-                : ""
-            }
+        : ""
+      }
 
-            ${
-              incident.suspectNames
-                ? `
+            ${incident.suspectNames
+        ? `
             <div style="flex: 1; min-width: 200px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
               <h5 style="color: #B71C1C; margin-top: 0;">🚨 SUSPECT</h5>
-              <p style="margin: 5px 0; font-weight: bold;">${
-                incident.suspectNames
-              }</p>
-              ${
-                incident.suspectContactInfo
-                  ? `<p style="margin: 5px 0; font-size: 14px; color: #666;">${incident.suspectContactInfo}</p>`
-                  : ""
-              }
+              <p style="margin: 5px 0; font-weight: bold;">${incident.suspectNames
+        }</p>
+              ${incident.suspectContactInfo
+          ? `<p style="margin: 5px 0; font-size: 14px; color: #666;">${incident.suspectContactInfo}</p>`
+          : ""
+        }
             </div>
             `
-                : ""
-            }
+        : ""
+      }
 
-            ${
-              incident.witnessNames
-                ? `
+            ${incident.witnessNames
+        ? `
             <div style="flex: 1; min-width: 200px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
               <h5 style="color: #B71C1C; margin-top: 0;">👀 WITNESS</h5>
-              <p style="margin: 5px 0; font-weight: bold;">${
-                incident.witnessNames
-              }</p>
-              ${
-                incident.witnessContactInfo
-                  ? `<p style="margin: 5px 0; font-size: 14px; color: #666;">${incident.witnessContactInfo}</p>`
-                  : ""
-              }
+              <p style="margin: 5px 0; font-weight: bold;">${incident.witnessNames
+        }</p>
+              ${incident.witnessContactInfo
+          ? `<p style="margin: 5px 0; font-size: 14px; color: #666;">${incident.witnessContactInfo}</p>`
+          : ""
+        }
             </div>
             `
-                : ""
-            }
+        : ""
+      }
           </div>
           <div style="margin-top: 25px; padding: 20px; background: #FFEBEE; border: 2px solid #D32F2F; border-radius: 8px;">
             <p style="margin: 0; color: #B71C1C; font-weight: bold; text-align: center; font-size: 16px;">
@@ -784,27 +762,23 @@ async function sendVacationRequestNotification(adminEmail, vacationData) {
           <h3 style="color: #555;">Request Details:</h3>
 
           <table style="width: 100%; border-collapse: collapse;">
-            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Reason:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${
-              vacationData.reason
-            }</td></tr>
-            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Employee Email:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${
-              vacationData.emailAddress
-            }</td></tr>
-            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Phone:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${
-              vacationData.phone || "Not provided"
-            }</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Reason:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${vacationData.reason
+      }</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Employee Email:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${vacationData.emailAddress
+      }</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Phone:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${vacationData.phone || "Not provided"
+      }</td></tr>
             <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Start Date:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${new Date(
-              vacationData.startDate
-            ).toLocaleDateString()}</td></tr>
+        vacationData.startDate
+      ).toLocaleDateString()}</td></tr>
             <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">End Date:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${new Date(
-              vacationData.endDate
-            ).toLocaleDateString()}</td></tr>
-            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Status:</td><td style="padding: 8px; border-bottom: 1px solid #ddd; color: #ff9800; font-weight: bold;">${
-              vacationData.vacationRequestStatus || "Pending"
-            }</td></tr>
+        vacationData.endDate
+      ).toLocaleDateString()}</td></tr>
+            <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Status:</td><td style="padding: 8px; border-bottom: 1px solid #ddd; color: #ff9800; font-weight: bold;">${vacationData.vacationRequestStatus || "Pending"
+      }</td></tr>
             <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Submitted On:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${new Date(
-              vacationData.createdAt
-            ).toLocaleString()}</td></tr>
+        vacationData.createdAt
+      ).toLocaleString()}</td></tr>
           </table>
         </div>
 
@@ -849,8 +823,8 @@ async function sendVacationRequestNotification(adminEmail, vacationData) {
           type: "vacation_request",
           officerId: vacationData.userId?.toString(),
           reason: vacationData.reason,
-          startDate: vacationData.startDate.toISOString(),
-          endDate: vacationData.endDate.toISOString(),
+          startDate: new Date(vacationData.startDate).toISOString(),
+          endDate: new Date(vacationData.endDate).toISOString(),
           employeeEmail: vacationData.emailAddress,
         };
 
@@ -969,17 +943,13 @@ async function sendNewApplicationNotificationEmail(applicationData) {
         .map(
           (emp) => `
         <tr>
-          <td style="padding: 8px; border: 1px solid #ddd;">${
-            emp.jobTitle || "N/A"
-          }</td>
-          <td style="padding: 8px; border: 1px solid #ddd;">${
-            emp.companyName || "N/A"
-          }</td>
-          <td style="padding: 8px; border: 1px solid #ddd;">${
-            emp.startDate ? new Date(emp.startDate).toLocaleDateString() : "N/A"
-          } - ${
-            emp.endDate ? new Date(emp.endDate).toLocaleDateString() : "Present"
-          }</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${emp.jobTitle || "N/A"
+            }</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${emp.companyName || "N/A"
+            }</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${emp.startDate ? new Date(emp.startDate).toLocaleDateString() : "N/A"
+            } - ${emp.endDate ? new Date(emp.endDate).toLocaleDateString() : "Present"
+            }</td>
         </tr>
       `
         )
@@ -992,18 +962,14 @@ async function sendNewApplicationNotificationEmail(applicationData) {
         .map(
           (ref) => `
         <tr>
-          <td style="padding: 8px; border: 1px solid #ddd;">${
-            ref.name || "N/A"
-          }</td>
-          <td style="padding: 8px; border: 1px solid #ddd;">${
-            ref.title || "N/A"
-          } at ${ref.company || "N/A"}</td>
-          <td style="padding: 8px; border: 1px solid #ddd;">${
-            ref.phone || "N/A"
-          }</td>
-          <td style="padding: 8px; border: 1px solid #ddd;">${
-            ref.email || "N/A"
-          }</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${ref.name || "N/A"
+            }</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${ref.title || "N/A"
+            } at ${ref.company || "N/A"}</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${ref.phone || "N/A"
+            }</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${ref.email || "N/A"
+            }</td>
         </tr>
       `
         )
@@ -1022,156 +988,123 @@ async function sendNewApplicationNotificationEmail(applicationData) {
           <div style="margin-bottom: 25px;">
             <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Personal Information</h3>
             <table style="width: 100%; border-collapse: collapse;">
-              <tr><td style="padding: 8px 0; font-weight: bold; width: 150px; border-bottom: 1px solid #f0f0f0;">Name:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.firstName
-              } ${applicationData.middleName || ""} ${
-      applicationData.lastName
-    }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Email:</td><td style="border-bottom: 1px solid #f0f0f0;"><a href="mailto:${
-                applicationData.email
-              }" style="color: #1976D2; text-decoration: none;">${
-      applicationData.email
-    }</a></td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Phone:</td><td style="border-bottom: 1px solid #f0f0f0;"><a href="tel:${
-                applicationData.phone
-              }" style="color: #1976D2; text-decoration: none;">${
-      applicationData.phone
-    }</a></td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Date of Birth:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.dateOfBirth
-                  ? new Date(applicationData.dateOfBirth).toLocaleDateString()
-                  : "N/A"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">SSN (Last 4):</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.ssn || "N/A"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Address:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.address || ""
-              }, ${applicationData.city || ""}, ${
-      applicationData.state || ""
-    } ${applicationData.zipCode || ""}</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; width: 150px; border-bottom: 1px solid #f0f0f0;">Name:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.firstName
+      } ${applicationData.middleName || ""} ${applicationData.lastName
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Email:</td><td style="border-bottom: 1px solid #f0f0f0;"><a href="mailto:${applicationData.email
+      }" style="color: #1976D2; text-decoration: none;">${applicationData.email
+      }</a></td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Phone:</td><td style="border-bottom: 1px solid #f0f0f0;"><a href="tel:${applicationData.phone
+      }" style="color: #1976D2; text-decoration: none;">${applicationData.phone
+      }</a></td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Date of Birth:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.dateOfBirth
+        ? new Date(applicationData.dateOfBirth).toLocaleDateString()
+        : "N/A"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">SSN (Last 4):</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.ssn || "N/A"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Address:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.address || ""
+      }, ${applicationData.city || ""}, ${applicationData.state || ""
+      } ${applicationData.zipCode || ""}</td></tr>
             </table>
           </div>
 
           <div style="margin-bottom: 25px;">
             <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Emergency Contact</h3>
             <table style="width: 100%; border-collapse: collapse;">
-              <tr><td style="padding: 8px 0; font-weight: bold; width: 150px; border-bottom: 1px solid #f0f0f0;">Name:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.emergencyContact || "N/A"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Phone:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.emergencyPhone || "N/A"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Relationship:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.emergencyContactRelationship || "N/A"
-              }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; width: 150px; border-bottom: 1px solid #f0f0f0;">Name:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.emergencyContact || "N/A"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Phone:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.emergencyPhone || "N/A"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Relationship:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.emergencyContactRelationship || "N/A"
+      }</td></tr>
             </table>
           </div>
 
           <div style="margin-bottom: 25px;">
             <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Licenses & Certifications</h3>
             <table style="width: 100%; border-collapse: collapse;">
-              <tr><td style="padding: 8px 0; font-weight: bold; width: 180px; border-bottom: 1px solid #f0f0f0;">Armed Status:</td><td style="text-transform: capitalize; border-bottom: 1px solid #f0f0f0;">${
-                applicationData.armedStatus || "N/A"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Guard Card #:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.licenseNumber || "N/A"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">License Expiry:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.licenseExpiry
-                  ? new Date(applicationData.licenseExpiry).toLocaleDateString()
-                  : "N/A"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">License State:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.licenseState || "N/A"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Firearms License:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.firearmsLicense?.hasLicense
-                  ? "Yes - #" + applicationData.firearmsLicense.licenseNumber
-                  : "No"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">First Aid Cert:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.firstAidCertification?.hasCertification
-                  ? "Yes"
-                  : "No"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">CPR Cert:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.cprCertification?.hasCertification
-                  ? "Yes"
-                  : "No"
-              }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; width: 180px; border-bottom: 1px solid #f0f0f0;">Armed Status:</td><td style="text-transform: capitalize; border-bottom: 1px solid #f0f0f0;">${applicationData.armedStatus || "N/A"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Guard Card #:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.licenseNumber || "N/A"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">License Expiry:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.licenseExpiry
+        ? new Date(applicationData.licenseExpiry).toLocaleDateString()
+        : "N/A"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">License State:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.licenseState || "N/A"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Firearms License:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.firearmsLicense?.hasLicense
+        ? "Yes - #" + applicationData.firearmsLicense.licenseNumber
+        : "No"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">First Aid Cert:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.firstAidCertification?.hasCertification
+        ? "Yes"
+        : "No"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">CPR Cert:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.cprCertification?.hasCertification
+        ? "Yes"
+        : "No"
+      }</td></tr>
             </table>
           </div>
 
           <div style="margin-bottom: 25px;">
             <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Education & Military</h3>
             <table style="width: 100%; border-collapse: collapse;">
-              <tr><td style="padding: 8px 0; font-weight: bold; width: 180px; border-bottom: 1px solid #f0f0f0;">High School:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.highSchoolDiploma ? "Yes" : "No"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Military Service:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.militaryService?.served
-                  ? "Yes - " +
-                    applicationData.militaryService.branch +
-                    " (" +
-                    applicationData.militaryService.rank +
-                    ")"
-                  : "No"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Security Clearance:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.previousSecurityClearance || "None"
-              }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; width: 180px; border-bottom: 1px solid #f0f0f0;">High School:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.highSchoolDiploma ? "Yes" : "No"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Military Service:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.militaryService?.served
+        ? "Yes - " +
+        applicationData.militaryService.branch +
+        " (" +
+        applicationData.militaryService.rank +
+        ")"
+        : "No"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Security Clearance:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.previousSecurityClearance || "None"
+      }</td></tr>
             </table>
           </div>
 
           <div style="margin-bottom: 25px;">
             <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Background Information</h3>
             <table style="width: 100%; border-collapse: collapse;">
-              <tr><td style="padding: 8px 0; font-weight: bold; width: 200px; border-bottom: 1px solid #f0f0f0;">Criminal History:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.hasCriminalHistory ? "Yes - See Details" : "No"
-              }</td></tr>
-              ${
-                applicationData.hasCriminalHistory
-                  ? `<tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Details:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                      applicationData.criminalHistoryDetails || "N/A"
-                    }</td></tr>`
-                  : ""
-              }
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Fingerprinting Done:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.fingerprintingCompleted ? "Yes" : "No"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Background Check Auth:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.backgroundCheckAuthorized ? "Yes" : "No"
-              }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; width: 200px; border-bottom: 1px solid #f0f0f0;">Criminal History:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.hasCriminalHistory ? "Yes - See Details" : "No"
+      }</td></tr>
+              ${applicationData.hasCriminalHistory
+        ? `<tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Details:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.criminalHistoryDetails || "N/A"
+        }</td></tr>`
+        : ""
+      }
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Fingerprinting Done:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.fingerprintingCompleted ? "Yes" : "No"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Background Check Auth:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.backgroundCheckAuthorized ? "Yes" : "No"
+      }</td></tr>
             </table>
           </div>
 
           <div style="margin-bottom: 25px;">
             <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Availability</h3>
             <table style="width: 100%; border-collapse: collapse;">
-              <tr><td style="padding: 8px 0; font-weight: bold; width: 180px; border-bottom: 1px solid #f0f0f0;">Hours/Week:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.availability?.hoursPerWeek || "N/A"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Preferred Shifts:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.availability?.preferredShifts?.join(", ") ||
-                "N/A"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Available Days:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.availability?.availableDays?.join(", ") || "N/A"
-              }</td></tr>
-              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Can Start:</td><td style="border-bottom: 1px solid #f0f0f0;">${
-                applicationData.availability?.startDate
-                  ? new Date(
-                      applicationData.availability.startDate
-                    ).toLocaleDateString()
-                  : "Immediately"
-              }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; width: 180px; border-bottom: 1px solid #f0f0f0;">Hours/Week:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.availability?.hoursPerWeek || "N/A"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Preferred Shifts:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.availability?.preferredShifts?.join(", ") ||
+      "N/A"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Available Days:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.availability?.availableDays?.join(", ") || "N/A"
+      }</td></tr>
+              <tr><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f0f0f0;">Can Start:</td><td style="border-bottom: 1px solid #f0f0f0;">${applicationData.availability?.startDate
+        ? new Date(
+          applicationData.availability.startDate
+        ).toLocaleDateString()
+        : "Immediately"
+      }</td></tr>
             </table>
           </div>
 
-          ${
-            employmentHtml
-              ? `
+          ${employmentHtml
+        ? `
           <div style="margin-bottom: 25px;">
             <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Employment History</h3>
             <table style="width: 100%; border-collapse: collapse;">
@@ -1184,13 +1117,12 @@ async function sendNewApplicationNotificationEmail(applicationData) {
             </table>
           </div>
           `
-              : ""
-          }
+        : ""
+      }
 
           <!-- References -->
-          ${
-            referencesHtml
-              ? `
+          ${referencesHtml
+        ? `
           <div style="margin-bottom: 25px;">
             <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">References</h3>
             <table style="width: 100%; border-collapse: collapse;">
@@ -1204,13 +1136,12 @@ async function sendNewApplicationNotificationEmail(applicationData) {
             </table>
           </div>
           `
-              : ""
-          }
+        : ""
+      }
 
           <!-- Documents -->
-          ${
-            docLinks.length > 0
-              ? `
+          ${docLinks.length > 0
+        ? `
           <div style="margin-bottom: 25px;">
             <h3 style="color: #1976D2; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Attached Documents</h3>
             <ul style="list-style: none; padding: 0; margin: 0;">
@@ -1218,8 +1149,8 @@ async function sendNewApplicationNotificationEmail(applicationData) {
             </ul>
           </div>
           `
-              : ""
-          }
+        : ""
+      }
 
           <hr style="margin: 25px 0; border: none; border-top: 1px solid #ddd;">
           
@@ -1289,9 +1220,8 @@ async function sendApplicationStatusChangeEmail(
         </div>
         
         <div style="background: #ffffff; padding: 30px; border: 1px solid #e0e0e0; border-top: none;">
-          <h2 style="color: ${statusInfo.color}; margin-top: 0;">${
-      statusInfo.title
-    }</h2>
+          <h2 style="color: ${statusInfo.color}; margin-top: 0;">${statusInfo.title
+      }</h2>
           
           <p style="font-size: 16px; line-height: 1.6;">
             Dear <strong>${applicantName}</strong>,
@@ -1301,30 +1231,27 @@ async function sendApplicationStatusChangeEmail(
             ${statusInfo.message}
           </p>
           
-          <div style="background-color: #f8f9fa; border-left: 4px solid ${
-            statusInfo.color
-          }; padding: 15px; margin: 20px 0;">
+          <div style="background-color: #f8f9fa; border-left: 4px solid ${statusInfo.color
+      }; padding: 15px; margin: 20px 0;">
             <p style="margin: 0; font-size: 16px;">
               <strong>Current Status:</strong> 
-              <span style="color: ${
-                statusInfo.color
-              }; text-transform: uppercase; font-weight: bold;">
+              <span style="color: ${statusInfo.color
+      }; text-transform: uppercase; font-weight: bold;">
                 ${newStatus}
               </span>
             </p>
           </div>
           
-          ${
-            statusNote
-              ? `
+          ${statusNote
+        ? `
           <div style="background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0;">
             <p style="margin: 0; font-size: 14px;">
               <strong>Note from HR:</strong> ${statusNote}
             </p>
           </div>
           `
-              : ""
-          }
+        : ""
+      }
           
           <p style="font-size: 16px; line-height: 1.6;">
             <strong>Next Steps:</strong> ${statusInfo.nextSteps}
@@ -1361,23 +1288,22 @@ async function sendApplicationStatusChangeEmail(
 
 async function sendBreakNotification(breakList, nowPT) {
   try {
-    const subject = `⚠️ Break Not Taken Alert - ${breakList.length} Officer${
-      breakList.length > 1 ? "s" : ""
-    }`;
+    const subject = `⚠️ Break Not Taken Alert - ${breakList.length} Officer${breakList.length > 1 ? "s" : ""
+      }`;
 
     const rows = breakList
       .map(
         (item) => `
         <tr>
           <td style="padding: 10px; border: 1px solid #ddd;">${escapeHtml(
-            item.officerName
-          )}</td>
+          item.officerName
+        )}</td>
           <td style="padding: 10px; border: 1px solid #ddd;">${escapeHtml(
-            item.phoneNumber
-          )}</td>
+          item.phoneNumber
+        )}</td>
           <td style="padding: 10px; border: 1px solid #ddd;">${escapeHtml(
-            item.siteName
-          )}</td>
+          item.siteName
+        )}</td>
           <td style="padding: 10px; border: 1px solid #ddd;">${new Date(item.shiftEnd).toISOString()}</td>
         </tr>`
       )
@@ -1405,21 +1331,19 @@ async function sendBreakNotification(breakList, nowPT) {
             <!-- Time Information -->
             <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 25px;">
               <p style="margin: 0;"><strong>📅 Report Generated:</strong> ${nowPT.format(
-                "dddd, MMMM D, YYYY"
-              )}</p>
+      "dddd, MMMM D, YYYY"
+    )}</p>
               <p style="margin: 5px 0 0;"><strong>⏰ Current Time:</strong> ${nowPT.format(
-                "h:mm A"
-              )} (Pacific Time)</p>
+      "h:mm A"
+    )} (Pacific Time)</p>
             </div>
             
             <!-- Summary -->
             <div style="margin-bottom: 25px;">
               <h3 style="color: #f0ad4e; margin: 0 0 10px;">Summary</h3>
-              <p style="margin: 0;">The following <strong>${
-                breakList.length
-              }</strong> officer${
-      breakList.length > 1 ? "s have" : " has"
-    } not taken their required break within the scheduled window:</p>
+              <p style="margin: 0;">The following <strong>${breakList.length
+      }</strong> officer${breakList.length > 1 ? "s have" : " has"
+      } not taken their required break within the scheduled window:</p>
             </div>
             
             <!-- Officers Table -->
@@ -1433,10 +1357,9 @@ async function sendBreakNotification(breakList, nowPT) {
                 </tr>
               </thead>
               <tbody>
-                ${
-                  rows ||
-                  '<tr><td colspan="4" style="padding: 20px; text-align: center;">No data available</td></tr>'
-                }
+                ${rows ||
+      '<tr><td colspan="4" style="padding: 20px; text-align: center;">No data available</td></tr>'
+      }
               </tbody>
             </table>
             
@@ -1453,9 +1376,9 @@ async function sendBreakNotification(breakList, nowPT) {
                 📊 View All Records
               </a>
               <a href="mailto:${breakList
-                .map((b) => b.email)
-                .filter((e) => e)
-                .join(",")}" 
+        .map((b) => b.email)
+        .filter((e) => e)
+        .join(",")}" 
                  style="display: inline-block; background: #6c757d; color: white; padding: 12px 25px; text-decoration: none; border-radius: 6px; font-weight: 600;">
                 📧 Contact Officers
               </a>
@@ -1490,9 +1413,8 @@ async function sendBreakNotification(breakList, nowPT) {
       if (tokensList.length) {
         for (const item of breakList) {
           const title = `⚠️ Break Not Taken - ${item.officerName}`;
-          const body = `${item.officerName} has not taken a break at ${
-            item.siteName
-          }. Shift ends at ${new Date(item.shiftEnd).toISOString()}.`;
+          const body = `${item.officerName} has not taken a break at ${item.siteName
+            }. Shift ends at ${new Date(item.shiftEnd).toISOString()}.`;
 
           const dataPayload = {
             type: "break_alert",
@@ -1521,9 +1443,8 @@ async function sendBreakNotification(breakList, nowPT) {
 
           await createNotification({
             title: `Break Not Taken - ${item.officerName}`,
-            message: `${item.officerName} has not taken a break at ${
-              item.siteName
-            }. Shift ends at ${new Date(item.shiftEnd).toISOString()}.`,
+            message: `${item.officerName} has not taken a break at ${item.siteName
+              }. Shift ends at ${new Date(item.shiftEnd).toISOString()}.`,
             type: "break_alert",
             officerId: item.officerId,
             siteId: item.siteId,
@@ -1546,23 +1467,22 @@ async function sendBreakNotification(breakList, nowPT) {
 
 async function sendClockOutMissedNotification(clockOutList, nowPT) {
   try {
-    const subject = `🚨 Missed Clock-Out Alert - ${clockOutList.length} Officer${
-      clockOutList.length > 1 ? "s" : ""
-    }`;
+    const subject = `🚨 Missed Clock-Out Alert - ${clockOutList.length} Officer${clockOutList.length > 1 ? "s" : ""
+      }`;
 
     const rows = clockOutList
       .map(
         (item) => `
         <tr>
           <td style="padding: 10px; border: 1px solid #ddd;">${escapeHtml(
-            item.officerName
-          )}</td>
+          item.officerName
+        )}</td>
           <td style="padding: 10px; border: 1px solid #ddd;">${escapeHtml(
-            item.phoneNumber
-          )}</td>
+          item.phoneNumber
+        )}</td>
           <td style="padding: 10px; border: 1px solid #ddd;">${escapeHtml(
-            item.siteName
-          )}</td>
+          item.siteName
+        )}</td>
           <td style="padding: 10px; border: 1px solid #ddd;">${new Date(item.shiftEnd).toISOString()}</td>
         </tr>`
       )
@@ -1598,11 +1518,11 @@ async function sendClockOutMissedNotification(clockOutList, nowPT) {
             <!-- Time Information -->
             <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 25px; border-left: 4px solid #d9534f;">
               <p style="margin: 0;"><strong>📅 Report Generated:</strong> ${nowPT.format(
-                "dddd, MMMM D, YYYY"
-              )}</p>
+      "dddd, MMMM D, YYYY"
+    )}</p>
               <p style="margin: 5px 0 0;"><strong>⏰ Current Time:</strong> ${nowPT.format(
-                "h:mm A"
-              )} (Pacific Time)</p>
+      "h:mm A"
+    )} (Pacific Time)</p>
               <p style="margin: 5px 0 0;"><strong>⚠️ Alert Type:</strong> Missed Clock-Out (20-25 minutes past shift end)</p>
             </div>
             
@@ -1761,7 +1681,7 @@ Do not reply to this email.
         if (clockOutList.length > 1) {
           const summaryTitle = `⚠️ ${clockOutList.length} Missed Clock-Outs`;
           const summaryBody = `${clockOutList.length} officers haven't clocked out. Check dashboard immediately.`;
-          
+
           await NotificationService.sendToTokens(
             tokensList,
             summaryTitle,
@@ -1779,8 +1699,8 @@ Do not reply to this email.
       }
     }
 
-    await sendEmail(["gurleenkaur58881@gmail.com","vickyingenious@gmail.com"], subject, html, text);
-        
+    await sendEmail(["gurleenkaur58881@gmail.com", "vickyingenious@gmail.com"], subject, html, text);
+
   } catch (err) {
     console.error(err);
     throw err;
@@ -1814,10 +1734,10 @@ async function sendHourlyReportEmail({
 
     const attachmentLinks = attachments?.length
       ? attachments
-          .map(
-            (link) => `<li><a href="${link}" target="_blank">${link}</a></li>`
-          )
-          .join("")
+        .map(
+          (link) => `<li><a href="${link}" target="_blank">${link}</a></li>`
+        )
+        .join("")
       : "<li>No attachments</li>";
 
     const html = `

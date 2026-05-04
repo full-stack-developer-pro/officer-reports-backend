@@ -1580,6 +1580,12 @@ module.exports.checkOfficerLocation = async (req, res) => {
   try {
     const { userId, siteId, latitude, longitude } = req.body;
 
+    const nowPT = moment().tz("America/Los_Angeles");
+    console.log("Current time in PT:", nowPT.format());
+
+    const now = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss")).toDate();
+    console.log("Current time in UTC:", now);
+
     const activeShift = await ClockInOut.findOne({
       userId,
       clientSiteId: siteId,
@@ -1607,12 +1613,52 @@ module.exports.checkOfficerLocation = async (req, res) => {
     const distance = haversineDistance(latitude, longitude, siteLat, siteLon);
     const date = new Date().toISOString();
 
+     if (distance > radius) {
+      const schedule = await Schedule.findOne({
+        officerId: userId,
+        siteId: siteId
+      });
+
+      let isScheduleEnded = false;
+
+      if (schedule && schedule.dates?.length) {
+        const todayStr = moment(now).format("YYYY-MM-DD");
+
+        const todaySchedule = schedule.dates.find((d) => {
+          return (
+            moment(d.date).format("YYYY-MM-DD") === todayStr
+          );
+        });
+
+        if (
+          todaySchedule &&
+          now > new Date(todaySchedule.endDateTime)
+        ) {
+          isScheduleEnded = true;
+        }
+      }
+
+      if (isScheduleEnded) {
+        await ActiveSession.findOneAndUpdate(
+          {
+            userId,
+            clientSiteId: siteId,
+            isActive: true,
+          },
+          {
+            isActive: false,
+            lastActivity: now,
+          }
+        );
+      }
+    }
+
     if (distance > radius) {
       const alert = await ShiftAlert.create({
         clockId: activeShift._id,
         officerId: userId,
         siteId,
-        date,
+        now,
         distanceFromSite: distance.toFixed(2),
         location: { latitude, longitude },
         message: `Officer not at site (Distance: ${distance.toFixed(2)}m, Allowed: ${radius}m)`,
@@ -1628,7 +1674,7 @@ module.exports.checkOfficerLocation = async (req, res) => {
         siteName: site.siteName || "N/A",
         distance,
         allowedRadius: radius,
-        timestamp: date,
+        timestamp: now,
       });
 
       return res.status(200).json({
