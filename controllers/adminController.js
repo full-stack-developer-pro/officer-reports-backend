@@ -20,6 +20,7 @@ const Vacation = require("../models/vacationRequestModel");
 const Schedule = require("../models/scheduleModel");
 const ActiveSession = require("../models/activeStatusModel");
 const Notification = require("../models/notificationModel");
+const HourlyReport = require("../models/hourlyReportModel");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
@@ -477,8 +478,10 @@ module.exports.downloadSiteActivityReport = async (req, res) => {
 module.exports.getStatistics = async (req, res) => {
   try {
     const timezone = 'America/Los_Angeles';
-    const todayStart = moment().tz(timezone).startOf('day').toDate();
-    const todayEnd = moment().tz(timezone).endOf('day').toDate();
+    // const todayStart = moment().tz(timezone).startOf('day').toDate();
+    // const todayEnd = moment().tz(timezone).endOf('day').toDate();
+    const todayStart = moment().utc().startOf("day").toDate();
+    const todayEnd = moment().utc().endOf("day").toDate();
 
     const nowPT = moment().tz(timezone);
 
@@ -823,29 +826,137 @@ module.exports.getStatistics = async (req, res) => {
         $match: {
           createdAt: {
             $gte: todayStart,
-            $lte: todayEnd
-          }
-        }
+            $lte: todayEnd,
+          },
+        },
       },
-      { $lookup: { from: "officers", localField: "userId", foreignField: "_id", as: "officer" } },
+      {
+        $lookup: {
+          from: "officers",
+          localField: "userId",
+          foreignField: "_id",
+          as: "officer",
+        },
+      },
       { $unwind: "$officer" },
-      { $lookup: { from: "sites", localField: "clientSiteId", foreignField: "_id", as: "site" } },
+      {
+        $lookup: {
+          from: "sites",
+          localField: "clientSiteId",
+          foreignField: "_id",
+          as: "site",
+        },
+      },
       { $unwind: "$site" },
       {
+        $group: {
+          _id: {
+            officerId: "$officer._id",
+            siteId: "$site._id",
+          },
+          firstName: { $first: "$officer.firstName" },
+          lastName: { $first: "$officer.lastName" },
+          siteName: { $first: "$site.siteName" },
+          siteAddress: { $first: "$site.address1" },
+          reports: {
+            $push: {
+              _id: "$_id",
+              additionalNotes: "$additionalNotes",
+              specialInstructions: "$specialInstructions",
+              attachments: "$attachments",
+              createdAt: "$createdAt",
+            },
+          },
+        },
+      },
+      {
         $project: {
-          _id: 1,
-          additionalNotes: 1,
-          specialInstructions: 1,
-          createdAt: 1,
-          firstName: "$officer.firstName",
-          lastName: "$officer.lastName",
-          siteName: "$site.siteName",
-          siteAddress: "$site.address1"
-        }
-      }
+          _id: 0,
+          officerId: "$_id.officerId",
+          siteId: "$_id.siteId",
+          firstName: 1,
+          lastName: 1,
+          siteName: 1,
+          siteAddress: 1,
+          reports: 1,
+        },
+      },
+      {
+        $sort: {
+          "reports.createdAt": -1,
+        },
+      },
     ]);
 
-    const dailyActivityReportCounts = dailyActivityReportList.length;
+    const dailyActivityReportCounts = dailyActivityReportList.reduce((sum, officer) => sum + officer.reports.length, 0);
+
+    const hourlyReportList = await HourlyReport.aggregate([
+      {
+        $match: {
+          createdAt: {
+            $gte: todayStart,
+            $lte: todayEnd,
+          },
+        },
+      },
+      {
+        $lookup: {
+          from: "officers",
+          localField: "userId",
+          foreignField: "_id",
+          as: "officer",
+        },
+      },
+      { $unwind: "$officer" },
+      {
+        $lookup: {
+          from: "sites",
+          localField: "clientSiteId",
+          foreignField: "_id",
+          as: "site",
+        },
+      },
+      { $unwind: "$site" },
+      {
+        $sort: { createdAt: -1 },
+      },
+      {
+        $group: {
+          _id: {
+            officerId: "$officer._id",
+            siteId: "$site._id",
+          },
+
+          firstName: { $first: "$officer.firstName" },
+          lastName: { $first: "$officer.lastName" },
+          siteName: { $first: "$site.siteName" },
+          siteAddress: { $first: "$site.address1" },
+          reports: {
+            $push: {
+              _id: "$_id",
+              notes: "$notes",
+              attachments: "$attachments",
+              createdAt: "$createdAt",
+            },
+          },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          officerId: "$_id.officerId",
+          siteId: "$_id.siteId",
+          firstName: 1,
+          lastName: 1,
+          siteName: 1,
+          siteAddress: 1,
+          reportCount: 1,
+          reports: 1,
+        },
+      },
+    ]);
+
+    const hourlyReportCounts = hourlyReportList.reduce((sum, officer) => sum + officer.reports.length, 0);
 
     const openShiftList = await Schedule.aggregate([
       { $unwind: "$dates" },
@@ -897,6 +1008,9 @@ module.exports.getStatistics = async (req, res) => {
 
         dailyActivityReportCounts,
         dailyActivityReportList,
+
+        hourlyReportCounts,
+        hourlyReportList,
 
         openShiftCount,
         openShiftList
