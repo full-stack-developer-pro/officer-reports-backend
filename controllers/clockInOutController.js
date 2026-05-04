@@ -91,8 +91,6 @@ module.exports.startShift = async (req, res) => {
   } = req.body;
   try {
     const nowUtc = new Date();
-    // const localTime = moment.tz(nowUtc, SITE_TZ);
-    // const day = localTime.format("dddd");
 
     const nowPT = moment().tz(SITE_TZ);
     const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
@@ -103,6 +101,26 @@ module.exports.startShift = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: "Site not found.",
+        data: null,
+      });
+    }
+
+    const officer = await Officer.findById(userId);
+
+    if (!officer) {
+      return res.status(404).json({
+        success: false,
+        message: "Officer not found.",
+        data: null,
+      });
+    }
+
+    const clockinoutCount = await ClockInOut.countDocuments({ userId });
+
+    if (!officer.handbook && clockinoutCount === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Please sign the handbook before starting your first shift.",
         data: null,
       });
     }
@@ -1581,10 +1599,8 @@ module.exports.checkOfficerLocation = async (req, res) => {
     const { userId, siteId, latitude, longitude } = req.body;
 
     const nowPT = moment().tz("America/Los_Angeles");
-    console.log("Current time in PT:", nowPT.format());
 
     const now = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss")).toDate();
-    console.log("Current time in UTC:", now);
 
     const activeShift = await ClockInOut.findOne({
       userId,
@@ -1613,7 +1629,7 @@ module.exports.checkOfficerLocation = async (req, res) => {
     const distance = haversineDistance(latitude, longitude, siteLat, siteLon);
     const date = new Date().toISOString();
 
-     if (distance > radius) {
+    if (distance > radius) {
       const schedule = await Schedule.findOne({
         officerId: userId,
         siteId: siteId
