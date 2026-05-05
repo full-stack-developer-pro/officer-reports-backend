@@ -45,6 +45,7 @@ module.exports.set_routes = (app) => {
   const License = require("../routes/licenseRoute");
   const HourlyReport = require("../routes/hourlyReportRoute");
   const disciplinaryAction = require("../routes/disciplinaryActionRoute");
+  const availabilitySchedule = require("../routes/availabilityScheduleRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/client", client);
@@ -92,4 +93,5 @@ module.exports.set_routes = (app) => {
   app.use("/api/license", License);
   app.use("/api/hourly-report", HourlyReport);
   app.use("/api/disciplinary-action", disciplinaryAction);
+  app.use("/api/availability-schedule", availabilitySchedule);
 };
