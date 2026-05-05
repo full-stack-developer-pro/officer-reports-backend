@@ -60,6 +60,18 @@ exports.updateAvailabilitySchedule = async (req, res) => {
     try {
         const { id } = req.params;
         const { officeId, type, officerName, email, phone, city, days, schedules } = req.body;
+
+        const existingSchedule = await Availability.findOne({
+            officeId: officeId,
+            _id: { $ne: id }
+        });
+
+        if (existingSchedule) {
+            return res.status(400).json({
+                message: "Another availability schedule already exists for this officer",
+            });
+        }
+
         const updatedSchedule = await Availability.findByIdAndUpdate(id, {
             officeId,
             type,
