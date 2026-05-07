@@ -6,6 +6,10 @@ const disciplinaryActionSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Officer",
     },
+    siteId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Site",
+    },
     employeeName: {
       type: String,
     },

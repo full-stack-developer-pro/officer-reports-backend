@@ -13,7 +13,10 @@ module.exports.createDisciplinaryAction = async (req, res) => {
 
 module.exports.getAllDisciplinaryActions = async (req, res) => {
     try {
-        const disciplinaryActions = await DosciplinaryAction.find().sort({ createdAt: -1 });
+        const disciplinaryActions = await DosciplinaryAction.find()
+            .populate('officerId', 'firstName lastName')
+            .populate('siteId', 'siteName')
+            .sort({ createdAt: -1 });
 
         res.status(200).json({ success: true, message: 'Disciplinary action reports retrieved successfully', data: disciplinaryActions });
     } catch (error) {
@@ -23,7 +26,9 @@ module.exports.getAllDisciplinaryActions = async (req, res) => {
 
 module.exports.getDisciplinaryActionById = async (req, res) => {
     try {
-        const disciplinaryAction = await DosciplinaryAction.findById(req.params.id);
+        const disciplinaryAction = await DosciplinaryAction.findById(req.params.id)
+            .populate('officerId', 'firstName lastName')
+            .populate('siteId', 'siteName');
 
         if (!disciplinaryAction) {
             return res.status(404).json({ success: false, message: 'Disciplinary action report not found', data: null });
@@ -37,7 +42,9 @@ module.exports.getDisciplinaryActionById = async (req, res) => {
 
 module.exports.updateDisciplinaryAction = async (req, res) => {
     try {
-        const disciplinaryAction = await DosciplinaryAction.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        const disciplinaryAction = await DosciplinaryAction.findByIdAndUpdate(req.params.id, req.body, { new: true })
+            .populate('officerId', 'firstName lastName')
+            .populate('siteId', 'siteName');
 
         if (!disciplinaryAction) {
             return res.status(404).json({ success: false, message: 'Disciplinary action report not found', data: null });
@@ -67,6 +74,7 @@ module.exports.getDisciplinaryActionsByOfficerId = async (req, res) => {
     try {
         const disciplinaryActions = await DosciplinaryAction.find({ officerId: req.params.officerId })
         .populate('officerId', 'firstName lastName emailAddress phoneNumber')
+        .populate('siteId', 'siteName')
         .sort({ createdAt: -1 });
 
         res.status(200).json({ success: true, message: 'Disciplinary action reports retrieved successfully', data: disciplinaryActions });
