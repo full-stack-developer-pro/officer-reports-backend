@@ -15,6 +15,9 @@ const socket = require("./services/socketManager");
 require("./services/cronService");
 require("./services/reportsEmailSchedulerService");
 
+const morgan = require("morgan");
+const helmet = require("helmet");
+
 const port = process.env.PORT;
 const server = http.createServer(app);
 
@@ -23,6 +26,9 @@ const limiter = rateLimit({
   max: 100,
   message: "Too many requests, please try again later.",
 });
+
+app.use(helmet());
+// app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 
 app.use(limiter);
 app.use(bodyParser.urlencoded({ extended: false }));
