@@ -649,16 +649,12 @@ module.exports.getStatistics = async (req, res) => {
     const lateArrivalList = await ActiveSession.aggregate([
       {
         $match: {
-          isActive: true,
-          createdAt: {
-            $gte: startOfDay,
-            $lte: endOfDay
-          }
+          isActive: true
         }
       },
       {
         $addFields: {
-          clockInLosAngeles: {
+          createdAtLosAngeles: {
             $dateFromString: {
               dateString: {
                 $dateToString: {
@@ -682,19 +678,11 @@ module.exports.getStatistics = async (req, res) => {
       { $unwind: "$schedule" },
       { $unwind: "$schedule.dates" },
       {
-        $match: {
-          "schedule.dates.startDateTime": {
-            $gte: startOfDay,
-            $lte: endOfDay
-          }
-        }
-      },
-      {
         $addFields: {
           scheduleStartUTC: "$schedule.dates.startDateTime",
           lateDifference: {
             $subtract: [
-              "$clockInLosAngeles",
+              "$createdAtLosAngeles",
               "$schedule.dates.startDateTime"
             ]
           }
@@ -702,7 +690,12 @@ module.exports.getStatistics = async (req, res) => {
       },
       {
         $match: {
-          lateDifference: { $gte: 10 * 60 * 1000 }
+          $expr: {
+            $and: [
+              { $gte: ["$lateDifference", 10 * 60 * 1000] },
+              { $lte: ["$lateDifference", 12 * 60 * 60 * 1000] }
+            ]
+          }
         }
       },
       {
@@ -721,18 +714,18 @@ module.exports.getStatistics = async (req, res) => {
           lastName: "$officer.lastName",
           phoneNumber: "$officer.phoneNumber",
           emailAddress: "$officer.emailAddress",
-          createdAtUTC: "$createdAt",
-          clockInLosAngeles: 1,
+          createdAtLosAngeles: 1,
           scheduleStartUTC: 1,
           lateMinutes: {
             $round: [
-              { $divide: ["$lateDifference", 1000 * 60] },
+              {
+                $divide: ["$lateDifference", 1000 * 60]
+              },
               0
             ]
           }
         }
       },
-
       {
         $sort: {
           lateMinutes: -1
