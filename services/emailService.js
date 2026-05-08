@@ -1458,7 +1458,7 @@ async function sendBreakNotification(breakList, nowPT) {
       }
     }
 
-    await sendEmail(["gurleenkaur58881@gmail.com", "vickyingenious@gmail.com"], subject, html);
+    await sendEmail(["gurleenkaur58881@gmail.com"], subject, html);
   } catch (err) {
     console.error(err);
     throw err;
@@ -1699,7 +1699,7 @@ Do not reply to this email.
       }
     }
 
-    await sendEmail(["gurleenkaur58881@gmail.com", "vickyingenious@gmail.com"], subject, html, text);
+    await sendEmail(["gurleenkaur58881@gmail.com"], subject, html, text);
 
   } catch (err) {
     console.error(err);
@@ -1865,7 +1865,7 @@ async function sendDisciplinaryEmail(record) {
     `;
 
     await sendEmail(
-      ["gurleenkaur58881@gmail.com", "vickyingenious@gmail.com"],
+      ["gurleenkaur58881@gmail.com"],
       subject,
       html
     );

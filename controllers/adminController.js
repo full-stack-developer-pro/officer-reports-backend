@@ -478,8 +478,7 @@ module.exports.downloadSiteActivityReport = async (req, res) => {
 module.exports.getStatistics = async (req, res) => {
   try {
     const timezone = 'America/Los_Angeles';
-    // const todayStart = moment().tz(timezone).startOf('day').toDate();
-    // const todayEnd = moment().tz(timezone).endOf('day').toDate();
+
     const todayStart = moment().utc().startOf("day").toDate();
     const todayEnd = moment().utc().endOf("day").toDate();
 
@@ -647,18 +646,29 @@ module.exports.getStatistics = async (req, res) => {
 
     const onDutyCount = dutyList.length;
 
-    // console.log("Duty List:", dutyList);
-
-    const lateArrivalList = await ClockInOut.aggregate([
+    const lateArrivalList = await ActiveSession.aggregate([
       {
         $match: {
-          clockInType: 1,
-          inDateLocal: { $ne: null }
+          isActive: true,
+          createdAt: {
+            $gte: startOfDay,
+            $lte: endOfDay
+          }
         }
       },
       {
         $addFields: {
-          inLocalDate: { $toDate: "$inDateLocal" }
+          clockInLosAngeles: {
+            $dateFromString: {
+              dateString: {
+                $dateToString: {
+                  format: "%Y-%m-%dT%H:%M:%S.%L",
+                  date: "$createdAt",
+                  timezone: timezone
+                }
+              }
+            }
+          }
         }
       },
       {
@@ -672,29 +682,27 @@ module.exports.getStatistics = async (req, res) => {
       { $unwind: "$schedule" },
       { $unwind: "$schedule.dates" },
       {
-        $addFields: {
-          scheduleDate: "$schedule.dates.date",
-          scheduleStart: "$schedule.dates.startDateTime"
-        }
-      },
-      {
         $match: {
-          $expr: {
-            $and: [
-              { $gte: ["$scheduleDate", todayStart] },
-              { $lte: ["$scheduleDate", todayEnd] }
-            ]
+          "schedule.dates.startDateTime": {
+            $gte: startOfDay,
+            $lte: endOfDay
           }
         }
       },
       {
         $addFields: {
-          lateDifference: { $subtract: ["$inLocalDate", "$scheduleStart"] }
+          scheduleStartUTC: "$schedule.dates.startDateTime",
+          lateDifference: {
+            $subtract: [
+              "$clockInLosAngeles",
+              "$schedule.dates.startDateTime"
+            ]
+          }
         }
       },
       {
         $match: {
-          lateDifference: { $gte: 600000 }
+          lateDifference: { $gte: 10 * 60 * 1000 }
         }
       },
       {
@@ -713,9 +721,21 @@ module.exports.getStatistics = async (req, res) => {
           lastName: "$officer.lastName",
           phoneNumber: "$officer.phoneNumber",
           emailAddress: "$officer.emailAddress",
-          inLocalDate: 1,
-          scheduleStart: 1,
-          lateDifference: 1
+          createdAtUTC: "$createdAt",
+          clockInLosAngeles: 1,
+          scheduleStartUTC: 1,
+          lateMinutes: {
+            $round: [
+              { $divide: ["$lateDifference", 1000 * 60] },
+              0
+            ]
+          }
+        }
+      },
+
+      {
+        $sort: {
+          lateMinutes: -1
         }
       }
     ]);
