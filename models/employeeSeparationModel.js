@@ -20,9 +20,9 @@ const separationReportSchema = new mongoose.Schema(
         lastDayWorked: {
             type: Date,
         },
-        typeOfSeparation: {
+        typeOfSeparation: [{
             type: String,
-        },
+        }],
         otherReason: {
             type: String,
         },
