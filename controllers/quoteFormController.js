@@ -139,7 +139,11 @@ exports.filterQuoteForms = async (req, res) => {
         const filter = {};
 
         if (name) {
-            filter.name = { $regex: name, $options: "i" };
+            filter.$or = [
+                { name: { $regex: name, $options: "i" } },
+                { email: { $regex: name, $options: "i" } },
+                { company: { $regex: name, $options: "i" } }
+            ];
         }
 
         const quoteForms = await QuoteForm.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit);
@@ -149,7 +153,7 @@ exports.filterQuoteForms = async (req, res) => {
             message: "Quote forms filtered successfully.",
             data: quoteForms,
             pagination: {
-                total: await QuoteForm.countDocuments(),
+                total: await QuoteForm.countDocuments(filter),
                 page,
                 limit
             }
