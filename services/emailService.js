@@ -1976,7 +1976,7 @@ const getQuoteRequestTemplate = (formData) => {
           </div>
         </div>
         <div class="footer">
-          <p>This message was sent from your website's quote form.</p>
+          <p>This message was sent from security base group website's quote form.</p>
         </div>
       </div>
     </body>
