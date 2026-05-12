@@ -51,7 +51,8 @@ const sendToMultipleUsers = async (
     userId: { $in: userIds },
   });
 
-  const tokens = tokensData.map((t) => t.fcmToken).filter(Boolean);
+  // Deduplicate tokens to avoid sending multiple notifications to the same device
+  const tokens = [...new Set(tokensData.map((t) => t.fcmToken).filter(Boolean))];
 
   if (!tokens.length) return;
 
@@ -85,7 +86,9 @@ const sendToTokens = async (
   data = {},
   link = null,
 ) => {
-  if (!tokens.length) return;
+  const uniqueTokens = [...new Set(tokens.filter(Boolean))];
+  
+  if (!uniqueTokens.length) return;
 
   const finalLink =
     link ||
@@ -93,7 +96,7 @@ const sendToTokens = async (
     "https://officer-apps.vercel.app/";
 
   const message = {
-    tokens,
+    tokens: uniqueTokens,
     data: stringifyData({
       ...data,
       title,

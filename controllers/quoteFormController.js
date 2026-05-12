@@ -5,84 +5,84 @@ const NotificationService = require("../services/notificationService");
 const { getQuoteRequestTemplate, sendEmail } = require("../services/emailService");
 
 exports.createQuoteForm = async (req, res) => {
-  try {
-    const formData = req.body;
-    const { name, phoneNumber, company, email, location, selectService, guardNeeds, url } = formData;
-
-    const newQuoteForm = new QuoteForm({
-      name,
-      phoneNumber,
-      company,
-      email,
-      location,
-      selectService,
-      guardNeeds,
-      url,
-    });
-    const savedQuoteForm = await newQuoteForm.save();
-
-    const emailHtml = getQuoteRequestTemplate(formData);
-    sendEmail(
-      ["sales@securitybasegroup.com","gurleenkaur58881@gmail.com"],
-      "New Quote Request Received",
-      emailHtml
-    ).catch(err => console.error("Email sending failed:", err));
-
     try {
-      const adminUsers = await Officer.find({
-        role: { $in: ["admin"] },
-      }).select("_id");
+        const formData = req.body;
+        const { name, phoneNumber, company, email, location, selectService, guardNeeds, url } = formData;
 
-      if (adminUsers.length) {
-        const adminIds = adminUsers.map((admin) => admin._id);
-        const adminTokens = await UserToken.find({
-          userId: { $in: adminIds },
+        const newQuoteForm = new QuoteForm({
+            name,
+            phoneNumber,
+            company,
+            email,
+            location,
+            selectService,
+            guardNeeds,
+            url,
         });
+        const savedQuoteForm = await newQuoteForm.save();
 
-        const tokensList = adminTokens.map((t) => t.fcmToken).filter(Boolean);
+        const emailHtml = getQuoteRequestTemplate(formData);
+        sendEmail(
+            ["sales@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
+            "New Quote Request Received",
+            emailHtml
+        ).catch(err => console.error("Email sending failed:", err));
 
-        if (tokensList.length) {
-          const title = "New Quote Request Received";
-          const body = `${name} submitted a new quote request.`;
-          const dataPayload = {
-            type: "quote_request",
-            quoteFormId: savedQuoteForm._id.toString(),
-          };
-          const link = process.env.DEFAULT_NOTIFICATION_LINK || "https://officer-apps.vercel.app/";
+        try {
+            const adminUsers = await Officer.find({
+                role: { $in: ["admin"] },
+            }).select("_id");
 
-          await NotificationService.sendToTokens(
-            tokensList,
-            title,
-            body,
-            dataPayload,
-            link,
-          );
+            if (adminUsers.length) {
+                const adminIds = adminUsers.map((admin) => admin._id);
+                const adminTokens = await UserToken.find({
+                    userId: { $in: adminIds },
+                });
+
+                const tokensList = [...new Set(adminTokens.map((t) => t.fcmToken).filter(Boolean))];
+
+                if (tokensList.length) {
+                    const title = "New Quote Request Received";
+                    const body = `${name} submitted a new quote request.`;
+                    const dataPayload = {
+                        type: "quote_request",
+                        quoteFormId: savedQuoteForm._id.toString(),
+                    };
+                    const link = "https://officer-apps.vercel.app/quote-submissions?id=" + savedQuoteForm._id.toString();
+
+                    await NotificationService.sendToTokens(
+                        tokensList,
+                        title,
+                        body,
+                        dataPayload,
+                        link,
+                    );
+                }
+            }
+        } catch (notifyError) {
+            console.error("Admin notification failed:", notifyError);
         }
-      }
-    } catch (notifyError) {
-      console.error("Admin notification failed:", notifyError);
-    }
 
-    res.status(201).json({
-      success: true,
-      message: "Quote form created successfully.",
-      data: savedQuoteForm,
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      success: false,
-      message: "Internal Server Error.",
-      error: error.message,
-    });
-  }
+        res.status(201).json({
+            success: true,
+            message: "Quote form created successfully.",
+            data: savedQuoteForm,
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            error: error.message,
+        });
+    }
 };
 
 exports.getAllQuoteForms = async (req, res) => {
     try {
-         const page = parseInt(req.query.page) || 1;
-         const limit = parseInt(req.query.limit) || 10;
-         const skip = (page - 1) * limit;
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
 
         const quoteForms = await QuoteForm.find().sort({ createdAt: -1 }).skip(skip).limit(limit);
 
@@ -121,6 +121,41 @@ exports.getQuoteFormById = async (req, res) => {
             data: quoteForm
         });
     } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            error
+        });
+    }
+};
+
+exports.filterQuoteForms = async (req, res) => {
+    try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+        const { name } = req.query;
+        const filter = {};
+
+        if (name) {
+            filter.name = { $regex: name, $options: "i" };
+        }
+
+        const quoteForms = await QuoteForm.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit);
+
+        res.status(200).json({
+            success: true,
+            message: "Quote forms filtered successfully.",
+            data: quoteForms,
+            pagination: {
+                total: await QuoteForm.countDocuments(),
+                page,
+                limit
+            }
+        });
+    }
+    catch (error) {
         console.error(error);
         res.status(500).json({
             success: false,
