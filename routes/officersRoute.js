@@ -30,5 +30,6 @@ app.post("/upload-photos", checkUserAuth, upload.array("photos"), Controller.off
 app.get("/photos/:userId", checkUserAuth, Controller.getOfficerPhotos);
 app.post("/sign-workorder", checkUserAuth, Controller.signToWorkOrder);
 app.get("/sign-workorder", checkUserAuth, Controller.getWorkOrderSignature);
+app.get("/by-site/:siteId", checkUserAuth, Controller.getOfficersBySite);
 
 module.exports = (app);

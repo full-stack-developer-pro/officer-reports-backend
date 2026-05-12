@@ -47,6 +47,7 @@ module.exports.set_routes = (app) => {
   const disciplinaryAction = require("../routes/disciplinaryActionRoute");
   const availabilitySchedule = require("../routes/availabilityScheduleRoute");
   const employeeSeparation = require("../routes/employeeSeparationRoute");
+  const quoteForm = require("../routes/quoteFormRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/client", client);
@@ -96,4 +97,5 @@ module.exports.set_routes = (app) => {
   app.use("/api/disciplinary-action", disciplinaryAction);
   app.use("/api/availability-schedule", availabilitySchedule);
   app.use("/api/employee-separation", employeeSeparation);
+  app.use("/api/quote-form", quoteForm);
 };

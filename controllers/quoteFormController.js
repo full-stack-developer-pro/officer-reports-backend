@@ -1,0 +1,130 @@
+const QuoteForm = require("../models/quoteFormModel");
+const Officer = require("../models/officersModel");
+const UserToken = require("../models/fcmTokenModel");
+const NotificationService = require("../services/notificationService");
+const { getQuoteRequestTemplate, sendEmail } = require("../services/emailService");
+
+exports.createQuoteForm = async (req, res) => {
+  try {
+    const formData = req.body;
+    const { name, phoneNumber, company, email, location, selectService, guardNeeds } = formData;
+
+    const newQuoteForm = new QuoteForm({
+      name,
+      phoneNumber,
+      company,
+      email,
+      location,
+      selectService,
+      guardNeeds,
+    });
+    const savedQuoteForm = await newQuoteForm.save();
+
+    const emailHtml = getQuoteRequestTemplate(formData);
+    sendEmail(
+      ["sales@securitybasegroup.com","gurleenkaur58881@gmail.com"],
+      "New Quote Request Received",
+      emailHtml
+    ).catch(err => console.error("Email sending failed:", err));
+
+    try {
+      const adminUsers = await Officer.find({
+        role: { $in: ["admin"] },
+      }).select("_id");
+
+      if (adminUsers.length) {
+        const adminIds = adminUsers.map((admin) => admin._id);
+        const adminTokens = await UserToken.find({
+          userId: { $in: adminIds },
+        });
+
+        const tokensList = adminTokens.map((t) => t.fcmToken).filter(Boolean);
+
+        if (tokensList.length) {
+          const title = "New Quote Request Received";
+          const body = `${name} submitted a new quote request.`;
+          const dataPayload = {
+            type: "quote_request",
+            quoteFormId: savedQuoteForm._id.toString(),
+          };
+          const link = process.env.DEFAULT_NOTIFICATION_LINK || "https://officer-apps.vercel.app/";
+
+          await NotificationService.sendToTokens(
+            tokensList,
+            title,
+            body,
+            dataPayload,
+            link,
+          );
+        }
+      }
+    } catch (notifyError) {
+      console.error("Admin notification failed:", notifyError);
+    }
+
+    res.status(201).json({
+      success: true,
+      message: "Quote form created successfully.",
+      data: savedQuoteForm,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      success: false,
+      message: "Internal Server Error.",
+      error: error.message,
+    });
+  }
+};
+
+exports.getAllQuoteForms = async (req, res) => {
+    try {
+         const page = parseInt(req.query.page) || 1;
+         const limit = parseInt(req.query.limit) || 10;
+         const skip = (page - 1) * limit;
+
+        const quoteForms = await QuoteForm.find().sort({ createdAt: -1 }).skip(skip).limit(limit);
+
+        res.status(200).json({
+            success: true,
+            message: "Quote forms retrieved successfully.",
+            data: quoteForms,
+            pagination: {
+                total: await QuoteForm.countDocuments(),
+                page,
+                limit
+            }
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            error
+        });
+    }
+};
+
+exports.getQuoteFormById = async (req, res) => {
+    try {
+        const quoteForm = await QuoteForm.findById(req.params.id);
+        if (!quoteForm) {
+            return res.status(404).json({
+                success: false,
+                message: "Quote form not found."
+            });
+        }
+        res.status(200).json({
+            success: true,
+            message: "Quote form retrieved successfully.",
+            data: quoteForm
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            error
+        });
+    }
+};

@@ -1875,6 +1875,125 @@ async function sendDisciplinaryEmail(record) {
   }
 }
 
+const getQuoteRequestTemplate = (formData) => {
+  const {
+    name,
+    phoneNumber,
+    company,
+    email,
+    location,
+    selectService,
+    guardNeeds,
+  } = formData;
+
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>New Quote Request</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          background-color: #f4f4f4;
+          margin: 0;
+          padding: 20px;
+        }
+        .container {
+          max-width: 600px;
+          margin: 0 auto;
+          background-color: #ffffff;
+          border-radius: 8px;
+          overflow: hidden;
+          box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .header {
+          background-color: #1a3e6f;
+          color: white;
+          padding: 20px;
+          text-align: center;
+        }
+        .content {
+          padding: 20px;
+        }
+        .field {
+          margin-bottom: 15px;
+          border-bottom: 1px solid #eee;
+          padding-bottom: 10px;
+        }
+        .label {
+          font-weight: bold;
+          color: #333;
+          display: block;
+          margin-bottom: 5px;
+        }
+        .value {
+          color: #555;
+        }
+        .footer {
+          background-color: #f4f4f4;
+          padding: 15px;
+          text-align: center;
+          font-size: 12px;
+          color: #777;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <h2>New Quote Request</h2>
+        </div>
+        <div class="content">
+          <div class="field">
+            <span class="label">Name:</span>
+            <span class="value">${escapeHtml(name)}</span>
+          </div>
+          <div class="field">
+            <span class="label">Phone Number:</span>
+            <span class="value">${escapeHtml(phoneNumber)}</span>
+          </div>
+          <div class="field">
+            <span class="label">Company:</span>
+            <span class="value">${escapeHtml(company || 'Not provided')}</span>
+          </div>
+          <div class="field">
+            <span class="label">Email:</span>
+            <span class="value">${escapeHtml(email)}</span>
+          </div>
+          <div class="field">
+            <span class="label">Location:</span>
+            <span class="value">${escapeHtml(location)}</span>
+          </div>
+          <div class="field">
+            <span class="label">Select Service:</span>
+            <span class="value">${escapeHtml(selectService)}</span>
+          </div>
+          <div class="field">
+            <span class="label">Guard Needs:</span>
+            <span class="value">${escapeHtml(guardNeeds || 'Not specified')}</span>
+          </div>
+        </div>
+        <div class="footer">
+          <p>This message was sent from your website's quote form.</p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+};
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 module.exports = {
   sendEmail,
   sendOfficerLeftSiteEmail,
@@ -1892,4 +2011,5 @@ module.exports = {
   sendHourlyReportEmail,
   sendClockOutReminderToOfficer,
   sendDisciplinaryEmail,
+  getQuoteRequestTemplate,
 };

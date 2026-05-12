@@ -89,6 +89,7 @@ module.exports.startShift = async (req, res) => {
     longitude,
     deviceType,
     sessionToken,
+    outgoingOfficerId
   } = req.body;
   try {
     const nowUtc = new Date();
@@ -256,6 +257,7 @@ module.exports.startShift = async (req, res) => {
         day,
         distance: distance.toFixed(2),
         locationRatingIn,
+        outgoingOfficerId: outgoingOfficerId || null,
       });
 
       await newClockIn.save();
@@ -350,6 +352,7 @@ module.exports.startShift = async (req, res) => {
         day,
         distance: distance.toFixed(2),
         locationRatingIn,
+        outgoingOfficerId: outgoingOfficerId || null,
       });
 
       await newClockIn.save();

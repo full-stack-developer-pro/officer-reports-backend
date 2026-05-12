@@ -1246,3 +1246,34 @@ module.exports.getWorkOrderSignature = async (req, res) => {
     });
   }
 };
+
+module.exports.getOfficersBySite = async (req, res) => {
+  try {
+    const { siteId } = req.params;
+
+    const officers = await Officer.find({ assignSiteIds: siteId })
+      .select("firstName lastName employeeNumber emailAddress phoneNumber isActive")
+      .populate("assignSiteIds", "siteName");
+
+    if (!officers.length) {
+      return res.status(200).json({
+        success: true,
+        message: "No officers assigned to this site.",
+        data: [],
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Officers assigned to site retrieved successfully.",
+      data: officers,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      data: null,
+    });
+  }
+};

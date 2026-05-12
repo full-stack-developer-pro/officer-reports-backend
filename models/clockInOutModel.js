@@ -10,6 +10,11 @@ const clockInOutSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Site",
     },
+    outgoingOfficerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Officer",
+      default: null,
+    },
     comment: {
       type: String,
     },
