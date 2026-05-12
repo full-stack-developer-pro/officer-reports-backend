@@ -21,7 +21,10 @@ const quoteFormSchema = new mongoose.Schema({
     },
     guardNeeds: {
         type: String,
-    }
+    },
+    url: {
+        type: String,
+    },
 },
 { timestamps: true }
 );

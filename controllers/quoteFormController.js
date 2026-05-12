@@ -7,7 +7,7 @@ const { getQuoteRequestTemplate, sendEmail } = require("../services/emailService
 exports.createQuoteForm = async (req, res) => {
   try {
     const formData = req.body;
-    const { name, phoneNumber, company, email, location, selectService, guardNeeds } = formData;
+    const { name, phoneNumber, company, email, location, selectService, guardNeeds, url } = formData;
 
     const newQuoteForm = new QuoteForm({
       name,
@@ -17,6 +17,7 @@ exports.createQuoteForm = async (req, res) => {
       location,
       selectService,
       guardNeeds,
+      url,
     });
     const savedQuoteForm = await newQuoteForm.save();
 
