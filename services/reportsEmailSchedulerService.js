@@ -185,6 +185,6 @@ async function processReports() {
     }
 };
 
-cron.schedule('* * * * *', processReports);
+// cron.schedule('* * * * *', processReports);
 
-module.exports = processReports;
+// module.exports = processReports;

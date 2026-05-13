@@ -22,15 +22,15 @@ module.exports.createHourlyReport = async (req, res) => {
         const officerName = await Officer.findById(userId).then(officer => `${officer.firstName} ${officer.lastName}`);
         const siteName = await Site.findById(clientSiteId).then(site => site.siteName);
 
-        await sendHourlyReportEmail({
-            clientSiteId,
-            officerId: userId,
-            officerName,
-            siteName,
-            notes,
-            attachments: attachments.map(a => a.url),
-            timestamp: new Date()
-        });
+        // await sendHourlyReportEmail({
+        //     clientSiteId,
+        //     officerId: userId,
+        //     officerName,
+        //     siteName,
+        //     notes,
+        //     attachments: attachments.map(a => a.url),
+        //     timestamp: new Date()
+        // });
 
 
         res.status(201).json({ success: true, message: "Hourly report created successfully", data: hourlyReport });
