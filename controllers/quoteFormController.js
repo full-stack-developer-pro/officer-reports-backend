@@ -232,12 +232,14 @@ exports.deleteQuoteForm = async (req, res) => {
 
 exports.getFollowUpNeededQuotes = async (req, res) => {
     try {
-        const quoteForms = await QuoteForm.find({ type: "quote", status: "followUpNeeded" }).sort({ createdAt: -1 });
+        const quoteForms = await QuoteForm.find({ type: "quote", status: "followUpNeeded" });
+
+        const count = quoteForms.length;
 
         res.status(200).json({
             success: true,
             message: "Follow-up needed quote forms retrieved successfully.",
-            data: quoteForms
+            data: count
         });
     }
     catch (error) {
