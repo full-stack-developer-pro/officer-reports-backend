@@ -56,6 +56,9 @@ const sitesSchema = new Schema({
     emailSendingDuration: {
         type: String,
     },
+    memoContent: {
+        type: String,
+    },
     IREmailEnabled: { // Incident Report
         type: Boolean,
     },

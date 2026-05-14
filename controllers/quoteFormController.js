@@ -229,3 +229,23 @@ exports.deleteQuoteForm = async (req, res) => {
         });
     }
 };
+
+exports.getFollowUpNeededQuotes = async (req, res) => {
+    try {
+        const quoteForms = await QuoteForm.find({ type: "quote", status: "followUpNeeded" }).sort({ createdAt: -1 });
+
+        res.status(200).json({
+            success: true,
+            message: "Follow-up needed quote forms retrieved successfully.",
+            data: quoteForms
+        });
+    }
+    catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            error
+        });
+    }
+};

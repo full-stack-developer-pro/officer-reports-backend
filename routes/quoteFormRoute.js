@@ -9,5 +9,6 @@ app.get("/get/:id", checkUserAuth, Controller.getQuoteFormById);
 app.get("/filter", checkUserAuth, Controller.filterQuoteForms);
 app.put("/update/:id", checkUserAuth, Controller.updateQuoteForm);
 app.delete("/delete/:id", checkUserAuth, Controller.deleteQuoteForm);
+app.get("/follow-up-needed", checkUserAuth, Controller.getFollowUpNeededQuotes);
 
 module.exports = (app);
