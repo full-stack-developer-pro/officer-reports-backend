@@ -23,6 +23,7 @@ const {
   formatHoursAndMinutesByMinutes,
   generateSessionToken,
 } = require("../services/helper");
+const SiteMemo = require("../models/siteMemoModel");
 
 function getClockInTypeString(type) {
   switch (type) {
@@ -140,6 +141,20 @@ module.exports.startShift = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "You have pending disciplinary action(s). Please sign them before starting your shift.",
+        data: null,
+      });
+    }
+
+    const unsignedSiteMemo = await SiteMemo.findOne({
+      siteId: clientSiteId,
+      officerId: userId,
+      isSigned: false,
+    });
+
+    if (unsignedSiteMemo) {
+      return res.status(400).json({
+        success: false,
+        message: "You have not signed the site memo for this site. Please sign it before starting your shift.",
         data: null,
       });
     }

@@ -50,3 +50,33 @@ exports.getSiteMemos = async (req, res) => {
         });
     }
 };
+
+exports.getSiteMemoBySiteId = async (req, res) => {
+    try {
+        const { siteId } = req.params;
+        const officerId = req.info._id;
+
+        const siteMemo = await SiteMemo.findOne({ siteId, officerId });
+
+        if (!siteMemo) {
+            return res.status(404).json({
+                success: false,
+                message: "Site memo not found.",
+                data: null
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Site memo retrieved successfully.",
+            data: siteMemo
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            error
+        });
+    }
+};

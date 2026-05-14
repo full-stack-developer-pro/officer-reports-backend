@@ -7,5 +7,6 @@ const upload = require("../services/multerService");
 
 app.post("/create", checkUserAuth, Controller.createSiteMemo);
 app.get("/getAll", checkUserAuth, Controller.getSiteMemos);
+app.get("/get/:siteId", checkUserAuth, Controller.getSiteMemoBySiteId);
 
 module.exports = (app);
