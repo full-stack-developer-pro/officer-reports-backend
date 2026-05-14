@@ -147,7 +147,7 @@ module.exports.startShift = async (req, res) => {
         ],
       });
 
-    if (unsignedRecord) {
+    if (!unsignedRecord) {
       return res.status(400).json({
         success: false,
         message:
@@ -172,7 +172,7 @@ module.exports.startShift = async (req, res) => {
 
         console.log("Unsigned site memo:", unsignedSiteMemo);
 
-      if (unsignedSiteMemo) {
+      if (!unsignedSiteMemo) {
         return res.status(400).json({
           success: false,
           message:
