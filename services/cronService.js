@@ -16,6 +16,8 @@ const HourlyReport = require("../models/hourlyReportModel");
 const OfficerPhotos = require("../models/officerPhotosModel");
 const DisciplinaryAction = require("../models/disciplinaryActionReport");
 const { deleteCloudinaryFiles } = require("./multerService");
+const { formatHoursAndMinutesByMinutes } = require("./helper");
+const TimeSheet = require("../models/timesheetModel");
 
 const sendExpiryReminders = async (silent = false) => {
   try {
@@ -865,7 +867,7 @@ async function checkBreakNotTaken() {
         breakList,
         nowPT
       );
-    } 
+    }
   } catch (err) {
     console.error("Break notification error:", err);
   } finally {
@@ -1001,224 +1003,168 @@ const checkClockOutReminderToOfficer = async () => {
   }
 };
 
+const SITE_TZ = "America/Los_Angeles";
+
+let isAutoShiftEndRunning = false;
+
+async function autoEndOutgoingOfficerShift() {
+  if (isAutoShiftEndRunning) {
+    return;
+  }
+
+  isAutoShiftEndRunning = true;
+
+  try {
+    const nowPT = moment().tz(SITE_TZ);
+    const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
+
+    const replacementEntries = await ClockInOut.find({
+      outgoingOfficerId: {
+        $ne: null,
+      },
+      isComplete: false,
+    });
+
+    for (const entry of replacementEntries) {
+      const outgoingSession =
+        await ActiveSession.findOne({
+          userId: entry.outgoingOfficerId,
+          clientSiteId: entry.clientSiteId,
+          isActive: true,
+        });
+
+      if (!outgoingSession) {
+        continue;
+      }
+
+      if (
+        !outgoingSession.clockIds ||
+        !outgoingSession.clockIds.length
+      ) {
+        continue;
+      }
+
+      const outgoingShift = await ClockInOut.findById(
+        outgoingSession.clockIds[0]
+      );
+
+      if (!outgoingShift) {
+        continue;
+      }
+
+      if (outgoingShift.isComplete) {
+        continue;
+      }
+
+      const shiftFakeUTC = moment.utc(moment(outgoingShift.inDateLocal).tz(SITE_TZ).format("YYYY-MM-DDTHH:mm:ss")).toDate();
+      const shiftStartFakeUTC = moment.utc(moment(outgoingShift.inDateLocal).tz(SITE_TZ).add(10, "minutes").format("YYYY-MM-DDTHH:mm:ss")).toDate();
+
+      const schedule = await Schedule.aggregate([
+        {
+          $match: {
+            officerId: outgoingShift.userId,
+            siteId: outgoingShift.clientSiteId,
+          },
+        },
+        {
+          $unwind: "$dates",
+        },
+        {
+          $match: {
+            "dates.startDateTime": {
+              $lte: shiftStartFakeUTC,
+            },
+            "dates.endDateTime": {
+              $gte: shiftFakeUTC,
+              $lte: nowFakeUTC.toDate(),
+            }
+          },
+        },
+      ]);
+
+      if (!schedule.length) {
+        continue;
+      }
+
+      const outUtc = new Date();
+
+      const outLocal = moment(outUtc).tz(SITE_TZ);
+      const minutesBetween = Math.floor((outUtc - outgoingShift.inDate) / 60000);
+      const hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
+
+      outgoingShift.outDate = outUtc;
+      outgoingShift.outDateLocal = outLocal.format();
+      outgoingShift.isComplete = true;
+      outgoingShift.clockOutType = 1;
+      outgoingShift.minutesBetween = minutesBetween;
+      outgoingShift.hoursBetween = hoursBetween;
+      outgoingShift.comment = "Shift auto-ended by system because replacement officer clocked in.";
+      await outgoingShift.save();
+
+      await ActiveSession.updateOne(
+        {
+          _id: outgoingSession._id,
+        },
+        {
+          $set: {
+            isActive: false,
+            lastActivity: new Date(),
+            lastClockType: "end-shift",
+          },
+          $addToSet: {
+            clockIds: outgoingShift._id,
+          },
+        }
+      );
+
+      let firstClockEntry = null;
+
+      if (
+        outgoingSession.clockIds &&
+        outgoingSession.clockIds.length
+      ) {
+        firstClockEntry = await ClockInOut.findById(
+          outgoingSession.clockIds[0]
+        );
+      }
+
+      if (!firstClockEntry) {
+        firstClockEntry = outgoingShift;
+      }
+
+      const totalMinutes = Math.floor((outgoingShift.outDate - firstClockEntry.inDate) / 60000);
+      const totalHours = formatHoursAndMinutesByMinutes(Math.max(0, totalMinutes));
+
+      await TimeSheet.create({
+        userId: outgoingShift.userId,
+        clientSiteId: outgoingShift.clientSiteId,
+        clockInOutId: outgoingShift._id,
+        startDateTime: firstClockEntry.inDateLocal,
+        endDateTime: outgoingShift.outDateLocal,
+        totalHours,
+        clockIds: outgoingSession.clockIds,
+      });
+
+      console.log(
+        `Auto-ended outgoing officer shift: ${outgoingShift.userId}`
+      );
+    }
+  } catch (err) {
+    console.error("Auto outgoing shift end error:", err);
+  } finally {
+    isAutoShiftEndRunning = false;
+  }
+}
+
 cron.schedule("* * * * *", async () => {
   await Promise.all([
     checkLateOfficers(),
     checkBreakNotTaken(),
     checkClockOutMissed(),
+    //autoEndOutgoingOfficerShift(),
     //checkClockOutReminderToOfficer()
   ]);
 });
-
-// const SITE_TZ = "America/Los_Angeles";
-
-// let isAutoShiftEndRunning = false;
-
-// async function autoEndShiftByOutgoingOfficer() {
-//   if (isAutoShiftEndRunning) {
-//     return;
-//   }
-
-//   isAutoShiftEndRunning = true;
-
-//   try {
-//     const nowPT = moment().tz(SITE_TZ);
-
-//     const nowFakeUTC = moment.utc(
-//       nowPT.format("YYYY-MM-DDTHH:mm:ss")
-//     );
-
-//     const minTime = nowFakeUTC.clone().subtract(1, "minute").startOf("minute").toDate();
-//     const maxTime = nowFakeUTC.clone().startOf("minute").toDate();
-
-//     const schedules = await Schedule.aggregate([
-//       {
-//         $unwind: "$dates",
-//       },
-//       {
-//         $match: {
-//           "dates.endDateTime": {
-//             $gte: minTime,
-//             $lt: maxTime,
-//           },
-//         },
-//       },
-//       {
-//         $lookup: {
-//           from: "officers",
-//           localField: "officerId",
-//           foreignField: "_id",
-//           as: "officer",
-//         },
-//       },
-//       {
-//         $unwind: "$officer",
-//       },
-//       {
-//         $lookup: {
-//           from: "sites",
-//           localField: "siteId",
-//           foreignField: "_id",
-//           as: "site",
-//         },
-//       },
-//       {
-//         $unwind: "$site",
-//       },
-//       {
-//         $match: {
-//           "officer.isActive": true,
-//           "site.isActive": true,
-//         },
-//       },
-//     ]);
-
-//     for (const sch of schedules) {
-//       const d = sch.dates;
-
-//       const activeSession =
-//         await ActiveSession.findOne({
-//           userId: sch.officerId,
-//           clientSiteId: sch.siteId,
-//           isActive: true,
-//         });
-
-//       if (!activeSession) {
-//         continue;
-//       }
-
-//       const currentShift =
-//         await ClockInOut.findById(
-//           activeSession.clockInOutId
-//         );
-
-//       if (!currentShift) {
-//         continue;
-//       }
-
-//       if (currentShift.isComplete) {
-//         continue;
-//       }
-
-//       if (!currentShift.outgoingOfficerId) {
-//         continue;
-//       }
-
-//       const outUtc = new Date();
-
-//       const outLocal = moment(outUtc).tz(
-//         SITE_TZ
-//       );
-
-//       const minutesBetween = Math.floor(
-//         (outUtc - currentShift.inDate) / 60000
-//       );
-
-//       const hoursBetween =
-//         formatHoursAndMinutesByMinutes(
-//           minutesBetween
-//         );
-
-//       currentShift.outDate = outUtc;
-//       currentShift.outDateLocal =outLocal.format();
-//       currentShift.isComplete = true;
-//       currentShift.clockOutType = 1;
-//       currentShift.minutesBetween = isNaN(minutesBetween)? 0: minutesBetween;
-//       currentShift.hoursBetween = hoursBetween;
-//       currentShift.comment = "Shift auto-ended by system because outgoing officer was assigned.";
-
-//       await currentShift.save();
-
-//       activeSession.isActive = false;
-//       activeSession.lastActivity = new Date();
-//       activeSession.lastClockType = "end-shift";
-
-//       await ActiveSession.updateOne(
-//         {
-//           _id: activeSession._id,
-//         },
-//         {
-//           $set: {
-//             isActive: false,
-//             lastActivity: new Date(),
-//             lastClockType: "end-shift",
-//           },
-//           $addToSet: {
-//             clockIds: currentShift._id,
-//           },
-//         }
-//       );
-
-//       // =========================
-//       // UPDATE SCHEDULE
-//       // =========================
-
-//       await Schedule.updateOne(
-//         {
-//           _id: sch._id,
-//           "dates._id": d._id,
-//         },
-//         {
-//           $set: {
-//             "dates.$.clockOutNotified": true,
-//           },
-//         }
-//       );
-
-//       // =========================
-//       // CREATE TIMESHEET
-//       // =========================
-
-//       const shiftStart =
-//         await ClockInOut.findOne({
-//           userId: sch.officerId,
-//           clientSiteId: sch.siteId,
-//           clockInType: 1,
-//           inDate: {
-//             $lte: currentShift.outDate,
-//           },
-//         }).sort({
-//           inDate: -1,
-//         });
-
-//       if (shiftStart) {
-//         const totalMinutes = Math.floor(
-//           (currentShift.outDate -
-//             shiftStart.inDate) /
-//             60000
-//         );
-
-//         const totalHours =
-//           formatHoursAndMinutesByMinutes(
-//             Math.max(0, totalMinutes)
-//           );
-
-//         await TimeSheet.create({
-//           userId: sch.officerId,
-//           clientSiteId: sch.siteId,
-//           clockInOutId: currentShift._id,
-//           startDateTime:
-//             shiftStart.inDateLocal,
-//           endDateTime:
-//             currentShift.outDateLocal,
-//           totalHours,
-//           clockIds: activeSession.clockIds,
-//         });
-//       }
-
-//       console.log(
-//         `Shift auto-ended successfully for ${sch.officer.firstName}`
-//       );
-//     }
-//   } catch (err) {
-//     console.error(
-//       "Auto shift end cron error:",
-//       err
-//     );
-//   } finally {
-//     isAutoShiftEndRunning = false;
-//   }
-// }
 
 async function checkUnsignedDisciplinaryActions() {
   try {

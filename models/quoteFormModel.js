@@ -25,8 +25,21 @@ const quoteFormSchema = new mongoose.Schema({
     url: {
         type: String,
     },
+    notes: {
+        type: String,
+    },
+    status: {
+        type: String,
+        enum: ["followUpNeeded", "followUpAdded"],
+        default: "followUpNeeded",
+    },
+    type: {
+        type: String,
+        enum: ["quote", "job"],
+        default: "quote",
+    },
 },
-{ timestamps: true }
+    { timestamps: true }
 );
 
 const QuoteForm = mongoose.model("QuoteForm", quoteFormSchema);

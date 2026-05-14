@@ -577,6 +577,24 @@ module.exports.scheduleDelete = async (req, res) => {
                 }
             );
 
+            const existingSchedule = await Schedule.findOne({
+                officerId: deletedSchedule.officerId,
+                siteId: deletedSchedule.siteId,
+            });
+
+            if (!existingSchedule) {
+                await Officer.updateOne(
+                    {
+                        _id: deletedSchedule.officerId,
+                    },
+                    {
+                        $pull: {
+                            assignSiteIds: deletedSchedule.siteId,
+                        },
+                    }
+                );
+            }
+
             response.success = true;
             response.message = "Schedule Deleted Successfully.";
             response.data = deletedSchedule;

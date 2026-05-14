@@ -7,7 +7,7 @@ const { getQuoteRequestTemplate, sendEmail } = require("../services/emailService
 exports.createQuoteForm = async (req, res) => {
     try {
         const formData = req.body;
-        const { name, phoneNumber, company, email, location, selectService, guardNeeds, url } = formData;
+        const { name, phoneNumber, company, email, location, selectService, guardNeeds, url, notes } = formData;
 
         const newQuoteForm = new QuoteForm({
             name,
@@ -18,6 +18,7 @@ exports.createQuoteForm = async (req, res) => {
             selectService,
             guardNeeds,
             url,
+            notes
         });
         const savedQuoteForm = await newQuoteForm.save();
 
@@ -83,15 +84,21 @@ exports.getAllQuoteForms = async (req, res) => {
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 10;
         const skip = (page - 1) * limit;
+        const { type } = req.query;
+        const filter = {};
 
-        const quoteForms = await QuoteForm.find().sort({ createdAt: -1 }).skip(skip).limit(limit);
+        if (type) {
+            filter.type = type;
+        }
+
+        const quoteForms = await QuoteForm.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit);
 
         res.status(200).json({
             success: true,
             message: "Quote forms retrieved successfully.",
             data: quoteForms,
             pagination: {
-                total: await QuoteForm.countDocuments(),
+                total: await QuoteForm.countDocuments(filter),
                 page,
                 limit
             }
@@ -130,12 +137,36 @@ exports.getQuoteFormById = async (req, res) => {
     }
 };
 
+exports.updateQuoteForm = async (req, res) => {
+    try {
+        const quoteForm = await QuoteForm.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        if (!quoteForm) {
+            return res.status(404).json({
+                success: false,
+                message: "Quote form not found."
+            });
+        }
+        res.status(200).json({
+            success: true,
+            message: "Quote form updated successfully.",
+            data: quoteForm
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            error
+        });
+    }
+};
+
 exports.filterQuoteForms = async (req, res) => {
     try {
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 10;
         const skip = (page - 1) * limit;
-        const { name } = req.query;
+        const { name, status } = req.query;
         const filter = {};
 
         if (name) {
@@ -144,6 +175,10 @@ exports.filterQuoteForms = async (req, res) => {
                 { email: { $regex: name, $options: "i" } },
                 { company: { $regex: name, $options: "i" } }
             ];
+        }
+
+        if (status) {
+            filter.status = status;
         }
 
         const quoteForms = await QuoteForm.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit);
@@ -160,6 +195,32 @@ exports.filterQuoteForms = async (req, res) => {
         });
     }
     catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            error
+        });
+    }
+};
+
+exports.deleteQuoteForm = async (req, res) => {
+    try {
+        const quoteForm = await QuoteForm.findByIdAndDelete(req.params.id);
+
+        if (!quoteForm) {
+            return res.status(404).json({
+                success: false,
+                message: "Quote form not found."
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Quote form deleted successfully.",
+            data: quoteForm
+        });
+    } catch (error) {
         console.error(error);
         res.status(500).json({
             success: false,
