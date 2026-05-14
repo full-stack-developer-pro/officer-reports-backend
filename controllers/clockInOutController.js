@@ -160,6 +160,8 @@ module.exports.startShift = async (req, res) => {
       typeof siteData?.memoContent === "string" &&
       siteData.memoContent.trim().length > 0;
 
+      console.log("Has memo:", hasMemo);
+
     if (hasMemo) {
       const unsignedSiteMemo =
         await SiteMemo.findOne({
@@ -167,6 +169,8 @@ module.exports.startShift = async (req, res) => {
           officerId: userId,
           isSigned: false,
         });
+
+        console.log("Unsigned site memo:", unsignedSiteMemo);
 
       if (unsignedSiteMemo) {
         return res.status(400).json({
