@@ -9,9 +9,6 @@ const siteMemoSchema = new mongoose.Schema({
         type: mongoose.Schema.ObjectId,
         ref: "Officer"
     },
-    memo_pdf : {
-        type: Object,
-    },
     isSigned: {
         type: Boolean,
         default: false

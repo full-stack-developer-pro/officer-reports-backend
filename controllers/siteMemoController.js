@@ -8,7 +8,6 @@ exports.createSiteMemo = async (req, res) => {
         const newSiteMemo = new SiteMemo({
             siteId,
             officerId,
-            memo_pdf: req.file ? req.file.path : null,
             isSigned: isSigned
         });
 
