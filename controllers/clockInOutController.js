@@ -99,7 +99,7 @@ module.exports.startShift = async (req, res) => {
     const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
     const day = nowPT.format("dddd");
 
-    const siteData = await Site.findById(clientSiteId);
+    const siteData = await Site.findById(clientSiteId).select("memoContent");
     if (!siteData) {
       return res.status(404).json({
         success: false,
@@ -145,18 +145,21 @@ module.exports.startShift = async (req, res) => {
       });
     }
 
-    const unsignedSiteMemo = await SiteMemo.findOne({
-      siteId: clientSiteId,
-      officerId: userId,
-      isSigned: false,
-    });
-
-    if (unsignedSiteMemo) {
-      return res.status(400).json({
-        success: false,
-        message: "You have not signed the site memo for this site. Please sign it before starting your shift.",
-        data: null,
+    if (siteData?.memoContent && siteData.memoContent.trim() !== "") {
+      const unsignedSiteMemo = await SiteMemo.findOne({
+        siteId: clientSiteId,
+        officerId: userId,
+        isSigned: false,
       });
+
+      if (unsignedSiteMemo) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "You have not signed the site memo for this site. Please sign it before starting your shift.",
+          data: null,
+        });
+      }
     }
 
     const siteLatitude = siteData.geofenceCenter.latitude;
