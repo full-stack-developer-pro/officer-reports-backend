@@ -167,7 +167,7 @@ module.exports.startShift = async (req, res) => {
         await SiteMemo.findOne({
           siteId: clientSiteId,
           officerId: userId,
-          isSigned: false,
+          isSigned: true,
         });
 
         console.log("Unsigned site memo:", unsignedSiteMemo);
