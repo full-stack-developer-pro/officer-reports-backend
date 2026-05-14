@@ -99,7 +99,7 @@ module.exports.startShift = async (req, res) => {
     const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
     const day = nowPT.format("dddd");
 
-    const siteData = await Site.findById(clientSiteId).select("memoContent");
+    const siteData = await Site.findById(clientSiteId).select("memoContent geofenceCenter geofenceRadius");
     if (!siteData) {
       return res.status(404).json({
         success: false,
