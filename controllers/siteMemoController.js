@@ -2,13 +2,14 @@ const SiteMemo = require('../models/siteMemoModel');
 
 exports.createSiteMemo = async (req, res) => {
     try {
-        const { siteId, isSigned } = req.body;
+        const { siteId, isSigned, signature } = req.body;
         const officerId = req.info._id;
 
         const newSiteMemo = new SiteMemo({
             siteId,
             officerId,
-            isSigned: isSigned
+            isSigned: isSigned,
+            signature: signature
         });
 
         const savedSiteMemo = await newSiteMemo.save();
@@ -49,4 +50,3 @@ exports.getSiteMemos = async (req, res) => {
         });
     }
 };
-

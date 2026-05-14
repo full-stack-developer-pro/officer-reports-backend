@@ -9,6 +9,9 @@ const siteMemoSchema = new mongoose.Schema({
         type: mongoose.Schema.ObjectId,
         ref: "Officer"
     },
+    signature: {
+        name: String,
+    },
     isSigned: {
         type: Boolean,
         default: false
