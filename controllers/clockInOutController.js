@@ -118,21 +118,17 @@ module.exports.startShift = async (req, res) => {
       });
     }
 
-    const clockinoutCount = await ClockInOut.countDocuments({
-      userId,
-    });
+    // const clockinoutCount = await ClockInOut.countDocuments({ userId });
 
-    if (clockinoutCount === 0 && officer.handbook !== true) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Please sign the handbook before starting your first shift.",
-        data: null,
-      });
-    }
+    // if (clockinoutCount === 0 && officer.handbook !== true) {
+    //   return res.status(400).json({
+    //     success: false,
+    //     message: "Please sign the handbook before starting your first shift.",
+    //     data: null,
+    //   });
+    // }
 
-    const unsignedRecord =
-      await DisciplinaryAction.findOne({
+    const unsignedRecord = await DisciplinaryAction.findOne({
         officerId: userId,
         $or: [
           { employeeSignature: { $exists: false } },
@@ -150,33 +146,24 @@ module.exports.startShift = async (req, res) => {
     if (unsignedRecord) {
       return res.status(400).json({
         success: false,
-        message:
-          "You have pending disciplinary action(s). Please sign them before starting your shift.",
+        message: "You have pending disciplinary action(s). Please sign them before starting your shift.",
         data: null,
       });
     }
 
-    const hasMemo =
-      typeof siteData?.memoContent === "string" &&
-      siteData.memoContent.trim().length > 0;
-
-      console.log("Has memo:", hasMemo);
+    const hasMemo = typeof siteData?.memoContent === "string" && siteData.memoContent.trim().length > 0;
 
     if (hasMemo) {
-      const unsignedSiteMemo =
-        await SiteMemo.findOne({
+      const unsignedSiteMemo = await SiteMemo.findOne({
           siteId: clientSiteId,
           officerId: userId,
           isSigned: true,
         });
 
-        console.log("Unsigned site memo:", unsignedSiteMemo);
-
       if (!unsignedSiteMemo) {
         return res.status(400).json({
           success: false,
-          message:
-            "You have not signed the site memo for this site. Please sign it before starting your shift.",
+          message: "You have not signed the site memo for this site. Please sign it before starting your shift.",
           data: null,
         });
       }
