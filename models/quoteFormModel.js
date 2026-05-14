@@ -38,6 +38,22 @@ const quoteFormSchema = new mongoose.Schema({
         enum: ["quote", "job"],
         default: "quote",
     },
+    reminderTime: {
+        type: String,
+        default: null
+    },
+    reminderDuration: {
+        type: String,
+        enum: ["once", "everyday", "once_a_week", "twice_a_week", "once_a_month", "twice_a_month", "none"],
+        default: "none"
+    },
+    reminderComment: {
+        type: String,
+    },
+    reminderStatus: {
+        type: Boolean,
+        default: true
+    },
 },
     { timestamps: true }
 );
