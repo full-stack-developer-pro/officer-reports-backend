@@ -118,39 +118,55 @@ module.exports.startShift = async (req, res) => {
       });
     }
 
-    const clockinoutCount = await ClockInOut.countDocuments({ userId });
+    const clockinoutCount = await ClockInOut.countDocuments({
+      userId,
+    });
 
-    if (!officer.handbook && clockinoutCount === 0) {
+    if (clockinoutCount === 0 && officer.handbook !== true) {
       return res.status(400).json({
         success: false,
-        message: "Please sign the handbook before starting your first shift.",
+        message:
+          "Please sign the handbook before starting your first shift.",
         data: null,
       });
     }
 
-    const unsignedRecord = await DisciplinaryAction.findOne({
-      officerId: userId,
-      $or: [
-        { employeeSignature: { $exists: false } },
-        { "employeeSignature.name": { $exists: false } },
-        { "employeeSignature.name": "" },
-      ],
-    });
+    const unsignedRecord =
+      await DisciplinaryAction.findOne({
+        officerId: userId,
+        $or: [
+          { employeeSignature: { $exists: false } },
+          { employeeSignature: null },
+          {
+            "employeeSignature.name": {
+              $exists: false,
+            },
+          },
+          { "employeeSignature.name": null },
+          { "employeeSignature.name": "" },
+        ],
+      });
 
     if (unsignedRecord) {
       return res.status(400).json({
         success: false,
-        message: "You have pending disciplinary action(s). Please sign them before starting your shift.",
+        message:
+          "You have pending disciplinary action(s). Please sign them before starting your shift.",
         data: null,
       });
     }
 
-    if (siteData?.memoContent && siteData.memoContent.trim() !== "") {
-      const unsignedSiteMemo = await SiteMemo.findOne({
-        siteId: clientSiteId,
-        officerId: userId,
-        isSigned: false,
-      });
+    const hasMemo =
+      typeof siteData?.memoContent === "string" &&
+      siteData.memoContent.trim().length > 0;
+
+    if (hasMemo) {
+      const unsignedSiteMemo =
+        await SiteMemo.findOne({
+          siteId: clientSiteId,
+          officerId: userId,
+          isSigned: false,
+        });
 
       if (unsignedSiteMemo) {
         return res.status(400).json({
