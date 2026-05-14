@@ -166,7 +166,7 @@ exports.filterQuoteForms = async (req, res) => {
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 10;
         const skip = (page - 1) * limit;
-        const { name, status } = req.query;
+        const { name, status, type } = req.query;
         const filter = {};
 
         if (name) {
@@ -179,6 +179,10 @@ exports.filterQuoteForms = async (req, res) => {
 
         if (status) {
             filter.status = status;
+        }
+
+        if (type) {
+            filter.type = type;
         }
 
         const quoteForms = await QuoteForm.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit);
