@@ -118,30 +118,30 @@ module.exports.startShift = async (req, res) => {
       });
     }
 
-    // const clockinoutCount = await ClockInOut.countDocuments({ userId });
+    const clockinoutCount = await ClockInOut.countDocuments({ userId });
 
-    // if (clockinoutCount === 0 && officer.handbook !== true) {
-    //   return res.status(400).json({
-    //     success: false,
-    //     message: "Please sign the handbook before starting your first shift.",
-    //     data: null,
-    //   });
-    // }
+    if (!officer.handbook && clockinoutCount === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Please sign the handbook before starting your first shift.",
+        data: null,
+      });
+    }
 
     const unsignedRecord = await DisciplinaryAction.findOne({
-        officerId: userId,
-        $or: [
-          { employeeSignature: { $exists: false } },
-          { employeeSignature: null },
-          {
-            "employeeSignature.name": {
-              $exists: false,
-            },
+      officerId: userId,
+      $or: [
+        { employeeSignature: { $exists: false } },
+        { employeeSignature: null },
+        {
+          "employeeSignature.name": {
+            $exists: false,
           },
-          { "employeeSignature.name": null },
-          { "employeeSignature.name": "" },
-        ],
-      });
+        },
+        { "employeeSignature.name": null },
+        { "employeeSignature.name": "" },
+      ],
+    });
 
     if (unsignedRecord) {
       return res.status(400).json({
@@ -155,10 +155,10 @@ module.exports.startShift = async (req, res) => {
 
     if (hasMemo) {
       const unsignedSiteMemo = await SiteMemo.findOne({
-          siteId: clientSiteId,
-          officerId: userId,
-          isSigned: true,
-        });
+        siteId: clientSiteId,
+        officerId: userId,
+        isSigned: true,
+      });
 
       if (!unsignedSiteMemo) {
         return res.status(400).json({

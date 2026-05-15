@@ -235,7 +235,9 @@ module.exports.officerUpdate = async (req, res) => {
       isActive,
       notes,
       organizationGroup,
-      isArmed
+      isArmed,
+      anti_harassment_sign,
+      anti_harassment_signed_date
     } = req.body;
 
     const normalizedGroup = organizationGroup === "" ? null : organizationGroup;
@@ -303,7 +305,9 @@ module.exports.officerUpdate = async (req, res) => {
       isPermanent,
       organizationGroup: normalizedGroup,
       notes,
-      isArmed
+      isArmed,
+      anti_harassment_sign,
+      anti_harassment_signed_date
     };
 
     const updateQuery = { $set: updateFields };
@@ -323,7 +327,7 @@ module.exports.officerUpdate = async (req, res) => {
     const profileImageFile = files.find((f) => f.fieldname === "profileImage");
     updateQuery.$set.profileImage = profileImageFile || officer.profileImage;
 
-    const fixedDocuments = ["handbook", "i9", "w4", "employeeRecord"];
+    const fixedDocuments = ["handbook", "i9", "w4", "employeeRecord", "anti_harassment"];
     fixedDocuments.forEach((field) => {
       const file = files.find((f) => f.fieldname === field);
       updateQuery.$set[field] = file || officer[field];
