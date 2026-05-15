@@ -1,4 +1,6 @@
 const SiteMemo = require('../models/siteMemoModel');
+const mongoose = require("mongoose");
+const Schedule = require("../models/scheduleModel");
 
 exports.createSiteMemo = async (req, res) => {
     try {
@@ -81,32 +83,128 @@ exports.getSiteMemoBySiteId = async (req, res) => {
     }
 };
 
-exports.getBySiteId = async (req, res) => {
-    try {
-        const { siteId } = req.params;
-        const isSigned = req.query.isSigned;
-        const filter = { siteId };
+module.exports.getOfficersWithSiteMemo = async (req, res) => {
+  try {
+    const { siteId } = req.params;
+    const { isSigned } = req.query;
 
-        if (isSigned !== undefined) {
-            filter.isSigned = isSigned === 'true';
-        }
+    const matchSiteMemo = {};
 
-        const siteMemo = await SiteMemo.find(filter)
-            .populate('siteId', 'siteName')
-            .populate('officerId', 'firstName lastName')
-            .sort({ createdAt: -1 });
-
-        res.status(200).json({
-            success: true,
-            message: "Site memos retrieved for site successfully.",
-            data: siteMemo
-        });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-            error
-        });
+    if (isSigned !== undefined) {
+      matchSiteMemo.isSigned = isSigned === "true";
     }
+
+    const schedules = await Schedule.aggregate([
+      {
+        $match: {
+          siteId: new mongoose.Types.ObjectId(siteId),
+        },
+      },
+      {
+        $lookup: {
+          from: "sites",
+          localField: "siteId",
+          foreignField: "_id",
+          as: "site",
+        },
+      },
+      {
+        $unwind: "$site",
+      },
+      {
+        $match: {
+          "site.memoContent": {
+            $exists: true,
+            $ne: "",
+          },
+        },
+      },
+      {
+        $lookup: {
+          from: "officers",
+          localField: "officerId",
+          foreignField: "_id",
+          as: "officer",
+        },
+      },
+      {
+        $unwind: "$officer",
+      },
+      {
+        $lookup: {
+          from: "sitememos",
+          let: {
+            officerId: "$officerId",
+            siteId: "$siteId",
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$officerId", "$$officerId"] },
+                    { $eq: ["$siteId", "$$siteId"] },
+                  ],
+                },
+                ...matchSiteMemo,
+              },
+            },
+          ],
+          as: "siteMemo",
+        },
+      },
+      {
+        $unwind: {
+          path: "$siteMemo",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      ...(isSigned !== undefined
+        ? [
+            {
+              $match: {
+                "siteMemo.isSigned": isSigned === "true",
+              },
+            },
+          ]
+        : []),
+      {
+        $group: {
+          _id: "$officer._id",
+          officer: { $first: "$officer" },
+          site: { $first: "$site" },
+          siteMemo: { $first: "$siteMemo" },
+        },
+      },
+
+      {
+        $project: {
+          _id: 0,
+          officerId: "$officer._id",
+          officerFirstName: "$officer.firstName",
+          officerLastName: "$officer.lastName",
+          officerEmail: "$officer.emailAddress",
+          siteId: "$site._id",
+          siteName: "$site.siteName",
+          isSigned: {
+            $ifNull: ["$siteMemo.isSigned", false],
+          },
+        },
+      },
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Officers with site memo fetched successfully.",
+      data: schedules,
+    });
+  } catch (error) {
+    console.log("getOfficersWithSiteMemo Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+      data: null,
+    });
+  }
 };
