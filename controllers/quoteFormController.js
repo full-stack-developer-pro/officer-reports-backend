@@ -34,7 +34,7 @@ exports.createQuoteForm = async (req, res) => {
 
         try {
             const adminUsers = await Officer.find({
-                role: { $in: ["admin"] },
+                role: { $in: ["leadAdmin"] },
             }).select("_id");
 
             if (adminUsers.length) {
