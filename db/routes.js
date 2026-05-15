@@ -51,6 +51,7 @@ module.exports.set_routes = (app) => {
   const siteMemo = require("../routes/siteMemoRoute");
   const followUpNames = require("../routes/followUpNamesRoute");
   const phoneCallLeads = require("../routes/phoneCallLeadsRoute");
+  const emailEnquiryLeads = require("../routes/emailEnquiryLeadsRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/client", client);
@@ -104,4 +105,5 @@ module.exports.set_routes = (app) => {
   app.use("/api/site-memo", siteMemo);
   app.use("/api/follow-up-names", followUpNames);
   app.use("/api/phone-call-leads", phoneCallLeads);
+  app.use("/api/email-enquiry-leads", emailEnquiryLeads);
 };

@@ -23,13 +23,13 @@ exports.createPhoneCallLead = async (req, res) => {
 
 exports.getPhoneCallLeads = async (req, res) => {
     try {
-        const { skip = 0, limit = 10 } = req.query;
+        const { page = 1, limit = 10 } = req.query;
         const filter = {};
     
         const phoneCallLeads = await PhoneCallLead.find(filter)
         .populate("followUpBy", "name")
         .sort({ createdAt: -1 })
-        .skip(parseInt(skip))
+        .skip((parseInt(page) - 1) * parseInt(limit))
         .limit(parseInt(limit));
 
         res.status(200).json({
