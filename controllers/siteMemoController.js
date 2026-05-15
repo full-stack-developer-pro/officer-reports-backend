@@ -88,11 +88,8 @@ module.exports.getOfficersWithSiteMemo = async (req, res) => {
     const { siteId } = req.params;
     const { isSigned } = req.query;
 
-    const matchSiteMemo = {};
-
-    if (isSigned !== undefined) {
-      matchSiteMemo.isSigned = isSigned === "true";
-    }
+    const signedFilter =
+      isSigned !== undefined ? isSigned === "true" : null;
 
     const schedules = await Schedule.aggregate([
       {
@@ -146,7 +143,6 @@ module.exports.getOfficersWithSiteMemo = async (req, res) => {
                     { $eq: ["$siteId", "$$siteId"] },
                   ],
                 },
-                ...matchSiteMemo,
               },
             },
           ],
@@ -159,11 +155,18 @@ module.exports.getOfficersWithSiteMemo = async (req, res) => {
           preserveNullAndEmptyArrays: true,
         },
       },
-      ...(isSigned !== undefined
+      {
+        $addFields: {
+          finalIsSigned: {
+            $ifNull: ["$siteMemo.isSigned", false],
+          },
+        },
+      },
+      ...(signedFilter !== null
         ? [
             {
               $match: {
-                "siteMemo.isSigned": isSigned === "true",
+                finalIsSigned: signedFilter,
               },
             },
           ]
@@ -174,21 +177,20 @@ module.exports.getOfficersWithSiteMemo = async (req, res) => {
           officer: { $first: "$officer" },
           site: { $first: "$site" },
           siteMemo: { $first: "$siteMemo" },
+          finalIsSigned: { $first: "$finalIsSigned" },
         },
       },
-
       {
         $project: {
           _id: 0,
+
           officerId: "$officer._id",
           officerFirstName: "$officer.firstName",
           officerLastName: "$officer.lastName",
           officerEmail: "$officer.emailAddress",
           siteId: "$site._id",
           siteName: "$site.siteName",
-          isSigned: {
-            $ifNull: ["$siteMemo.isSigned", false],
-          },
+          isSigned: "$finalIsSigned",
         },
       },
     ]);

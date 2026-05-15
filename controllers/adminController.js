@@ -32,7 +32,7 @@ module.exports.login = async (req, res) => {
     const { userName, password } = req.body;
     // const userData = await Admin.findOne({ userName, role: "admin" });
     const userData = await Admin.findOne({
-      userName, role: { $in: ["admin", "superadmin"] }
+      userName, role: { $in: ["admin", "superadmin", "leadAdmin"] }
     });
 
     if (userData) {
