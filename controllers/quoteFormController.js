@@ -94,7 +94,10 @@ exports.getAllQuoteForms = async (req, res) => {
             filter.type = type;
         }
 
-        const quoteForms = await QuoteForm.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit);
+        const quoteForms = await QuoteForm.find(filter)
+        .sort({ createdAt: -1 })
+        .populate("followUpBy", "name")
+        .skip(skip).limit(limit);
 
         res.status(200).json({
             success: true,
@@ -118,7 +121,8 @@ exports.getAllQuoteForms = async (req, res) => {
 
 exports.getQuoteFormById = async (req, res) => {
     try {
-        const quoteForm = await QuoteForm.findById(req.params.id);
+        const quoteForm = await QuoteForm.findById(req.params.id)
+            .populate("followUpBy", "name");
         if (!quoteForm) {
             return res.status(404).json({
                 success: false,
@@ -188,7 +192,10 @@ exports.filterQuoteForms = async (req, res) => {
             filter.type = type;
         }
 
-        const quoteForms = await QuoteForm.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit);
+        const quoteForms = await QuoteForm.find(filter)
+        .sort({ createdAt: -1 })
+        .populate("followUpBy", "name")
+        .skip(skip).limit(limit);
 
         res.status(200).json({
             success: true,
@@ -239,7 +246,9 @@ exports.deleteQuoteForm = async (req, res) => {
 
 exports.getFollowUpNeededQuotes = async (req, res) => {
     try {
-        const quoteForms = await QuoteForm.find({ type: "quote", status: "followUpNeeded" });
+        const quoteForms = await QuoteForm.find({ type: "quote", status: "followUpNeeded" })
+            .sort({ createdAt: -1 })
+            .populate("followUpBy", "name");
 
         const count = quoteForms.length;
 

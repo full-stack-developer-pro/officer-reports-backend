@@ -28,6 +28,10 @@ const quoteFormSchema = new mongoose.Schema({
     notes: {
         type: String,
     },
+    followUpBy: {
+        type: mongoose.Schema.ObjectId,
+        ref: "FollowUpNames",
+    },
     status: {
         type: String,
         enum: ["followUpNeeded", "followUpAdded"],
