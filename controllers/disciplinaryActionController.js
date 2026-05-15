@@ -2,25 +2,6 @@ const DosciplinaryAction = require('../models/disciplinaryActionReport');
 
 module.exports.createDisciplinaryAction = async (req, res) => {
     try {
-        const { officerId, offenseLevel = [] } = req.body;
-
-        const existingAction = await DosciplinaryAction.findOne({
-            officerId,
-            offenseLevel: { $in: offenseLevel },
-        });
-
-        if (existingAction) {
-            const matchedOffense = offenseLevel.find((item) =>
-                existingAction.offenseLevel.includes(item)
-            );
-
-            return res.status(400).json({
-                success: false,
-                message: `${matchedOffense} already exists for this officer.`,
-                data: null,
-            });
-        }
-
         const disciplinaryAction = new DosciplinaryAction(req.body);
 
         await disciplinaryAction.save();
@@ -71,26 +52,6 @@ module.exports.getDisciplinaryActionById = async (req, res) => {
 
 module.exports.updateDisciplinaryAction = async (req, res) => {
     try {
-        const { offenseLevel = [], officerId } = req.body;
-
-        const existingAction = await DosciplinaryAction.findOne({
-            _id: { $ne: req.params.id },
-            officerId,
-            offenseLevel: { $in: offenseLevel },
-        });
-
-        if (existingAction) {
-            const matchedOffense = offenseLevel.find((item) =>
-                existingAction.offenseLevel.includes(item)
-            );
-
-            return res.status(400).json({
-                success: false,
-                message: `${matchedOffense} already exists for this officer.`,
-                data: null,
-            });
-        }
-
         const disciplinaryAction = await DosciplinaryAction.findByIdAndUpdate(
             req.params.id,
             req.body,

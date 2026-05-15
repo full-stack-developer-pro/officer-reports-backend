@@ -3,6 +3,7 @@ const Sites = require('../models/sitesModel');
 const response = require("../services/response");
 const haversine = require('haversine');
 const { sitesAddSchema, sitesUpdateSchema } = require('../validatorModels/sitesValidator');
+const SiteMemo = require('../models/siteMemoModel');
 
 //const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY"   //"AIzaSyCob0UDjFOPJJpt3LdlzINkUCEyK3UlMWA"  //process.env.GOOGLE_API_KEY;
 const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY"
@@ -118,6 +119,21 @@ module.exports.updateSite = async (req, res) => {
         const { siteId } = req.params;
         const { geofenceCenter } = req.body;
 
+        const existingSite = await Sites.findById(siteId);
+
+        if (!existingSite) {
+            return res.status(404).json({
+                success: false,
+                message: "Site not found.",
+                data: null,
+            });
+        }
+
+        const oldMemo = existingSite.memoContent?.trim() || "";
+        const newMemo = req.body.memoContent?.trim() || "";
+
+        const isMemoChanged = oldMemo !== newMemo;
+
         if (geofenceCenter?.latitude && geofenceCenter?.longitude) {
             const apiKey = GOOGLE_API_KEY;
             const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${geofenceCenter.latitude},${geofenceCenter.longitude}&key=${apiKey}`;
@@ -138,12 +154,8 @@ module.exports.updateSite = async (req, res) => {
 
         const updatedSite = await Sites.findByIdAndUpdate(siteId, req.body, { new: true });
 
-        if (!updatedSite) {
-            return res.status(404).json({
-                success: false,
-                message: "Site not found.",
-                data: null
-            });
+        if (isMemoChanged) {
+            await SiteMemo.deleteMany({ siteId });
         }
 
         res.status(200).json({

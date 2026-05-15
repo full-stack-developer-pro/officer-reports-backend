@@ -33,7 +33,7 @@ const officersSchema = new mongoose.Schema(
     w4: { type: Object, default: null },
     employeeRecord: { type: Object, default: null },
     anti_harassment: { type: Object, default: null },
-    anti_harassment_sign: { type: String },
+    anti_harassment_sign: { type: String, default: null },
     anti_harassment_signed_date: { type: Date, default: null },
     hireDate: { type: Date },
     isActive: { type: Boolean, default: true },

@@ -1261,8 +1261,33 @@ async function deleteOldSessionsAndNotificationsRecords() {
   }
 }
 
+const antiHarassmentPolicyCheck = async () => {
+  try {
+    const threeMonthsAgo = moment().subtract(3, "months").toDate();
+
+    const result = await Officer.updateMany(
+      {
+        anti_harassment_signed_date: {
+          $ne: null,
+          $lte: threeMonthsAgo,
+        },
+      },
+      {
+        $set: {
+          anti_harassment: null,
+          anti_harassment_sign: null,
+          anti_harassment_signed_date: null,
+        },
+      }
+    );
+  } catch (error) {
+    console.error("Anti-harassment cleanup cron error:", error);
+  }
+};
+
 cron.schedule("0 0 * * *", async () => {
   await deleteOldSessionsAndNotificationsRecords();
+  await antiHarassmentPolicyCheck();
 });
 
 module.exports = {
