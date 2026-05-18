@@ -118,17 +118,17 @@ module.exports.startShift = async (req, res) => {
       });
     }
 
-    // if (
-    //   !officer.anti_harassment ||
-    //   !officer.anti_harassment_sign ||
-    //   !officer.anti_harassment_signed_date
-    // ) {
-    //   return res.status(400).json({
-    //     success: false,
-    //     message: "Your anti-harassment document has expired or is not signed. Please sign it before starting your shift.",
-    //     data: null,
-    //   });
-    // }
+    if (
+      !officer.anti_harassment ||
+      !officer.anti_harassment_sign ||
+      !officer.anti_harassment_signed_date
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Your anti-harassment document has expired or is not signed. Please sign it before starting your shift.",
+        data: null,
+      });
+    }
 
     const clockinoutCount = await ClockInOut.countDocuments({ userId });
 
