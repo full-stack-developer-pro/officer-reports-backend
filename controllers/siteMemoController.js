@@ -1,86 +1,86 @@
-const SiteMemo = require('../models/siteMemoModel');
+const SiteMemo = require("../models/siteMemoModel");
 const mongoose = require("mongoose");
 const Schedule = require("../models/scheduleModel");
 
 exports.createSiteMemo = async (req, res) => {
-    try {
-        const { siteId, isSigned, signature } = req.body;
-        const officerId = req.info._id;
+  try {
+    const { siteId, isSigned, signature } = req.body;
+    const officerId = req.info._id;
 
-        const newSiteMemo = new SiteMemo({
-            siteId,
-            officerId,
-            isSigned: isSigned,
-            signature: signature
-        });
+    const newSiteMemo = new SiteMemo({
+      siteId,
+      officerId,
+      isSigned: isSigned,
+      signature: signature,
+    });
 
-        const savedSiteMemo = await newSiteMemo.save();
+    const savedSiteMemo = await newSiteMemo.save();
 
-        res.status(201).json({
-            success: true,
-            message: "Site memo created successfully",
-            data: savedSiteMemo,
-        });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-            error
-        });
-    }
+    res.status(201).json({
+      success: true,
+      message: "Site memo created successfully",
+      data: savedSiteMemo,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      success: false,
+      message: "Internal Server Error.",
+      error,
+    });
+  }
 };
 
 exports.getSiteMemos = async (req, res) => {
-    try {
-        const siteMemos = await SiteMemo.find()
-            .populate('siteId', 'siteName')
-            .populate('officerId', 'firstName lastName')
-            .sort({ createdAt: -1 });
+  try {
+    const siteMemos = await SiteMemo.find()
+      .populate("siteId", "siteName")
+      .populate("officerId", "firstName lastName")
+      .sort({ createdAt: -1 });
 
-        res.status(200).json({
-            success: true,
-            message: "Site memos retrieved successfully.",
-            data: siteMemos
-        });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-            error
-        });
-    }
+    res.status(200).json({
+      success: true,
+      message: "Site memos retrieved successfully.",
+      data: siteMemos,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      success: false,
+      message: "Internal Server Error.",
+      error,
+    });
+  }
 };
 
 exports.getSiteMemoBySiteId = async (req, res) => {
-    try {
-        const { siteId } = req.params;
-        const officerId = req.info._id;
+  try {
+    const { siteId } = req.params;
+    const officerId = req.info._id;
 
-        const siteMemo = await SiteMemo.findOne({ siteId, officerId });
+    const siteMemo = await SiteMemo.findOne({ siteId, officerId });
 
-        if (!siteMemo) {
-            return res.status(404).json({
-                success: false,
-                message: "Site memo not found.",
-                data: null
-            });
-        }
-
-        res.status(200).json({
-            success: true,
-            message: "Site memo retrieved successfully.",
-            data: siteMemo
-        });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-            error
-        });
+    if (!siteMemo) {
+      return res.status(404).json({
+        success: false,
+        message: "Site memo not found.",
+        data: null,
+      });
     }
+
+    res.status(200).json({
+      success: true,
+      message: "Site memo retrieved successfully.",
+      data: siteMemo,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      success: false,
+      message: "Internal Server Error.",
+      error,
+    });
+  }
 };
 
 module.exports.getOfficersWithSiteMemo = async (req, res) => {
@@ -89,14 +89,15 @@ module.exports.getOfficersWithSiteMemo = async (req, res) => {
     const { isSigned } = req.query;
 
     const signedFilter =
-      isSigned !== undefined ? isSigned === "true" : null;
+      isSigned !== undefined && isSigned !== "" ? isSigned === "true" : null;
+
+    const matchStage = {};
+    if (siteId && siteId !== "all") {
+      matchStage.siteId = new mongoose.Types.ObjectId(siteId);
+    }
 
     const schedules = await Schedule.aggregate([
-      {
-        $match: {
-          siteId: new mongoose.Types.ObjectId(siteId),
-        },
-      },
+      ...(Object.keys(matchStage).length > 0 ? [{ $match: matchStage }] : []),
       {
         $lookup: {
           from: "sites",
@@ -173,7 +174,10 @@ module.exports.getOfficersWithSiteMemo = async (req, res) => {
         : []),
       {
         $group: {
-          _id: "$officer._id",
+          _id: {
+            officerId: "$officer._id",
+            siteId: "$site._id",
+          },
           officer: { $first: "$officer" },
           site: { $first: "$site" },
           siteMemo: { $first: "$siteMemo" },
