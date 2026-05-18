@@ -26,6 +26,11 @@ const path = require("path");
 const fs = require("fs");
 const moment = require('moment-timezone');
 const WorkorderContent = require("../models/workorderContentModel");
+const QuoteForm = require("../models/quoteFormModel");
+const PhoneCallLead = require("../models/phoneCallLeadsModel");
+const EmailEnquiryLead = require("../models/emailEnquiryLeadsModel");
+const OpenEmailLead = require("../models/openEmailsLeadsModel");
+const Contractor = require("../models/contractModel");
 
 module.exports.login = async (req, res) => {
   try {
@@ -1188,5 +1193,205 @@ module.exports.getWorkOrderContent = async (req, res) => {
     response.message = 'Internal Server Error';
     response.data = null;
     return res.status(500).json(response);
+  }
+};
+
+const MODELS = [
+  {
+    model: QuoteForm,
+    key: "quoteSubmissions",
+    type: "quote",
+    label: "Quote Submission",
+  },
+  {
+    model: PhoneCallLead,
+    key: "phoneCallLeads",
+    label: "Phone Call Lead",
+  },
+  {
+    model: EmailEnquiryLead,
+    key: "emailEnquiryLeads",
+    label: "Email Enquiry Lead",
+  },
+  {
+    model: OpenEmailLead,
+    key: "openEmailsLeads",
+    label: "Open Email Lead",
+  },
+  {
+    model: Contractor,
+    key: "contractors",
+    label: "Contractor",
+  },
+  {
+    model: QuoteForm,
+    key: "jobQuotes",
+    type: "job",
+    label: "Job Quote",
+  },
+];
+
+module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
+  try {
+    const startOfToday = moment().startOf("day").toDate();
+    const endOfToday = moment().endOf("day").toDate();
+    const counts = {};
+    const todayCounts = {};
+
+    await Promise.all(
+      MODELS.map(async (item) => {
+        const totalFilter = {};
+        const todayFilter = {
+          createdAt: {
+            $gte: startOfToday,
+            $lte: endOfToday,
+          },
+        };
+
+        if (item.type) {
+          totalFilter.type = item.type;
+          todayFilter.type = item.type;
+        }
+
+        const [total, today] = await Promise.all([
+          item.model.countDocuments(totalFilter),
+          item.model.countDocuments(todayFilter),
+        ]);
+
+        counts[item.key] = total;
+        todayCounts[item.key] = today;
+      })
+    );
+
+    const followUpCounts = await Promise.all(
+      MODELS.map(async (item) => {
+        const filter = {
+          status: "followUpNeeded",
+        };
+
+        if (item.type) {
+          filter.type = item.type;
+        }
+
+        return await item.model.countDocuments(filter);
+      })
+    );
+
+    const followUpNeededCount = followUpCounts.reduce(
+      (sum, count) => sum + count,
+      0
+    );
+
+    const last24Hours = moment()
+      .subtract(24, "hours")
+      .toDate();
+
+    const recentActivityData = await Promise.all(
+      MODELS.map(async (item) => {
+        const filter = {
+          createdAt: {
+            $gte: last24Hours,
+          },
+        };
+
+        if (item.type) {
+          filter.type = item.type;
+        }
+
+        const data = await item.model
+          .find(filter)
+          .sort({ createdAt: -1 })
+          .limit(10)
+          .lean();
+
+        return data.map((doc) => ({
+          id: doc._id,
+          name: doc.name || doc.company || "N/A",
+          type: item.label,
+          details:
+            doc.selectService ||
+            doc.guardNeeds ||
+            doc.notes ||
+            "N/A",
+          time: moment(doc.createdAt).fromNow(),
+          status:
+            doc.status === "followUpNeeded"
+              ? "New"
+              : "Follow Up Added",
+          createdAt: doc.createdAt,
+        }));
+      })
+    );
+
+    const recentActivity = recentActivityData
+      .flat()
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt) - new Date(a.createdAt)
+      )
+      .slice(0, 20);
+
+    const reminderData = await Promise.all(
+      MODELS.map(async (item) => {
+        const filter = {
+          reminderStatus: true,
+          reminderTime: { $ne: null },
+          reminderDuration: { $ne: "none" },
+        };
+
+        if (item.type) {
+          filter.type = item.type;
+        }
+
+        const data = await item.model
+          .find(filter)
+          .sort({ reminderTime: 1 })
+          .limit(5)
+          .lean();
+
+        return data.map((doc) => ({
+          id: doc._id,
+          name: `${doc.company || doc.name} (${item.label} Follow-up)`,
+          time: moment(
+            doc.reminderTime,
+            "YYYY-MM-DD hh:mm A"
+          ).format("MMMM D, YYYY h:mm A"),
+          notes: doc.reminderComment || "",
+          contact: `${doc.name || ""} (${doc.phoneNumber || ""
+            })`,
+          reminderDate: moment(
+            doc.reminderTime,
+            "YYYY-MM-DD hh:mm A"
+          ).toDate(),
+        }));
+      })
+    );
+
+    const upcomingReminders = reminderData
+      .flat()
+      .sort(
+        (a, b) =>
+          new Date(a.reminderDate) - new Date(b.reminderDate)
+      )
+      .slice(0, 10);
+
+    return res.status(200).json({
+      success: true,
+      message: "Dashboard Statistics Fetched Successfully!",
+      data: {
+        counts,
+        todayCounts,
+        followUpNeededCount,
+        recentActivity,
+        upcomingReminders,
+      },
+    });
+  } catch (error) {
+    console.log("Dashboard Statistics Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message,
+    });
   }
 };

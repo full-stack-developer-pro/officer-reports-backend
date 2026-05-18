@@ -28,4 +28,6 @@ app.post('/workorder-content', checkUserAuth, Controller.workOrderContentAdd);
 app.put('/workorder-content/:organizationId', checkUserAuth, Controller.workOrderContentUpdate);
 app.get('/workorder-content/:organizationId', checkUserAuth, Controller.getWorkOrderContent);
 
+app.get('/leads-panel-statistics', checkUserAuth, Controller.getLeadsPanelDashboardStatistics);
+
 module.exports = (app);
