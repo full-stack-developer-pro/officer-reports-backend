@@ -95,6 +95,9 @@ module.exports.getOfficersWithSiteMemo = async (req, res) => {
     if (siteId && siteId !== "all") {
       matchStage.siteId = new mongoose.Types.ObjectId(siteId);
     }
+    if (req.query.officerId) {
+      matchStage.officerId = new mongoose.Types.ObjectId(req.query.officerId);
+    }
 
     const schedules = await Schedule.aggregate([
       ...(Object.keys(matchStage).length > 0 ? [{ $match: matchStage }] : []),
@@ -195,6 +198,7 @@ module.exports.getOfficersWithSiteMemo = async (req, res) => {
           siteId: "$site._id",
           siteName: "$site.siteName",
           isSigned: "$finalIsSigned",
+          updatedAt: "$siteMemo.updatedAt",
         },
       },
     ]);

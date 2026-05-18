@@ -7,6 +7,7 @@ const Officer = require("../models/officersModel");
 const TimeSheet = require("../models/timesheetModel");
 const ActiveSession = require("../models/activeStatusModel");
 const DisciplinaryAction = require("../models/disciplinaryActionReport");
+const SeparationReport = require("../models/employeeSeparationModel");
 const haversine = require("haversine");
 const mongoose = require("mongoose");
 const moment = require("moment-timezone");
@@ -90,7 +91,7 @@ module.exports.startShift = async (req, res) => {
     longitude,
     deviceType,
     sessionToken,
-    outgoingOfficerId
+    outgoingOfficerId,
   } = req.body;
   try {
     const nowUtc = new Date();
@@ -116,7 +117,8 @@ module.exports.startShift = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Your anti-harassment document has expired or is not signed. Please sign it before starting your shift.",
+        message:
+          "Your anti-harassment document has expired or is not signed. Please sign it before starting your shift.",
         data: null,
       });
     }
@@ -127,6 +129,24 @@ module.exports.startShift = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Please sign the handbook before starting your first shift.",
+        data: null,
+      });
+    }
+
+    const unsignedSeparation = await SeparationReport.findOne({
+      userId: userId,
+      $or: [
+        { employeeSignature: { $exists: false } },
+        { employeeSignature: null },
+        { employeeSignature: "" },
+      ],
+    });
+
+    if (unsignedSeparation) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "You have a pending Separation Report. Please sign it before starting your shift.",
         data: null,
       });
     }
@@ -149,12 +169,15 @@ module.exports.startShift = async (req, res) => {
     if (unsignedRecord) {
       return res.status(400).json({
         success: false,
-        message: "You have pending disciplinary action(s). Please sign them before starting your shift.",
+        message:
+          "You have pending disciplinary action(s). Please sign them before starting your shift.",
         data: null,
       });
     }
 
-    const siteData = await Site.findById(clientSiteId).select("memoContent geofenceCenter geofenceRadius");
+    const siteData = await Site.findById(clientSiteId).select(
+      "memoContent geofenceCenter geofenceRadius",
+    );
     if (!siteData) {
       return res.status(404).json({
         success: false,
@@ -163,7 +186,9 @@ module.exports.startShift = async (req, res) => {
       });
     }
 
-    const hasMemo = typeof siteData?.memoContent === "string" && siteData.memoContent.trim().length > 0;
+    const hasMemo =
+      typeof siteData?.memoContent === "string" &&
+      siteData.memoContent.trim().length > 0;
 
     if (hasMemo) {
       const unsignedSiteMemo = await SiteMemo.findOne({
@@ -175,7 +200,8 @@ module.exports.startShift = async (req, res) => {
       if (!unsignedSiteMemo) {
         return res.status(400).json({
           success: false,
-          message: "You have not signed the site memo for this site. Please sign it before starting your shift.",
+          message:
+            "You have not signed the site memo for this site. Please sign it before starting your shift.",
           data: null,
         });
       }
@@ -254,7 +280,7 @@ module.exports.startShift = async (req, res) => {
       }
 
       const dateObj = schedule.dates.find((d) =>
-        moment.utc(d.startDateTime).isSame(nowFakeUTC, "day")
+        moment.utc(d.startDateTime).isSame(nowFakeUTC, "day"),
       );
 
       if (!dateObj) {
@@ -529,7 +555,7 @@ module.exports.endShift = async (req, res) => {
             $set: {
               "dates.$.breakNotified": true,
             },
-          }
+          },
         );
       } catch (err) {
         console.error("Error updating breakNotified:", err);
@@ -549,7 +575,7 @@ module.exports.endShift = async (req, res) => {
             $set: {
               "dates.$.clockOutNotified": true,
             },
-          }
+          },
         );
       } catch (err) {
         console.error("Error updating clockOutNotified:", err);
@@ -896,8 +922,16 @@ module.exports.getAllForUser = async (req, res) => {
 
 module.exports.filterClockInOut = async (req, res) => {
   try {
-    const { clientId, clientSiteId, userId, type, fromDate, toDate, page, limit } =
-      req.body;
+    const {
+      clientId,
+      clientSiteId,
+      userId,
+      type,
+      fromDate,
+      toDate,
+      page,
+      limit,
+    } = req.body;
     const pageNum = parseInt(page) || 1;
     const limitNum = parseInt(limit) || 15;
     const skipNum = (pageNum - 1) * limitNum;
@@ -1690,7 +1724,7 @@ module.exports.checkOfficerLocation = async (req, res) => {
     if (distance > radius) {
       const schedule = await Schedule.findOne({
         officerId: userId,
-        siteId: siteId
+        siteId: siteId,
       });
 
       let isScheduleEnded = false;
@@ -1699,15 +1733,10 @@ module.exports.checkOfficerLocation = async (req, res) => {
         const todayStr = moment(now).format("YYYY-MM-DD");
 
         const todaySchedule = schedule.dates.find((d) => {
-          return (
-            moment(d.date).format("YYYY-MM-DD") === todayStr
-          );
+          return moment(d.date).format("YYYY-MM-DD") === todayStr;
         });
 
-        if (
-          todaySchedule &&
-          now > new Date(todaySchedule.endDateTime)
-        ) {
+        if (todaySchedule && now > new Date(todaySchedule.endDateTime)) {
           isScheduleEnded = true;
         }
       }
@@ -1722,7 +1751,7 @@ module.exports.checkOfficerLocation = async (req, res) => {
           {
             isActive: false,
             lastActivity: now,
-          }
+          },
         );
       }
     }
