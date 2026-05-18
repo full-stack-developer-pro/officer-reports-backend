@@ -7,6 +7,7 @@ const Officer = require("../models/officersModel");
 const TimeSheet = require("../models/timesheetModel");
 const ActiveSession = require("../models/activeStatusModel");
 const DisciplinaryAction = require("../models/disciplinaryActionReport");
+const SeparationReport = require("../models/employeeSeparationModel");
 const haversine = require("haversine");
 const mongoose = require("mongoose");
 const moment = require("moment-timezone");
@@ -150,6 +151,19 @@ module.exports.startShift = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "You have pending disciplinary action(s). Please sign them before starting your shift.",
+        data: null,
+      });
+    }
+
+    const unsignedSeparationRecord = await SeparationReport.findOne({
+      officerId: userId,
+      employeeSignature: { $exists: false },
+    });
+
+    if (unsignedSeparationRecord) {
+      return res.status(400).json({
+        success: false,
+        message: "You have a pending separation report. Please sign it before starting your shift.",
         data: null,
       });
     }
