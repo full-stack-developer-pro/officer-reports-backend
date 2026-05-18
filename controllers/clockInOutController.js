@@ -156,7 +156,7 @@ module.exports.startShift = async (req, res) => {
     }
 
     const unsignedSeparationRecord = await SeparationReport.findOne({
-      officerId: userId,
+      userId: userId,
       employeeSignature: { $exists: false },
     });
 
