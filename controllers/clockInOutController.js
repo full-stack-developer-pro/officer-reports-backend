@@ -175,20 +175,9 @@ module.exports.startShift = async (req, res) => {
       });
     }
 
-    const unsignedSeparationRecord = await SeparationReport.findOne({
-      userId: userId,
-      employeeSignature: { $exists: false },
-    });
-
-    if (unsignedSeparationRecord) {
-      return res.status(400).json({
-        success: false,
-        message: "You have a pending separation report. Please sign it before starting your shift.",
-        data: null,
-      });
-    }
-
-    const siteData = await Site.findById(clientSiteId).select("memoContent geofenceCenter geofenceRadius");
+    const siteData = await Site.findById(clientSiteId).select(
+      "memoContent geofenceCenter geofenceRadius",
+    );
     if (!siteData) {
       return res.status(404).json({
         success: false,
