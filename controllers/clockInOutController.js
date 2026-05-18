@@ -99,15 +99,6 @@ module.exports.startShift = async (req, res) => {
     const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
     const day = nowPT.format("dddd");
 
-    const siteData = await Site.findById(clientSiteId).select("memoContent geofenceCenter geofenceRadius");
-    if (!siteData) {
-      return res.status(404).json({
-        success: false,
-        message: "Site not found.",
-        data: null,
-      });
-    }
-
     const officer = await Officer.findById(userId);
 
     if (!officer) {
@@ -159,6 +150,15 @@ module.exports.startShift = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "You have pending disciplinary action(s). Please sign them before starting your shift.",
+        data: null,
+      });
+    }
+
+    const siteData = await Site.findById(clientSiteId).select("memoContent geofenceCenter geofenceRadius");
+    if (!siteData) {
+      return res.status(404).json({
+        success: false,
+        message: "Site not found.",
         data: null,
       });
     }
