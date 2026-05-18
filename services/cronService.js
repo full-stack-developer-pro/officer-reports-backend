@@ -1295,5 +1295,4 @@ module.exports = {
   sendHRExpiryReminders,
   sendSiteVisitReminders,
   sendOfficerDocumentCheckReminder,
-  deleteOldSessionsAndNotificationsRecords,
 };
