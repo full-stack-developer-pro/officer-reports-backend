@@ -156,6 +156,10 @@ const sitesSchema = new Schema({
     tourStopTimeToSendDaily: {
         type: String,
     },
+    isMultipleShifts: {
+        type: Boolean,
+        default: false
+    },
     clockInWindowAfter: { type: Number },
     clockInWindowBefore: { type: Number },
     clockOutWindowAfter: { type: Number },
