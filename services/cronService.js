@@ -1161,7 +1161,7 @@ cron.schedule("* * * * *", async () => {
     checkLateOfficers(),
     checkBreakNotTaken(),
     checkClockOutMissed(),
-    //autoEndOutgoingOfficerShift(),
+    autoEndOutgoingOfficerShift(),
     //checkClockOutReminderToOfficer()
   ]);
 });
