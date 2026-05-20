@@ -14,7 +14,7 @@ const rateLimit = require("express-rate-limit");
 const socket = require("./services/socketManager");
 require("./services/cronService");
 require("./services/reportsEmailSchedulerService");
-require("./services/reminderCron");
+//require("./services/reminderCron");
 
 const morgan = require("morgan");
 const helmet = require("helmet");

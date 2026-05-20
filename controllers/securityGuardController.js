@@ -136,6 +136,9 @@ module.exports.create = async (req, res) => {
 
 module.exports.getAll = async (req, res) => {
   try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
     const { status, armedStatus, search } = req.query;
 
     let query = {};
@@ -160,13 +163,19 @@ module.exports.getAll = async (req, res) => {
     const count = await SecurityGuard.countDocuments(query);
     const guards = await SecurityGuard.find(query)
       .populate({ path: 'reviewedBy', select: 'firstName lastName' })
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
 
     return res.status(200).json({
       success: true,
       message: guards.length ? "Security guards retrieved successfully" : "No security guards found",
       data: guards,
-      count
+      count,
+      pagination: {
+        currentPage: page,
+        totalPages: Math.ceil(count / limit)
+      }
     });
 
   } catch (error) {
