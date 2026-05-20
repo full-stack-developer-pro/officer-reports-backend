@@ -1414,7 +1414,9 @@ async function sendBreakNotification(breakList, nowPT) {
         for (const item of breakList) {
           const title = `⚠️ Break Not Taken - ${item.officerName}`;
           const body = `${item.officerName} has not taken a break at ${item.siteName
-            }. Shift ends at ${new Date(item.shiftEnd).toISOString()}.`;
+            }. Shift ends at ${moment(item.shiftEnd).format(
+              "MM/DD/YYYY hh:mm A"
+            )}.`;
 
           const dataPayload = {
             type: "break_alert",
@@ -1422,8 +1424,8 @@ async function sendBreakNotification(breakList, nowPT) {
             siteId: item.siteId?.toString(),
             officerName: item.officerName,
             siteName: item.siteName,
-            shiftEndTime: new Date(item.shiftEnd).toISOString(),
-            timestamp: new Date().toISOString(),
+            shiftEndTime: moment(item.shiftEnd).format("MM/DD/YYYY hh:mm A"),
+            timestamp: moment().format("MM/DD/YYYY hh:mm A"),
           };
 
           const link = "https://officer-apps.vercel.app/dashboard";
@@ -1610,7 +1612,7 @@ ${clockOutList.map((item, i) => `
 ${i + 1}. ${item.officerName}
    Phone: ${item.phoneNumber}
    Site: ${item.siteName}
-   Shift Ended At: ${new Date(item.shiftEnd).toISOString()}
+   Shift Ended At: ${moment(item.shiftEnd).format("MM/DD/YYYY hh:mm A")}
 `).join('\n')}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -1648,7 +1650,7 @@ Do not reply to this email.
       if (tokensList.length) {
         for (const item of clockOutList) {
           const title = `🚨 Missed Clock-Out - ${item.officerName}`;
-          const body = `${item.officerName} hasn't clocked out at ${item.siteName}. Shift ended at ${new Date(item.shiftEnd).toISOString()}.`;
+          const body = `${item.officerName} hasn't clocked out at ${item.siteName}. Shift ended at ${moment(item.shiftEnd).format("MM/DD/YYYY hh:mm A")}.`;
 
           const dataPayload = {
             type: "clockout_missed",
@@ -1656,7 +1658,7 @@ Do not reply to this email.
             siteId: item.siteId?.toString(),
             officerName: item.officerName,
             siteName: item.siteName,
-            shiftEndTime: new Date(item.shiftEnd).toISOString(),
+            shiftEndTime: moment(item.shiftEnd).format("MM/DD/YYYY hh:mm A"),
           };
 
           const link = "https://officer-apps.vercel.app/clock-in-out-records";
@@ -1671,7 +1673,7 @@ Do not reply to this email.
 
           await createNotification({
             title: `Missed Clock-Out - ${item.officerName}`,
-            message: `${item.officerName} has not clocked out at ${item.siteName}. Shift ended at ${new Date(item.shiftEnd).toISOString()}.`,
+            message: `${item.officerName} has not clocked out at ${item.siteName}. Shift ended at ${moment(item.shiftEnd).format("MM/DD/YYYY hh:mm A")}.`,
             type: "clockout_missed",
             officerId: item.officerId,
             siteId: item.siteId,

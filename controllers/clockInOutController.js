@@ -1126,6 +1126,10 @@ module.exports.clockAdd = async (req, res) => {
     comment,
   } = req.body;
   try {
+
+    const nowPT = moment().tz(SITE_TZ);
+    const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
+
     const siteData = await Site.findById(clientSiteId);
     if (!siteData) {
       return res.status(404).json({
@@ -1200,6 +1204,38 @@ module.exports.clockAdd = async (req, res) => {
           });
         }
       }
+    }
+
+    const todayStart = nowFakeUTC.clone().startOf("day").toDate();
+    const todayEnd = nowFakeUTC.clone().endOf("day").toDate();
+
+    const schedule = await Schedule.findOne({
+      officerId: userId,
+      siteId: clientSiteId,
+      "dates.date": {
+        $gte: todayStart,
+        $lte: todayEnd,
+      },
+    });
+
+    if (!schedule) {
+      return res.status(400).json({
+        success: false,
+        message: "Officer is not scheduled for this site on this date.",
+        data: null,
+      });
+    }
+
+    const scheduleDateObj = schedule.dates.find((d) =>
+      moment.utc(d.date).isSame(inDateMoment.clone().utc(), "day"),
+    );
+
+    if (!scheduleDateObj) {
+      return res.status(400).json({
+        success: false,
+        message: "No schedule found for this date.",
+        data: null,
+      });
     }
 
     const newClockIn = new ClockInOut({
