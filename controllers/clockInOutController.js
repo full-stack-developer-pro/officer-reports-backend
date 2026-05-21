@@ -1128,7 +1128,6 @@ module.exports.clockAdd = async (req, res) => {
   try {
 
     const nowPT = moment().tz(SITE_TZ);
-    const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
 
     const siteData = await Site.findById(clientSiteId);
     if (!siteData) {
@@ -1206,15 +1205,15 @@ module.exports.clockAdd = async (req, res) => {
       }
     }
 
-    const todayStart = nowFakeUTC.clone().startOf("day").toDate();
-    const todayEnd = nowFakeUTC.clone().endOf("day").toDate();
+    const shiftDayStart = moment(inDateLocal).startOf("day").toDate();
+    const shiftDayEnd = moment(inDateLocal).endOf("day").toDate();
 
     const schedule = await Schedule.findOne({
       officerId: userId,
       siteId: clientSiteId,
       "dates.date": {
-        $gte: todayStart,
-        $lte: todayEnd,
+        $gte: shiftDayStart,
+        $lte: shiftDayEnd,
       },
     });
 
@@ -1320,9 +1319,7 @@ module.exports.clockAdd = async (req, res) => {
     });
   } catch (error) {
     console.log(error);
-    res
-      .status(500)
-      .json({ message: "Internal Server Error.", error, data: null });
+    res.status(500).json({ message: "Internal Server Error.", error, data: null });
   }
 };
 

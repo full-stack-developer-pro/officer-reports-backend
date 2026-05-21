@@ -554,19 +554,50 @@ module.exports.getStatistics = async (req, res) => {
               }
             },
             { $unwind: "$dates" },
+            // {
+            //   $match: {
+            //     $expr: {
+            //       $and: [
+            //         { $lte: ["$dates.startDateTime", "$$clockInTime"] },
+            //         { $gte: ["$dates.endDateTime", "$$clockInTime"] }
+            //       ]
+            //     }
+            //   }
+            // },
             {
               $match: {
                 $expr: {
                   $and: [
-                    { $lte: ["$dates.startDateTime", "$$clockInTime"] },
-                    { $gte: ["$dates.endDateTime", "$$clockInTime"] }
+                    {
+                      $eq: [
+                        { $year: "$dates.startDateTime" },
+                        { $year: "$$clockInTime" }
+                      ]
+                    },
+
+                    {
+                      $eq: [
+                        {
+                          $dateToString: {
+                            format: "%Y-%m-%d",
+                            date: "$dates.startDateTime",
+                            timezone: "America/Los_Angeles"
+                          }
+                        },
+                        {
+                          $dateToString: {
+                            format: "%Y-%m-%d",
+                            date: "$$clockInTime",
+                            timezone: "America/Los_Angeles"
+                          }
+                        }
+                      ]
+                    }
                   ]
                 }
               }
             },
-
             { $limit: 1 },
-
             {
               $project: {
                 _id: 0,
