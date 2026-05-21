@@ -1225,18 +1225,6 @@ module.exports.clockAdd = async (req, res) => {
       });
     }
 
-    const scheduleDateObj = schedule.dates.find((d) =>
-      moment.utc(d.date).isSame(inDateMoment.clone().utc(), "day"),
-    );
-
-    if (!scheduleDateObj) {
-      return res.status(400).json({
-        success: false,
-        message: "No schedule found for this date.",
-        data: null,
-      });
-    }
-
     const newClockIn = new ClockInOut({
       userId,
       clientSiteId,
