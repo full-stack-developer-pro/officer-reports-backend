@@ -1,4 +1,7 @@
 const SecurityGuard = require("../models/securityGuardModel");
+const UserToken = require("../models/fcmTokenModel");
+const Officer = require("../models/officersModel");
+const NotificationService = require("../services/notificationService");
 const response = require("../services/response");
 const cloudinary = require("cloudinary").v2;
 const { sendApplicationConfirmationEmail, sendNewApplicationNotificationEmail, sendApplicationStatusChangeEmail } = require("../services/emailService");
@@ -117,6 +120,42 @@ module.exports.create = async (req, res) => {
     sendNewApplicationNotificationEmail(savedGuard.toObject()).catch(err => {
       console.error("Failed to send notification email to admin:", err);
     });
+
+    // firebase notification
+    try {
+      const adminUsers = await Officer.find({
+        role: { $in: ["leadAdmin"] },
+      }).select("_id");
+
+      if (adminUsers.length) {
+        const adminIds = adminUsers.map((admin) => admin._id);
+        const adminTokens = await UserToken.find({
+          userId: { $in: adminIds },
+        });
+
+        const tokensList = [...new Set(adminTokens.map((t) => t.fcmToken).filter(Boolean))];
+
+        if (tokensList.length) {
+          const title = "New Security Guard Application Submitted";
+          const body = `${savedGuard.firstName} ${savedGuard.lastName} submitted a new security guard application.`;
+          const dataPayload = {
+            type: "security_guard_application",
+            guardId: savedGuard._id.toString(),
+          };
+          const link = "https://officer-apps.vercel.app/job-applications?id=" + savedGuard._id.toString();
+
+          await NotificationService.sendToTokens(
+            tokensList,
+            title,
+            body,
+            dataPayload,
+            link,
+          );
+        }
+      }
+    } catch (notifyError) {
+      console.error("Admin notification failed:", notifyError);
+    }
 
     return res.status(201).json({
       success: true,
