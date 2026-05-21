@@ -1205,20 +1205,30 @@ module.exports.clockAdd = async (req, res) => {
       }
     }
 
-    // const shiftDayStart = moment(inDateLocal).startOf("day").toDate();
-    // console.log("Shift Day Start:", shiftDayStart);
-    // const shiftDayEnd = moment(inDateLocal).endOf("day").toDate();
-    // console.log("Shift Day End:", shiftDayEnd);
+    // const targetDate = inDateLocal.split("T")[0];
 
     // const schedule = await Schedule.findOne({
     //   officerId: userId,
     //   siteId: clientSiteId,
-    //   "dates.date": {
-    //     $gte: shiftDayStart,
-    //     $lte: shiftDayEnd,
+    //   $expr: {
+    //     $in: [
+    //       targetDate,
+    //       {
+    //         $map: {
+    //           input: "$dates",
+    //           as: "d",
+    //           in: {
+    //             $dateToString: {
+    //               format: "%Y-%m-%d",
+    //               date: "$$d.date",
+    //             },
+    //           },
+    //         },
+    //       },
+    //     ],
     //   },
     // });
-    // console.log("Schedule:", schedule);
+
     // if (!schedule) {
     //   return res.status(400).json({
     //     success: false,

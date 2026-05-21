@@ -574,7 +574,6 @@ module.exports.getStatistics = async (req, res) => {
                         { $year: "$$clockInTime" }
                       ]
                     },
-
                     {
                       $eq: [
                         {
@@ -642,29 +641,62 @@ module.exports.getStatistics = async (req, res) => {
               default: null
             }
           },
+          // shiftTimeOver: {
+          //   $cond: [
+          //     { $ne: ["$todaySchedule.endDateTime", null] },
+          //     {
+          //       $lt: ["$todaySchedule.endDateTime", "$now"]
+          //     },
+          //     {
+          //       $cond: [
+          //         {
+          //           $and: [
+          //             { $ne: ["$clock.inDate", null] },
+          //             {
+          //               $gt: [
+          //                 { $subtract: ["$now", "$clock.inDate"] },
+          //                 1000 * 60 * 60 * 12
+          //               ]
+          //             }
+          //           ]
+          //         },
+          //         true,
+          //         false
+          //       ]
+          //     }
+          //   ]
+          // },
           shiftTimeOver: {
             $cond: [
-              { $ne: ["$todaySchedule.endDateTime", null] },
               {
-                $lt: ["$todaySchedule.endDateTime", "$now"]
+                $ifNull: ["$todaySchedule.endDateTime", false]
               },
               {
                 $cond: [
                   {
-                    $and: [
-                      { $ne: ["$clock.inDate", null] },
-                      {
-                        $gt: [
-                          { $subtract: ["$now", "$clock.inDate"] },
-                          1000 * 60 * 60 * 12
-                        ]
-                      }
-                    ]
+                    $lt: ["$todaySchedule.endDateTime", "$now"]
                   },
                   true,
-                  false
+                  {
+                    $cond: [
+                      {
+                        $and: [
+                          { $ne: ["$clock.inDate", null] },
+                          {
+                            $gt: [
+                              { $subtract: ["$now", "$clock.inDate"] },
+                              1000 * 60 * 60 * 12
+                            ]
+                          }
+                        ]
+                      },
+                      true,
+                      false
+                    ]
+                  }
                 ]
-              }
+              },
+              false
             ]
           },
           status: {
