@@ -142,7 +142,7 @@ module.exports.create = async (req, res) => {
             type: "security_guard_application",
             guardId: savedGuard._id.toString(),
           };
-          const link = "https://officer-apps.vercel.app/job-applications?id=" + savedGuard._id.toString();
+          const link = "https://sbg-leads-panel.vercel.app/job-applications?id=" + savedGuard._id.toString();
 
           await NotificationService.sendToTokens(
             tokensList,

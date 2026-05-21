@@ -52,7 +52,7 @@ exports.createQuoteForm = async (req, res) => {
                         type: "quote_request",
                         quoteFormId: savedQuoteForm._id.toString(),
                     };
-                    const link = "https://officer-apps.vercel.app/quote-submissions?id=" + savedQuoteForm._id.toString();
+                    const link = "https://sbg-leads-panel.vercel.app/quote-submissions?id=" + savedQuoteForm._id.toString();
 
                     await NotificationService.sendToTokens(
                         tokensList,
