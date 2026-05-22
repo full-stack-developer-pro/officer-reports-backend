@@ -5,30 +5,30 @@ const Officer = require("../models/officersModel");
 const TourStop = require("../models/officerTourStopModel");
 
 async function dailyActivityTemplate(report) {
-  const populated = await DailyActivityReport.findById(report._id).populate(
-    "userId",
-    "firstName lastName",
-  );
+    const populated = await DailyActivityReport.findById(report._id).populate(
+        "userId",
+        "firstName lastName",
+    );
 
-  const clientSite = await Site.findById(report.clientSiteId);
-  const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
 
-  const observationComments =
-    populated.observations && populated.observations.length > 0
-      ? populated.observations
-        .map((obs) => obs.comment || "")
-        .filter(Boolean)
-        .join(", ")
-      : "No observations provided.";
+    const observationComments =
+        populated.observations && populated.observations.length > 0
+            ? populated.observations
+                .map((obs) => obs.comment || "")
+                .filter(Boolean)
+                .join(", ")
+            : "No observations provided.";
 
-  const clientEmail = client?.emailAddress || null;
-  // const adminEmail = "teamsupport@securitybasegroup.com";
-  const adminEmail = "dar@securitybasegroup.com";
+    const clientEmail = client?.emailAddress || null;
+    // const adminEmail = "teamsupport@securitybasegroup.com";
+    const adminEmail = "dar@securitybasegroup.com";
 
-  return {
-    to: [adminEmail], //[clientEmail, adminEmail].filter(e => !!e),
-    subject: "New Daily Activity Report",
-    html: `
+    return {
+        to: [adminEmail], //[clientEmail, adminEmail].filter(e => !!e),
+        subject: "New Daily Activity Report",
+        html: `
             <h3>New Daily Activity Report Added By ${populated.userId.firstName}</h3>
             <p>Officer Name: ${populated.userId.firstName} ${populated.userId.lastName}</p>
             <p>Additional Notes: ${report.additionalNotes}</p>
@@ -38,64 +38,64 @@ async function dailyActivityTemplate(report) {
             <p>Observations: ${observationComments}</p>
             <p>Relieving Officer: ${report.relievingOfficerFirstName} ${report.relievingOfficerLastName}</p>
         `,
-  };
+    };
 }
 
 async function incidentReportTemplate(report) {
-  const clientSite = await Site.findById(report.clientSiteId);
-  const client = await Client.findById(clientSite.clientId).populate("adminId");
-  const officer = await Officer.findById(report.userId);
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
 
-  const clientEmail = client?.emailAddress || null;
-  // const adminEmail = "teamsupport@securitybasegroup.com";
-  const adminEmail = "dar@securitybasegroup.com";
+    const clientEmail = client?.emailAddress || null;
+    // const adminEmail = "teamsupport@securitybasegroup.com";
+    const adminEmail = "dar@securitybasegroup.com";
 
-  return {
-    to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
-    subject: "New Incident Report",
-    html: `
+    return {
+        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        subject: "New Incident Report",
+        html: `
         <h3>New Incident Report Added By ${officer.firstName}</h3>
         <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
         <p>Site Name: ${clientSite.siteName}</p>
     `,
-  };
+    };
 }
 
 async function maintenanceReportTemplate(report) {
-  const clientSite = await Site.findById(report.clientSiteId);
-  const client = await Client.findById(clientSite.clientId).populate("adminId");
-  const officer = await Officer.findById(report.userId);
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
 
-  const clientEmail = client?.emailAddress || null;
-  //   const adminEmail = "teamsupport@securitybasegroup.com";
-  const adminEmail = "dar@securitybasegroup.com";
+    const clientEmail = client?.emailAddress || null;
+    //   const adminEmail = "teamsupport@securitybasegroup.com";
+    const adminEmail = "dar@securitybasegroup.com";
 
-  return {
-    to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
-    subject: "New Maintenance Report",
-    html: `
+    return {
+        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        subject: "New Maintenance Report",
+        html: `
                 <h3>New Maintenance Report Added By ${officer.firstName}</h3>
                 <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
                 <p>Site Name: ${clientSite.siteName}</p>
                 <p>Details: ${report.details}</p>
                 <p>Notification: ${report.notification}</p>
             `,
-  };
+    };
 }
 
 async function parkingViolationReportTemplate(report) {
-  const clientSite = await Site.findById(report.clientSiteId);
-  const client = await Client.findById(clientSite.clientId).populate("adminId");
-  const officer = await Officer.findById(report.userId);
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
 
-  const clientEmail = client?.emailAddress || null;
-  // const adminEmail = "teamsupport@securitybasegroup.com";
-  const adminEmail = "dar@securitybasegroup.com";
+    const clientEmail = client?.emailAddress || null;
+    // const adminEmail = "teamsupport@securitybasegroup.com";
+    const adminEmail = "dar@securitybasegroup.com";
 
-  return {
-    to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
-    subject: "New Parking Violation Report",
-    html: `
+    return {
+        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        subject: "New Parking Violation Report",
+        html: `
             <h3>New Parking Violation Report Added By ${officer.firstName}</h3>
             <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
             <p>Site Name: ${clientSite.siteName}</p>
@@ -104,87 +104,87 @@ async function parkingViolationReportTemplate(report) {
             <p>Location: ${report.location}</p>
             <p>LP Number: ${report.licensePlateNumber}</p>
         `,
-  };
+    };
 }
 
 async function passOnLogReportTemplate(report) {
-  const clientSite = await Site.findById(report.clientSiteId);
-  const client = await Client.findById(clientSite.clientId).populate("adminId");
-  const officer = await Officer.findById(report.userId);
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
 
-  const clientEmail = client?.emailAddress || null;
-  //   const adminEmail = "teamsupport@securitybasegroup.com";
-  const adminEmail = "dar@securitybasegroup.com";
+    const clientEmail = client?.emailAddress || null;
+    //   const adminEmail = "teamsupport@securitybasegroup.com";
+    const adminEmail = "dar@securitybasegroup.com";
 
-  return {
-    to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
-    subject: "New Pass On Log Entry Report.",
-    html: `
+    return {
+        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        subject: "New Pass On Log Entry Report.",
+        html: `
             <h3>New Pass On Log Entry Report Added By ${officer.firstName}</h3>
             <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
             <p>Site Name: ${clientSite.siteName}</p>
             <p>PostShift: ${report.postShift}</p>
             <p>Notes: ${report.note}</p>
         `,
-  };
+    };
 }
 
 async function temperatureLogReportTemplate(report) {
-  const clientSite = await Site.findById(report.clientSiteId);
-  const client = await Client.findById(clientSite.clientId).populate("adminId");
-  const officer = await Officer.findById(report.userId);
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
 
-  const clientEmail = client?.emailAddress || null;
-  //   const adminEmail = "teamsupport@securitybasegroup.com";
-  const adminEmail = "dar@securitybasegroup.com";
+    const clientEmail = client?.emailAddress || null;
+    //   const adminEmail = "teamsupport@securitybasegroup.com";
+    const adminEmail = "dar@securitybasegroup.com";
 
-  return {
-    to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
-    subject: "New Temperature Log Entry Report.",
-    html: `
+    return {
+        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        subject: "New Temperature Log Entry Report.",
+        html: `
             <h3>New Temperature Entry Report Added By ${officer.firstName}</h3>
             <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
             <p>Site Name: ${clientSite.siteName}</p>
             <p>Temperature: ${report.temperature}</p>
         `,
-  };
+    };
 }
 
 async function tourStopCheckInOutReportTemplate(report) {
-  const clientSite = await Site.findById(report.clientSiteId);
-  const tourStopId = await TourStop.findById(report.tourStopId);
-  const client = await Client.findById(clientSite.clientId).populate("adminId");
-  const officer = await Officer.findById(report.userId);
+    const clientSite = await Site.findById(report.clientSiteId);
+    const tourStopId = await TourStop.findById(report.tourStopId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
 
-  const clientEmail = client?.emailAddress || null;
-  //   const adminEmail = "teamsupport@securitybasegroup.com";
-  const adminEmail = "dar@securitybasegroup.com";
+    const clientEmail = client?.emailAddress || null;
+    //   const adminEmail = "teamsupport@securitybasegroup.com";
+    const adminEmail = "dar@securitybasegroup.com";
 
-  return {
-    to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
-    subject: "New Tour Stop Entry Report.",
-    html: `
+    return {
+        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        subject: "New Tour Stop Entry Report.",
+        html: `
             <h3>New Tour Stop Check In Out Report Added By ${officer.firstName}</h3>
             <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
             <p>Site Name: ${clientSite.siteName}</p>
             <p>Tour Stop Name: ${tourStopId.tourStopName}</p>
         `,
-  };
+    };
 }
 
 async function truckCheckInOutReportTemplate(report) {
-  const clientSite = await Site.findById(report.clientSiteId);
-  const client = await Client.findById(clientSite.clientId).populate("adminId");
-  const officer = await Officer.findById(report.userId);
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
 
-  const clientEmail = client?.emailAddress || null;
-  //   const adminEmail = "teamsupport@securitybasegroup.com";
-  const adminEmail = "dar@securitybasegroup.com";
+    const clientEmail = client?.emailAddress || null;
+    //   const adminEmail = "teamsupport@securitybasegroup.com";
+    const adminEmail = "dar@securitybasegroup.com";
 
-  return {
-    to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
-    subject: "New Truck Check In Report.",
-    html: `
+    return {
+        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        subject: "New Truck Check In Report.",
+        html: `
             <h3>New Truck Check In Report Added By ${officer.firstName}</h3>
             <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
             <p>Site Name: ${clientSite.siteName}</p>
@@ -193,22 +193,22 @@ async function truckCheckInOutReportTemplate(report) {
             <p>Driver: ${report.inDriver}</p>
             <p>Tractor Number: ${report.tractorNumber}</p>
         `,
-  };
+    };
 }
 
 async function visitorLogTemplate(report) {
-  const clientSite = await Site.findById(report.clientSiteId);
-  const client = await Client.findById(clientSite.clientId).populate("adminId");
-  const officer = await Officer.findById(report.userId);
+    const clientSite = await Site.findById(report.clientSiteId);
+    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const officer = await Officer.findById(report.userId);
 
-  const clientEmail = client?.emailAddress || null;
-  //   const adminEmail = "teamsupport@securitybasegroup.com";
-  const adminEmail = "dar@securitybasegroup.com";
+    const clientEmail = client?.emailAddress || null;
+    //   const adminEmail = "teamsupport@securitybasegroup.com";
+    const adminEmail = "dar@securitybasegroup.com";
 
-  return {
-    to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
-    subject: "New Visitor Check In Report.",
-    html: `
+    return {
+        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        subject: "New Visitor Check In Report.",
+        html: `
             <h3>New Visitor Check In Report Added By ${officer.firstName}</h3>
             <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
             <p>Site Name: ${clientSite.siteName}</p>
@@ -217,47 +217,58 @@ async function visitorLogTemplate(report) {
             <p>Company: ${report.company}</p>
             <p>Entry Notes: ${report.inNotes}</p>
         `,
-  };
+    };
 }
 
 function escapeHtml(str) {
-  if (!str) return '-';
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    if (!str) return '-';
+    return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
-function populateTemplate(template, data) {
-  return template
-    .replace(/\{\{name\}\}/g, escapeHtml(data.name) || '-')
-    .replace(/\{\{company\}\}/g, escapeHtml(data.company) || '-')
-    .replace(/\{\{email\}\}/g, escapeHtml(data.email) || '-')
-    .replace(/\{\{phone\}\}/g, escapeHtml(data.phoneNumber) || '-')
-    .replace(/\{\{location\}\}/g, escapeHtml(data.location) || '-')
-    .replace(/\{\{service\}\}/g, escapeHtml(data.selectService) || '-')
-    .replace(/\{\{reminderComment\}\}/g, escapeHtml(data.reminderComment) || 'No comment provided')
-    .replace(/\{\{quoteLink\}\}/g, data.url || '#')
-    .replace(/\{\{customerEmail\}\}/g, data.email || '');
+function populateQuoteReminderTemplate(template, data) {
+    return template
+        .replace(/\{\{name\}\}/g, escapeHtml(data.name) || '-')
+        .replace(/\{\{company\}\}/g, escapeHtml(data.company) || '-')
+        .replace(/\{\{email\}\}/g, escapeHtml(data.email) || '-')
+        .replace(/\{\{phone\}\}/g, escapeHtml(data.phoneNumber) || '-')
+        .replace(/\{\{location\}\}/g, escapeHtml(data.location) || '-')
+        .replace(/\{\{service\}\}/g, escapeHtml(data.selectService) || '-')
+        .replace(/\{\{reminderComment\}\}/g, escapeHtml(data.reminderComment) || 'No comment provided')
+        .replace(
+            /\{\{quoteLink\}\}/g,
+            data.url || 'https://sbg-leads-panel.vercel.app/quote-submissions'
+        )
+        .replace(/\{\{customerEmail\}\}/g, data.email || '');
 }
 
 const QUOTE_REMINDER_TEMPLATE = `
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quote Follow‑Up Reminder</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quote Follow-Up Reminder</title>
+
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
             background-color: #f4f7fc;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                Roboto, Helvetica, Arial, sans-serif;
             line-height: 1.5;
             padding: 20px 0;
         }
+
         .email-container {
             max-width: 600px;
             margin: 0 auto;
@@ -266,24 +277,29 @@ const QUOTE_REMINDER_TEMPLATE = `
             overflow: hidden;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
         }
+
         .email-header {
             background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
             padding: 32px 24px;
             text-align: center;
         }
+
         .email-header h1 {
             color: #ffffff;
             font-size: 26px;
             font-weight: 600;
         }
+
         .email-header p {
-            color: rgba(255,255,255,0.85);
+            color: rgba(255, 255, 255, 0.85);
             font-size: 16px;
             margin-top: 8px;
         }
+
         .email-content {
             padding: 32px 28px;
         }
+
         .info-row {
             margin-bottom: 20px;
             border-bottom: 1px solid #e9edf2;
@@ -291,15 +307,18 @@ const QUOTE_REMINDER_TEMPLATE = `
             display: flex;
             flex-wrap: wrap;
         }
+
         .info-label {
             width: 120px;
             font-weight: 600;
             color: #1e3c72;
         }
+
         .info-value {
             flex: 1;
             color: #2c3e50;
         }
+
         .comment-box {
             background: #f0f7ff;
             border-left: 4px solid #2a5298;
@@ -307,24 +326,53 @@ const QUOTE_REMINDER_TEMPLATE = `
             margin: 24px 0 20px;
             border-radius: 12px;
         }
+
+        .comment-box strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #1e3c72;
+        }
+
+        .comment-box p {
+            color: #2c3e50;
+        }
+
         .action-buttons {
             text-align: center;
             margin: 30px 0 20px;
         }
+
         .btn {
             display: inline-block;
             background: #2a5298;
-            color: #ffffff;
-            text-decoration: none;
+            color: #ffffff !important;
+            text-decoration: none !important;
             padding: 12px 28px;
             border-radius: 40px;
             font-weight: 600;
+            font-size: 15px;
             margin: 0 6px 10px;
         }
+
+        .btn:hover,
+        .btn:active,
+        .btn:visited {
+            color: #ffffff !important;
+            text-decoration: none !important;
+        }
+
         .btn-light {
             background: #eef2f8;
-            color: #1e3c72;
+            color: #1e3c72 !important;
         }
+
+        .btn-light:hover,
+        .btn-light:active,
+        .btn-light:visited {
+            color: #1e3c72 !important;
+            text-decoration: none !important;
+        }
+
         .email-footer {
             background: #f9fbfd;
             padding: 20px 28px;
@@ -333,55 +381,1419 @@ const QUOTE_REMINDER_TEMPLATE = `
             font-size: 12px;
             color: #6c7a8a;
         }
+
+        .email-footer p {
+            margin-bottom: 6px;
+        }
+
         @media only screen and (max-width: 600px) {
-            .email-content { padding: 24px 20px; }
-            .info-row { flex-direction: column; }
-            .info-label { width: auto; margin-bottom: 4px; }
-            .btn { display: block; margin: 10px 20px; }
+            .email-content {
+                padding: 24px 20px;
+            }
+
+            .info-row {
+                flex-direction: column;
+            }
+
+            .info-label {
+                width: auto;
+                margin-bottom: 4px;
+            }
+
+            .btn {
+                display: block;
+                margin: 10px 20px;
+            }
         }
     </style>
 </head>
+
 <body>
     <div class="email-container">
+
         <div class="email-header">
-            <h1>📋 Follow‑Up Reminder</h1>
+            <h1>📋 Quote Follow-Up Reminder</h1>
             <p>Quote review required</p>
         </div>
+
         <div class="email-content">
-            <div class="info-row"><div class="info-label">Name:</div><div class="info-value">{{name}}</div></div>
-            <div class="info-row"><div class="info-label">Company:</div><div class="info-value">{{company}}</div></div>
-            <div class="info-row"><div class="info-label">Email:</div><div class="info-value">{{email}}</div></div>
-            <div class="info-row"><div class="info-label">Phone:</div><div class="info-value">{{phone}}</div></div>
-            <div class="info-row"><div class="info-label">Location:</div><div class="info-value">{{location}}</div></div>
-            <div class="info-row"><div class="info-label">Service:</div><div class="info-value">{{service}}</div></div>
+
+            <div class="info-row">
+                <div class="info-label">Name:</div>
+                <div class="info-value">{{name}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Company:</div>
+                <div class="info-value">{{company}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Email:</div>
+                <div class="info-value">{{email}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Phone:</div>
+                <div class="info-value">{{phone}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Location:</div>
+                <div class="info-value">{{location}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Service:</div>
+                <div class="info-value">{{service}}</div>
+            </div>
+
             <div class="comment-box">
                 <strong>📌 Reminder Comment</strong>
                 <p>{{reminderComment}}</p>
             </div>
+
             <div class="action-buttons">
-                <a href="{{quoteLink}}" class="btn">📄 View Quote</a>
-                <a href="mailto:{{customerEmail}}?subject=Follow-up on your quote" class="btn btn-light">✉️ Contact Customer</a>
+
+                <a
+                    href="{{quoteLink}}"
+                    class="btn"
+                    style="color:#ffffff !important; text-decoration:none !important;"
+                >
+                    📄 View Quote
+                </a>
+
+                <a
+                    href="mailto:{{customerEmail}}?subject=Follow-up on your quote"
+                    class="btn btn-light"
+                    style="color:#1e3c72 !important; text-decoration:none !important;"
+                >
+                    ✉️ Contact Customer
+                </a>
+
             </div>
+
         </div>
+
         <div class="email-footer">
-            <p><strong>Security Base Group</strong> — Professional Security Solutions</p>
-            <p style="font-size: 11px; color:#8a99aa;">This is an automated reminder. Please do not reply directly to this email.</p>
+            <p>
+                <strong>Security Base Group</strong>
+                — Professional Security Solutions
+            </p>
+
+            <p style="font-size: 11px; color: #8a99aa;">
+                This is an automated reminder.
+                Please do not reply directly to this email.
+            </p>
         </div>
+
     </div>
 </body>
 </html>
 `;
 
+function populatePhoneCallLeadTemplate(template, data) {
+    return template
+        .replace(/\{\{name\}\}/g, escapeHtml(data.name))
+        .replace(/\{\{company\}\}/g, escapeHtml(data.company))
+        .replace(/\{\{email\}\}/g, escapeHtml(data.email))
+        .replace(/\{\{phone\}\}/g, escapeHtml(data.phoneNumber))
+        .replace(/\{\{location\}\}/g, escapeHtml(data.location))
+        .replace(/\{\{service\}\}/g, escapeHtml(data.selectService))
+        .replace(/\{\{guardNeeds\}\}/g, escapeHtml(data.guardNeeds))
+        .replace(/\{\{notes\}\}/g, escapeHtml(data.notes || 'No notes added'))
+        .replace(/\{\{type\}\}/g, escapeHtml(data.type))
+        .replace(/\{\{status\}\}/g, escapeHtml(data.status))
+        .replace(
+            /\{\{reminderComment\}\}/g,
+            escapeHtml(data.reminderComment || 'No comment provided')
+        )
+        .replace(
+            /\{\{leadLink\}\}/g,
+            data.url ||
+            'https://sbg-leads-panel.vercel.app/phone-call-leads'
+        )
+        .replace(
+            /\{\{customerEmail\}\}/g,
+            data.email || ''
+        );
+}
+
+const PHONE_CALL_LEAD_REMINDER_TEMPLATE = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Phone Call Lead Follow-Up Reminder</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f4f7fc;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.5;
+            padding: 20px 0;
+        }
+
+        .email-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .email-header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e40af 100%);
+            padding: 32px 24px;
+            text-align: center;
+        }
+
+        .email-header h1 {
+            color: #ffffff;
+            font-size: 26px;
+            font-weight: 600;
+        }
+
+        .email-header p {
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 16px;
+            margin-top: 8px;
+        }
+
+        .email-content {
+            padding: 32px 28px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e3c72;
+            margin-bottom: 20px;
+        }
+
+        .info-row {
+            margin-bottom: 18px;
+            border-bottom: 1px solid #e9edf2;
+            padding-bottom: 12px;
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        .info-label {
+            width: 140px;
+            font-weight: 600;
+            color: #1e3c72;
+        }
+
+        .info-value {
+            flex: 1;
+            color: #2c3e50;
+            word-break: break-word;
+        }
+
+        .comment-box {
+            background: #f0f7ff;
+            border-left: 4px solid #1e40af;
+            padding: 20px;
+            margin: 28px 0 20px;
+            border-radius: 12px;
+        }
+
+        .comment-box strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #1e3c72;
+        }
+
+        .comment-box p {
+            color: #2c3e50;
+        }
+
+        .action-buttons {
+            text-align: center;
+            margin: 35px 0 20px;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #1e40af;
+            color: #ffffff !important;
+            text-decoration: none !important;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 15px;
+            margin: 0 6px 10px;
+        }
+
+        .btn:hover,
+        .btn:active,
+        .btn:visited {
+            color: #ffffff !important;
+            text-decoration: none !important;
+        }
+
+        .btn-light {
+            background: #eef2f8;
+            color: #1e3c72 !important;
+        }
+
+        .btn-light:hover,
+        .btn-light:active,
+        .btn-light:visited {
+            color: #1e3c72 !important;
+            text-decoration: none !important;
+        }
+
+        .email-footer {
+            background: #f9fbfd;
+            padding: 20px 28px;
+            text-align: center;
+            border-top: 1px solid #e9edf2;
+            font-size: 12px;
+            color: #6c7a8a;
+        }
+
+        .email-footer p {
+            margin-bottom: 6px;
+        }
+
+        @media only screen and (max-width: 600px) {
+            .email-content {
+                padding: 24px 20px;
+            }
+
+            .info-row {
+                flex-direction: column;
+            }
+
+            .info-label {
+                width: auto;
+                margin-bottom: 4px;
+            }
+
+            .btn {
+                display: block;
+                margin: 10px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="email-container">
+
+        <div class="email-header">
+            <h1>📞 Phone Call Lead Reminder</h1>
+            <p>Lead follow-up action required</p>
+        </div>
+
+        <div class="email-content">
+
+            <div class="section-title">
+                Lead Information
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Name:</div>
+                <div class="info-value">{{name}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Company:</div>
+                <div class="info-value">{{company}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Phone:</div>
+                <div class="info-value">{{phone}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Email:</div>
+                <div class="info-value">{{email}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Location:</div>
+                <div class="info-value">{{location}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Service:</div>
+                <div class="info-value">{{service}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Guard Needs:</div>
+                <div class="info-value">{{guardNeeds}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Lead Type:</div>
+                <div class="info-value">{{type}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Status:</div>
+                <div class="info-value">{{status}}</div>
+            </div>
+
+            <div class="comment-box">
+                <strong>📝 Reminder Comment</strong>
+                <p>{{reminderComment}}</p>
+            </div>
+
+            <div class="comment-box">
+                <strong>📋 Lead Notes</strong>
+                <p>{{notes}}</p>
+            </div>
+
+            <div class="action-buttons">
+
+                <a
+                    href="{{leadLink}}"
+                    class="btn"
+                    style="color:#ffffff !important; text-decoration:none !important;"
+                >
+                    📄 View Lead
+                </a>
+
+                <a
+                    href="mailto:{{customerEmail}}?subject=Follow-up regarding your inquiry"
+                    class="btn btn-light"
+                    style="color:#1e3c72 !important; text-decoration:none !important;"
+                >
+                    ✉️ Contact Lead
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="email-footer">
+
+            <p>
+                <strong>Security Base Group</strong>
+                — Professional Security Solutions
+            </p>
+
+            <p style="font-size: 11px; color: #8a99aa;">
+                This is an automated reminder notification.
+                Please do not reply directly to this email.
+            </p>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
+`;
+
+function populateEmailEnquiryLeadTemplate(template, data) {
+    return template
+        .replace(/\{\{name\}\}/g, escapeHtml(data.name))
+        .replace(/\{\{company\}\}/g, escapeHtml(data.company))
+        .replace(/\{\{email\}\}/g, escapeHtml(data.email))
+        .replace(/\{\{phone\}\}/g, escapeHtml(data.phoneNumber))
+        .replace(/\{\{location\}\}/g, escapeHtml(data.location))
+        .replace(/\{\{service\}\}/g, escapeHtml(data.selectService))
+        .replace(/\{\{guardNeeds\}\}/g, escapeHtml(data.guardNeeds))
+        .replace(
+            /\{\{notes\}\}/g,
+            escapeHtml(data.notes || 'No notes added')
+        )
+        .replace(/\{\{type\}\}/g, escapeHtml(data.type))
+        .replace(/\{\{status\}\}/g, escapeHtml(data.status))
+        .replace(
+            /\{\{reminderComment\}\}/g,
+            escapeHtml(data.reminderComment || 'No comment provided')
+        )
+        .replace(
+            /\{\{leadLink\}\}/g,
+            data.url ||
+            'https://sbg-leads-panel.vercel.app/email-enquiry-leads'
+        )
+        .replace(
+            /\{\{customerEmail\}\}/g,
+            data.email || ''
+        );
+}
+
+const EMAIL_ENQUIRY_LEAD_REMINDER_TEMPLATE = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Email Enquiry Lead Reminder</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f4f7fc;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.5;
+            padding: 20px 0;
+        }
+
+        .email-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .email-header {
+            background: linear-gradient(135deg, #0f172a 0%, #2563eb 100%);
+            padding: 32px 24px;
+            text-align: center;
+        }
+
+        .email-header h1 {
+            color: #ffffff;
+            font-size: 26px;
+            font-weight: 600;
+        }
+
+        .email-header p {
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 16px;
+            margin-top: 8px;
+        }
+
+        .email-content {
+            padding: 32px 28px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e3c72;
+            margin-bottom: 20px;
+        }
+
+        .info-row {
+            margin-bottom: 18px;
+            border-bottom: 1px solid #e9edf2;
+            padding-bottom: 12px;
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        .info-label {
+            width: 140px;
+            font-weight: 600;
+            color: #1e3c72;
+        }
+
+        .info-value {
+            flex: 1;
+            color: #2c3e50;
+            word-break: break-word;
+        }
+
+        .comment-box {
+            background: #f0f7ff;
+            border-left: 4px solid #2563eb;
+            padding: 20px;
+            margin: 28px 0 20px;
+            border-radius: 12px;
+        }
+
+        .comment-box strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #1e3c72;
+        }
+
+        .comment-box p {
+            color: #2c3e50;
+        }
+
+        .action-buttons {
+            text-align: center;
+            margin: 35px 0 20px;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #2563eb;
+            color: #ffffff !important;
+            text-decoration: none !important;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 15px;
+            margin: 0 6px 10px;
+        }
+
+        .btn:hover,
+        .btn:active,
+        .btn:visited {
+            color: #ffffff !important;
+            text-decoration: none !important;
+        }
+
+        .btn-light {
+            background: #eef2f8;
+            color: #1e3c72 !important;
+        }
+
+        .btn-light:hover,
+        .btn-light:active,
+        .btn-light:visited {
+            color: #1e3c72 !important;
+            text-decoration: none !important;
+        }
+
+        .email-footer {
+            background: #f9fbfd;
+            padding: 20px 28px;
+            text-align: center;
+            border-top: 1px solid #e9edf2;
+            font-size: 12px;
+            color: #6c7a8a;
+        }
+
+        .email-footer p {
+            margin-bottom: 6px;
+        }
+
+        @media only screen and (max-width: 600px) {
+            .email-content {
+                padding: 24px 20px;
+            }
+
+            .info-row {
+                flex-direction: column;
+            }
+
+            .info-label {
+                width: auto;
+                margin-bottom: 4px;
+            }
+
+            .btn {
+                display: block;
+                margin: 10px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="email-container">
+
+        <div class="email-header">
+            <h1>📧 Email Enquiry Reminder</h1>
+            <p>Email enquiry follow-up required</p>
+        </div>
+
+        <div class="email-content">
+
+            <div class="section-title">
+                Enquiry Information
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Name:</div>
+                <div class="info-value">{{name}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Company:</div>
+                <div class="info-value">{{company}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Phone:</div>
+                <div class="info-value">{{phone}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Email:</div>
+                <div class="info-value">{{email}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Location:</div>
+                <div class="info-value">{{location}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Service:</div>
+                <div class="info-value">{{service}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Guard Needs:</div>
+                <div class="info-value">{{guardNeeds}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Lead Type:</div>
+                <div class="info-value">{{type}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Status:</div>
+                <div class="info-value">{{status}}</div>
+            </div>
+
+            <div class="comment-box">
+                <strong>📝 Reminder Comment</strong>
+                <p>{{reminderComment}}</p>
+            </div>
+
+            <div class="comment-box">
+                <strong>📋 Enquiry Notes</strong>
+                <p>{{notes}}</p>
+            </div>
+
+            <div class="action-buttons">
+
+                <a
+                    href="{{leadLink}}"
+                    class="btn"
+                    style="color:#ffffff !important; text-decoration:none !important;"
+                >
+                    📄 View Enquiry
+                </a>
+
+                <a
+                    href="mailto:{{customerEmail}}?subject=Follow-up regarding your enquiry"
+                    class="btn btn-light"
+                    style="color:#1e3c72 !important; text-decoration:none !important;"
+                >
+                    ✉️ Contact Customer
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="email-footer">
+
+            <p>
+                <strong>Security Base Group</strong>
+                — Professional Security Solutions
+            </p>
+
+            <p style="font-size: 11px; color: #8a99aa;">
+                This is an automated reminder notification.
+                Please do not reply directly to this email.
+            </p>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
+`;
+
+function populateOpenEmailLeadTemplate(template, data) {
+    return template
+        .replace(/\{\{name\}\}/g, escapeHtml(data.name))
+        .replace(/\{\{company\}\}/g, escapeHtml(data.company))
+        .replace(/\{\{email\}\}/g, escapeHtml(data.email))
+        .replace(/\{\{phone\}\}/g, escapeHtml(data.phoneNumber))
+        .replace(/\{\{location\}\}/g, escapeHtml(data.location))
+        .replace(/\{\{industry\}\}/g, escapeHtml(data.industry))
+        .replace(/\{\{guardNeeds\}\}/g, escapeHtml(data.guardNeeds))
+        .replace(
+            /\{\{notes\}\}/g,
+            escapeHtml(data.notes || 'No notes added')
+        )
+        .replace(/\{\{type\}\}/g, escapeHtml(data.type))
+        .replace(/\{\{status\}\}/g, escapeHtml(data.status))
+        .replace(
+            /\{\{reminderComment\}\}/g,
+            escapeHtml(data.reminderComment || 'No comment provided')
+        )
+        .replace(
+            /\{\{leadLink\}\}/g,
+            data.url ||
+            'https://sbg-leads-panel.vercel.app/open-emails-leads'
+        )
+        .replace(
+            /\{\{customerEmail\}\}/g,
+            data.email || ''
+        );
+}
+
+const OPEN_EMAIL_LEAD_REMINDER_TEMPLATE = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Open Email Lead Reminder</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f4f7fc;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.5;
+            padding: 20px 0;
+        }
+
+        .email-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .email-header {
+            background: linear-gradient(135deg, #111827 0%, #7c3aed 100%);
+            padding: 32px 24px;
+            text-align: center;
+        }
+
+        .email-header h1 {
+            color: #ffffff;
+            font-size: 26px;
+            font-weight: 600;
+        }
+
+        .email-header p {
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 16px;
+            margin-top: 8px;
+        }
+
+        .email-content {
+            padding: 32px 28px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e3c72;
+            margin-bottom: 20px;
+        }
+
+        .info-row {
+            margin-bottom: 18px;
+            border-bottom: 1px solid #e9edf2;
+            padding-bottom: 12px;
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        .info-label {
+            width: 140px;
+            font-weight: 600;
+            color: #1e3c72;
+        }
+
+        .info-value {
+            flex: 1;
+            color: #2c3e50;
+            word-break: break-word;
+        }
+
+        .comment-box {
+            background: #f5f3ff;
+            border-left: 4px solid #7c3aed;
+            padding: 20px;
+            margin: 28px 0 20px;
+            border-radius: 12px;
+        }
+
+        .comment-box strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #4c1d95;
+        }
+
+        .comment-box p {
+            color: #2c3e50;
+        }
+
+        .action-buttons {
+            text-align: center;
+            margin: 35px 0 20px;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #7c3aed;
+            color: #ffffff !important;
+            text-decoration: none !important;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 15px;
+            margin: 0 6px 10px;
+        }
+
+        .btn:hover,
+        .btn:active,
+        .btn:visited {
+            color: #ffffff !important;
+            text-decoration: none !important;
+        }
+
+        .btn-light {
+            background: #eef2f8;
+            color: #1e3c72 !important;
+        }
+
+        .btn-light:hover,
+        .btn-light:active,
+        .btn-light:visited {
+            color: #1e3c72 !important;
+            text-decoration: none !important;
+        }
+
+        .email-footer {
+            background: #f9fbfd;
+            padding: 20px 28px;
+            text-align: center;
+            border-top: 1px solid #e9edf2;
+            font-size: 12px;
+            color: #6c7a8a;
+        }
+
+        .email-footer p {
+            margin-bottom: 6px;
+        }
+
+        @media only screen and (max-width: 600px) {
+            .email-content {
+                padding: 24px 20px;
+            }
+
+            .info-row {
+                flex-direction: column;
+            }
+
+            .info-label {
+                width: auto;
+                margin-bottom: 4px;
+            }
+
+            .btn {
+                display: block;
+                margin: 10px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="email-container">
+
+        <div class="email-header">
+            <h1>📨 Open Email Lead Reminder</h1>
+            <p>Open email lead follow-up required</p>
+        </div>
+
+        <div class="email-content">
+
+            <div class="section-title">
+                Lead Information
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Name:</div>
+                <div class="info-value">{{name}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Company:</div>
+                <div class="info-value">{{company}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Phone:</div>
+                <div class="info-value">{{phone}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Email:</div>
+                <div class="info-value">{{email}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Location:</div>
+                <div class="info-value">{{location}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Industry:</div>
+                <div class="info-value">{{industry}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Guard Needs:</div>
+                <div class="info-value">{{guardNeeds}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Lead Type:</div>
+                <div class="info-value">{{type}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Status:</div>
+                <div class="info-value">{{status}}</div>
+            </div>
+
+            <div class="comment-box">
+                <strong>📝 Reminder Comment</strong>
+                <p>{{reminderComment}}</p>
+            </div>
+
+            <div class="comment-box">
+                <strong>📋 Lead Notes</strong>
+                <p>{{notes}}</p>
+            </div>
+
+            <div class="action-buttons">
+
+                <a
+                    href="{{leadLink}}"
+                    class="btn"
+                    style="color:#ffffff !important; text-decoration:none !important;"
+                >
+                    📄 View Lead
+                </a>
+
+                <a
+                    href="mailto:{{customerEmail}}?subject=Follow-up regarding your open email enquiry"
+                    class="btn btn-light"
+                    style="color:#1e3c72 !important; text-decoration:none !important;"
+                >
+                    ✉️ Contact Customer
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="email-footer">
+
+            <p>
+                <strong>Security Base Group</strong>
+                — Professional Security Solutions
+            </p>
+
+            <p style="font-size: 11px; color: #8a99aa;">
+                This is an automated reminder notification.
+                Please do not reply directly to this email.
+            </p>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
+`;
+
+function populateContractorTemplate(template, data) {
+    return template
+        .replace(/\{\{name\}\}/g, escapeHtml(data.name))
+        .replace(/\{\{phone\}\}/g, escapeHtml(data.phoneNo))
+        .replace(/\{\{email\}\}/g, escapeHtml(data.email))
+        .replace(/\{\{address\}\}/g, escapeHtml(data.contractorAddress))
+        .replace(/\{\{city\}\}/g, escapeHtml(data.city))
+        .replace(/\{\{state\}\}/g, escapeHtml(data.state))
+        .replace(/\{\{country\}\}/g, escapeHtml(data.country))
+        .replace(/\{\{zipcode\}\}/g, escapeHtml(data.zipcode))
+        .replace(
+            /\{\{guardsRequired\}\}/g,
+            escapeHtml(
+                data.noOfGuardRequired
+                    ? data.noOfGuardRequired.toString()
+                    : "-"
+            )
+        )
+        .replace(
+            /\{\{securityType\}\}/g,
+            escapeHtml(data.typeOfSecurity)
+        )
+        .replace(/\{\{startDate\}\}/g, escapeHtml(data.startDate))
+        .replace(/\{\{endDate\}\}/g, escapeHtml(data.endDate))
+        .replace(/\{\{startTime\}\}/g, escapeHtml(data.startTime))
+        .replace(/\{\{endTime\}\}/g, escapeHtml(data.endTime))
+        .replace(
+            /\{\{message\}\}/g,
+            escapeHtml(data.message || "No message added")
+        )
+        .replace(
+            /\{\{reminderComment\}\}/g,
+            escapeHtml(data.reminderComment || "No comment provided")
+        )
+        .replace(
+            /\{\{contractorLink\}\}/g,
+            data.url ||
+                "https://sbg-leads-panel.vercel.app/contractors"
+        )
+        .replace(
+            /\{\{customerEmail\}\}/g,
+            data.email || ""
+        );
+}
+
+const CONTRACTOR_REMINDER_TEMPLATE = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Contractor Reminder</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f4f7fc;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.5;
+            padding: 20px 0;
+        }
+
+        .email-container {
+            max-width: 650px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .email-header {
+            background: linear-gradient(135deg, #0f172a 0%, #2563eb 100%);
+            padding: 32px 24px;
+            text-align: center;
+        }
+
+        .email-header h1 {
+            color: #ffffff;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .email-header p {
+            color: rgba(255,255,255,0.85);
+            font-size: 15px;
+            margin-top: 8px;
+        }
+
+        .email-content {
+            padding: 32px 28px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e3c72;
+            margin-bottom: 20px;
+        }
+
+        .info-row {
+            margin-bottom: 18px;
+            border-bottom: 1px solid #e9edf2;
+            padding-bottom: 12px;
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        .info-label {
+            width: 180px;
+            font-weight: 600;
+            color: #1e3c72;
+        }
+
+        .info-value {
+            flex: 1;
+            color: #2c3e50;
+            word-break: break-word;
+        }
+
+        .comment-box {
+            background: #eff6ff;
+            border-left: 4px solid #2563eb;
+            padding: 20px;
+            margin: 28px 0 20px;
+            border-radius: 12px;
+        }
+
+        .comment-box strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #1d4ed8;
+        }
+
+        .comment-box p {
+            color: #2c3e50;
+        }
+
+        .action-buttons {
+            text-align: center;
+            margin: 35px 0 20px;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #2563eb;
+            color: #ffffff !important;
+            text-decoration: none !important;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 15px;
+            margin: 0 6px 10px;
+        }
+
+        .btn:hover,
+        .btn:visited,
+        .btn:active {
+            color: #ffffff !important;
+            text-decoration: none !important;
+        }
+
+        .btn-light {
+            background: #eef2f8;
+            color: #1e3c72 !important;
+        }
+
+        .btn-light:hover,
+        .btn-light:visited,
+        .btn-light:active {
+            color: #1e3c72 !important;
+            text-decoration: none !important;
+        }
+
+        .email-footer {
+            background: #f9fbfd;
+            padding: 20px 28px;
+            text-align: center;
+            border-top: 1px solid #e9edf2;
+            font-size: 12px;
+            color: #6c7a8a;
+        }
+
+        .email-footer p {
+            margin-bottom: 6px;
+        }
+
+        @media only screen and (max-width: 600px) {
+            .email-content {
+                padding: 24px 20px;
+            }
+
+            .info-row {
+                flex-direction: column;
+            }
+
+            .info-label {
+                width: auto;
+                margin-bottom: 4px;
+            }
+
+            .btn {
+                display: block;
+                margin: 10px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="email-container">
+
+        <div class="email-header">
+            <h1>👷 Contractor Reminder</h1>
+            <p>Contractor follow-up reminder notification</p>
+        </div>
+
+        <div class="email-content">
+
+            <div class="section-title">
+                Contractor Information
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Name:</div>
+                <div class="info-value">{{name}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Phone Number:</div>
+                <div class="info-value">{{phone}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Email:</div>
+                <div class="info-value">{{email}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Address:</div>
+                <div class="info-value">{{address}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">City:</div>
+                <div class="info-value">{{city}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">State:</div>
+                <div class="info-value">{{state}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Country:</div>
+                <div class="info-value">{{country}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Zipcode:</div>
+                <div class="info-value">{{zipcode}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Guards Required:</div>
+                <div class="info-value">{{guardsRequired}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Security Type:</div>
+                <div class="info-value">{{securityType}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Start Date:</div>
+                <div class="info-value">{{startDate}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">End Date:</div>
+                <div class="info-value">{{endDate}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Start Time:</div>
+                <div class="info-value">{{startTime}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">End Time:</div>
+                <div class="info-value">{{endTime}}</div>
+            </div>
+
+            <div class="comment-box">
+                <strong>📝 Reminder Comment</strong>
+                <p>{{reminderComment}}</p>
+            </div>
+
+            <div class="comment-box">
+                <strong>📋 Contractor Message</strong>
+                <p>{{message}}</p>
+            </div>
+
+            <div class="action-buttons">
+
+                <a
+                    href="{{contractorLink}}"
+                    class="btn"
+                >
+                    📄 View Contractor
+                </a>
+
+                <a
+                    href="mailto:{{customerEmail}}?subject=Follow-up regarding your contractor enquiry"
+                    class="btn btn-light"
+                >
+                    ✉️ Contact Contractor
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="email-footer">
+
+            <p>
+                <strong>Security Base Group</strong>
+                — Professional Security Solutions
+            </p>
+
+            <p style="font-size: 11px; color: #8a99aa;">
+                This is an automated reminder notification.
+                Please do not reply directly to this email.
+            </p>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
+`;
+
 module.exports = {
-  dailyActivityTemplate,
-  incidentReportTemplate,
-  maintenanceReportTemplate,
-  parkingViolationReportTemplate,
-  passOnLogReportTemplate,
-  temperatureLogReportTemplate,
-  tourStopCheckInOutReportTemplate,
-  truckCheckInOutReportTemplate,
-  visitorLogTemplate,
-  populateTemplate,
-  QUOTE_REMINDER_TEMPLATE,
+    dailyActivityTemplate,
+    incidentReportTemplate,
+    maintenanceReportTemplate,
+    parkingViolationReportTemplate,
+    passOnLogReportTemplate,
+    temperatureLogReportTemplate,
+    tourStopCheckInOutReportTemplate,
+    truckCheckInOutReportTemplate,
+    visitorLogTemplate,
+
+    populateQuoteReminderTemplate,
+    QUOTE_REMINDER_TEMPLATE,
+    populatePhoneCallLeadTemplate,
+    PHONE_CALL_LEAD_REMINDER_TEMPLATE,
+    populateEmailEnquiryLeadTemplate,
+    EMAIL_ENQUIRY_LEAD_REMINDER_TEMPLATE,
+    populateOpenEmailLeadTemplate,
+    OPEN_EMAIL_LEAD_REMINDER_TEMPLATE,
+    populateContractorTemplate,
+    CONTRACTOR_REMINDER_TEMPLATE
 };
