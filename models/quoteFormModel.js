@@ -58,6 +58,10 @@ const quoteFormSchema = new mongoose.Schema({
         type: Boolean,
         default: true
     },
+    lastReminderSentAt: {
+        type: Date,
+        default: null
+    }
 },
     { timestamps: true }
 );
