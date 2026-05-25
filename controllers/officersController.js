@@ -10,6 +10,8 @@ const Vacation = require("../models/vacationRequestModel");
 const { sendEmail } = require("../services/emailService");
 const UserToken = require("../models/fcmTokenModel");
 const WorkorderSign = require("../models/workorderSignModel");
+const moment = require("moment-timezone");
+const mongoose = require("mongoose");
 
 module.exports.officerCreate = async (req, res) => {
   try {
@@ -805,8 +807,8 @@ module.exports.getOfficerFiredHistory = async (req, res) => {
   try {
     const { userId } = req.params;
     const firedHistory = await OfficerFire.find({ userId })
-    .populate("userId", "firstName lastName emailAddress employeeNumber")
-    .sort({ actionDate: -1 });
+      .populate("userId", "firstName lastName emailAddress employeeNumber")
+      .sort({ actionDate: -1 });
 
     return res.status(200).json({
       success: true,
@@ -1164,8 +1166,8 @@ module.exports.getOfficerPhotos = async (req, res) => {
   try {
     const userId = req.params.userId;
     const photoBucket = await OfficerPhotos.findOne({ userId })
-    .populate("userId", "firstName lastName emailAddress employeeNumber")
-    .sort({ createdAt: -1 });
+      .populate("userId", "firstName lastName emailAddress employeeNumber")
+      .sort({ createdAt: -1 });
 
     if (!photoBucket) {
       return res.status(404).json({
@@ -1224,8 +1226,8 @@ module.exports.getWorkOrderSignature = async (req, res) => {
   try {
     const userId = req.info._id;
     const signatures = await WorkorderSign.find({ officerId: userId })
-    .populate("workOrderId", "content")
-    .populate("officerId", "firstName lastName");
+      .populate("workOrderId", "content")
+      .populate("officerId", "firstName lastName");
 
     if (!signatures.length) {
       return res.status(404).json({
@@ -1254,22 +1256,106 @@ module.exports.getWorkOrderSignature = async (req, res) => {
 module.exports.getOfficersBySite = async (req, res) => {
   try {
     const { siteId } = req.params;
+    const { dateTime } = req.body;
 
-    const officers = await Officer.find({ assignSiteIds: siteId })
-      .select("firstName lastName employeeNumber emailAddress phoneNumber isActive")
-      .populate("assignSiteIds", "siteName");
+    if (!dateTime) {
+      return res.status(400).json({
+        success: false,
+        message: "dateTime is required",
+      });
+    }
 
-    if (!officers.length) {
+    const fakeUTC = moment.utc(dateTime);
+
+    const minTime = fakeUTC.clone().subtract(30, "minutes").toDate();
+    const maxTime = fakeUTC.clone().add(30, "minutes").toDate();
+
+    const schedules = await Schedule.aggregate([
+      {
+        $match: {
+          siteId: new mongoose.Types.ObjectId(siteId),
+        },
+      },
+      {
+        $unwind: "$dates",
+      },
+      {
+        $match: {
+          $or: [
+            {
+              "dates.startDateTime": {
+                $gte: minTime,
+                $lte: maxTime,
+              },
+            },
+            {
+              "dates.endDateTime": {
+                $gte: minTime,
+                $lte: maxTime,
+              },
+            },
+          ],
+        },
+      },
+    ]);
+
+    if (!schedules.length) {
       return res.status(200).json({
         success: true,
-        message: "No officers assigned to this site.",
+        message: "No schedules found.",
         data: [],
       });
     }
 
+    const endingShifts = schedules.filter((s) => {
+      const end = new Date(s.dates.endDateTime);
+
+      return end >= minTime && end <= maxTime;
+    });
+
+    const matchedOfficerIds = [];
+
+    for (const endingShift of endingShifts) {
+
+      const endingTime = new Date(
+        endingShift.dates.endDateTime
+      ).getTime();
+
+      const hasNextShift = schedules.some((s) => {
+        return (
+          new Date(s.dates.startDateTime).getTime() === endingTime);
+      });
+
+      if (hasNextShift) {
+        matchedOfficerIds.push(
+          endingShift.officerId.toString()
+        );
+      }
+    }
+
+    if (!matchedOfficerIds.length) {
+      return res.status(200).json({
+        success: true,
+        message: "No concurrent shifts found.",
+        data: [],
+      });
+    }
+
+    const uniqueOfficerIds = [
+      ...new Set(matchedOfficerIds),
+    ];
+
+    const officers = await Officer.find({
+      _id: { $in: uniqueOfficerIds },
+    })
+      .select(
+        "firstName lastName employeeNumber emailAddress phoneNumber isActive"
+      )
+      .populate("assignSiteIds", "siteName");
+
     return res.status(200).json({
       success: true,
-      message: "Officers assigned to site retrieved successfully.",
+      message: "Concurrent shifts found successfully.",
       data: officers,
     });
   } catch (error) {
