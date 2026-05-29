@@ -15,9 +15,27 @@ module.exports.createSecurityBooking = async (req, res) => {
             });
         }
 
+        const existingCustomers = await stripe.customers.list({
+            email: data.userDetails.email,
+            limit: 1,
+        });
+
+        let customer;
+
+        if (existingCustomers.data.length > 0) {
+            customer = existingCustomers.data[0];
+        } else {
+            customer = await stripe.customers.create({
+                name: `${data.userDetails.firstName || ""} ${data.userDetails.lastName || ""}`,
+                email: data.userDetails.email,
+                phone: data.userDetails.phone,
+            });
+        }
+
         const paymentIntent = await stripe.paymentIntents.create({
             amount: Math.round(totalAmount * 100),
             currency: "usd",
+            customer: customer.id,
             automatic_payment_methods: {
                 enabled: true,
             },
@@ -31,6 +49,7 @@ module.exports.createSecurityBooking = async (req, res) => {
             ...data,
             payment: {
                 ...data.payment,
+                stripeCustomerId: customer.id,
                 paymentIntentId: paymentIntent.id,
                 paymentStatus: "pending",
             },
@@ -110,7 +129,7 @@ module.exports.verifyPayment = async (req, res) => {
         res.status(500).json({
             success: false,
             message: "Internal server error",
-            error: error.message,   
+            error: error.message,
             data: null,
         });
     }

@@ -120,6 +120,9 @@ const bookingSchema = new mongoose.Schema(
       totalAmount: {
         type: Number,
       },
+      stripeCustomerId: {
+        type: String,
+      },
       paymentIntentId: {
         type: String,
       },
