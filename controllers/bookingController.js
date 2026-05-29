@@ -1,0 +1,137 @@
+const Stripe = require("stripe");
+const BookingModel = require("../models/bookingModel");
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+
+module.exports.createSecurityBooking = async (req, res) => {
+    try {
+        const data = req.body;
+        const totalAmount = Number(data.payment.totalAmount);
+
+        if (!totalAmount || totalAmount <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid payment amount",
+                data: null,
+            });
+        }
+
+        const paymentIntent = await stripe.paymentIntents.create({
+            amount: Math.round(totalAmount * 100),
+            currency: "usd",
+            automatic_payment_methods: {
+                enabled: true,
+            },
+            metadata: {
+                customerEmail: data.userDetails.email || "",
+                serviceType: data.siteDetails.serviceType || "",
+            },
+        });
+
+        const securityBooking = new BookingModel({
+            ...data,
+            payment: {
+                ...data.payment,
+                paymentIntentId: paymentIntent.id,
+                paymentStatus: "pending",
+            },
+        });
+
+        await securityBooking.save();
+
+        res.status(201).json({
+            success: true,
+            message: "Payment intent created successfully",
+            data: {
+                securityBooking,
+                clientSecret: paymentIntent.client_secret,
+                paymentIntentId: paymentIntent.id,
+            },
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Internal server error",
+            error: error.message,
+            data: null,
+        });
+    }
+};
+
+module.exports.verifyPayment = async (req, res) => {
+    try {
+        const { paymentIntentId } = req.body;
+
+        if (!paymentIntentId) {
+            return res.status(400).json({
+                success: false,
+                message: "Payment intent id is required",
+                data: null,
+            });
+        }
+
+        const paymentIntent = await stripe.paymentIntents.retrieve(
+            paymentIntentId
+        );
+
+        const booking = await BookingModel.findOne({
+            "payment.paymentIntentId": paymentIntentId,
+        });
+
+        if (!booking) {
+            return res.status(404).json({
+                success: false,
+                message: "data not found",
+                data: null,
+            });
+        }
+
+        if (paymentIntent.status === "succeeded") {
+
+            booking.payment.paymentStatus = "paid";
+            booking.payment.transactionId = paymentIntent.latest_charge;
+
+            await booking.save();
+
+            return res.status(200).json({
+                success: true,
+                message: "Payment verified successfully",
+                data: booking,
+            });
+        }
+
+        return res.status(400).json({
+            success: false,
+            message: "Payment not completed",
+            data: paymentIntent.status,
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Internal server error",
+            error: error.message,   
+            data: null,
+        });
+    }
+};
+
+module.exports.getBookings = async (req, res) => {
+    try {
+        const jobRequests = await BookingModel.find()
+            .sort({ createdAt: -1 })
+
+        res.status(200).json({
+            success: true,
+            message: "Security bookings fetched successfully",
+            data: jobRequests,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Internal server error",
+            error: error.message,
+            data: null,
+        });
+    }
+};

@@ -54,6 +54,7 @@ module.exports.set_routes = (app) => {
   const emailEnquiryLeads = require("../routes/emailEnquiryLeadsRoute");
   const openEmailLeads = require("../routes/openEmailLeadsRoute");
   const contract = require("../routes/contractRoute");
+  const booking = require("../routes/bookingRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/client", client);
@@ -110,4 +111,5 @@ module.exports.set_routes = (app) => {
   app.use("/api/email-enquiry-leads", emailEnquiryLeads);
   app.use("/api/open-email-leads", openEmailLeads);
   app.use("/api/contract", contract);
+  app.use("/api/booking", booking);
 };
