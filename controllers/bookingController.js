@@ -137,16 +137,88 @@ module.exports.verifyPayment = async (req, res) => {
 
 module.exports.getBookings = async (req, res) => {
     try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
         const jobRequests = await BookingModel.find()
             .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
 
         res.status(200).json({
             success: true,
             message: "Security bookings fetched successfully",
             data: jobRequests,
+            pagination: {
+                total: await BookingModel.countDocuments(),
+                page,
+                limit,
+            },
         });
     } catch (error) {
         res.status(500).json({
+            success: false,
+            message: "Internal server error",
+            error: error.message,
+            data: null,
+        });
+    }
+};
+
+module.exports.filterBookings = async (req, res) => {
+    try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+        const { search, paymentStatus } = req.query;
+
+        const filter = {};
+
+        if (search) {
+            filter.$or = [
+                {
+                    "userDetails.firstName": {
+                        $regex: search,
+                        $options: "i",
+                    },
+                },
+                {
+                    "userDetails.email": {
+                        $regex: search,
+                        $options: "i",
+                    },
+                },
+                {
+                    "userDetails.phone": {
+                        $regex: search,
+                        $options: "i",
+                    },
+                },
+            ];
+        }
+
+        if (paymentStatus) {
+            filter["payment.paymentStatus"] = paymentStatus;
+        }
+
+        const jobRequests = await BookingModel.find(filter)
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
+
+        return res.status(200).json({
+            success: true,
+            message: "Security bookings filtered successfully",
+            data: jobRequests,
+            pagination: {
+                total: await BookingModel.countDocuments(),
+                page,
+                limit,
+            },
+        });
+
+    } catch (error) {
+        return res.status(500).json({
             success: false,
             message: "Internal server error",
             error: error.message,
