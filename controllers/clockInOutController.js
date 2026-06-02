@@ -1400,31 +1400,37 @@ module.exports.updateClock = async (req, res) => {
       hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
     }
 
-    const newShiftStart = inDateUtc;
-    const newShiftEnd = outDateUtc || null;
+    const finalClockOutType = clockOutType !== undefined ? clockOutType : clock.clockOutType;
 
-    const existingEntries = await ClockInOut.find({
-        userId: clock.userId,
-        _id: { $ne: clock._id },
-      });
+    if (finalClockOutType === 1) {
+      const newShiftStart = inDateUtc;
 
-    const hasOverlap = existingEntries.some((entry) => {
-        const existingStart = entry.inDate;
-        const existingEnd = entry.outDate || new Date("9999-12-31");
-        const currentEnd = newShiftEnd || new Date("9999-12-31");
+      const newShiftEnd = outDateUtc || null;
 
-        return (
-          newShiftStart < existingEnd &&
-          currentEnd > existingStart
-        );
-      });
+      const existingEntries = await ClockInOut.find({
+          userId: clock.userId,
+          _id: { $ne: clock._id },
+          clockOutType: 1,
+        });
 
-    if (hasOverlap) {
-      return res.status(400).json({
-        success: false,
-        message: "Duplicate or overlapping timesheet already exists for this date and time. Please check officer entries.",
-        data: null,
-      });
+      const hasOverlap = existingEntries.some((entry) => {
+          const existingStart = entry.inDate;
+          const existingEnd = entry.outDate || new Date("9999-12-31");
+          const currentEnd = newShiftEnd || new Date("9999-12-31");
+
+          return (
+            newShiftStart < existingEnd &&
+            currentEnd > existingStart
+          );
+        });
+
+      if (hasOverlap) {
+        return res.status(400).json({
+          success: false,
+          message: "Duplicate or overlapping shift already exists for this date and time. Please check officer entries.",
+          data: null,
+        });
+      }
     }
 
     clock.inDateLocal = finalInLocal;
