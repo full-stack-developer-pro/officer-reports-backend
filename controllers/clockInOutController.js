@@ -1181,6 +1181,32 @@ module.exports.clockAdd = async (req, res) => {
       hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
     }
 
+    const newShiftStart = inDateUtc;
+    const newShiftEnd = outDateUtc || null;
+
+    const existingEntries = await ClockInOut.find({
+      userId,
+    });
+
+    const hasOverlap = existingEntries.some((entry) => {
+      const existingStart = entry.inDate;
+      const existingEnd = entry.outDate || new Date("9999-12-31");
+      const currentEnd = newShiftEnd || new Date("9999-12-31");
+
+      return (
+        newShiftStart < existingEnd &&
+        currentEnd > existingStart
+      );
+    });
+
+    if (hasOverlap) {
+      return res.status(400).json({
+        success: false,
+        message: "Duplicate or overlapping timesheet already exists for this date and time. Please check officer entries.",
+        data: null,
+      });
+    }
+
     if (!outDateLocal) {
       const activeSession = await ActiveSession.findOne({
         userId,
@@ -1372,6 +1398,33 @@ module.exports.updateClock = async (req, res) => {
       const diffMs = outDateUtc - inDateUtc;
       minutesBetween = Math.floor(diffMs / (1000 * 60));
       hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
+    }
+
+    const newShiftStart = inDateUtc;
+    const newShiftEnd = outDateUtc || null;
+
+    const existingEntries = await ClockInOut.find({
+        userId: clock.userId,
+        _id: { $ne: clock._id },
+      });
+
+    const hasOverlap = existingEntries.some((entry) => {
+        const existingStart = entry.inDate;
+        const existingEnd = entry.outDate || new Date("9999-12-31");
+        const currentEnd = newShiftEnd || new Date("9999-12-31");
+
+        return (
+          newShiftStart < existingEnd &&
+          currentEnd > existingStart
+        );
+      });
+
+    if (hasOverlap) {
+      return res.status(400).json({
+        success: false,
+        message: "Duplicate or overlapping timesheet already exists for this date and time. Please check officer entries.",
+        data: null,
+      });
     }
 
     clock.inDateLocal = finalInLocal;
