@@ -1438,7 +1438,7 @@ module.exports.updateClock = async (req, res) => {
       if (hasOverlap) {
         return res.status(400).json({
           success: false,
-          message: "Unable to save this timesheet because another shift already exists for the selected date and time.",
+          message: "Timesheet conflict detected. Please check the officer existing shift entries and update the time range accordingly.",
           data: null,
         });
       }
