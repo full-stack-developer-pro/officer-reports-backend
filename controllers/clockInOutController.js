@@ -1181,30 +1181,36 @@ module.exports.clockAdd = async (req, res) => {
       hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
     }
 
-    const newShiftStart = inDateUtc;
-    const newShiftEnd = outDateUtc || null;
+    if (clockOutType === 1 && outDateUtc) {
 
-    const existingEntries = await ClockInOut.find({
-      userId,
-    });
+      const MAX_DATE = new Date("9999-12-31");
 
-    const hasOverlap = existingEntries.some((entry) => {
-      const existingStart = entry.inDate;
-      const existingEnd = entry.outDate || new Date("9999-12-31");
-      const currentEnd = newShiftEnd || new Date("9999-12-31");
+      const newShiftStart = inDateUtc;
+      const newShiftEnd = outDateUtc;
 
-      return (
-        newShiftStart < existingEnd &&
-        currentEnd > existingStart
-      );
-    });
-
-    if (hasOverlap) {
-      return res.status(400).json({
-        success: false,
-        message: "Duplicate or overlapping timesheet already exists for this date and time. Please check officer entries.",
-        data: null,
+      const existingEntries = await ClockInOut.find({
+        userId,
+        clockOutType: 1,
+        outDate: { $ne: null },
       });
+
+      const hasOverlap = existingEntries.some((entry) => {
+
+        const existingStart = entry.inDate;
+        const existingEnd = entry.outDate || MAX_DATE;
+        return (
+          newShiftStart < existingEnd &&
+          newShiftEnd > existingStart
+        );
+      });
+
+      if (hasOverlap) {
+        return res.status(400).json({
+          success: false,
+          message: "This timesheet entry overlaps with an existing shift for the officer. Please review the clock entries and try again.",
+          data: null,
+        });
+      }
     }
 
     if (!outDateLocal) {
