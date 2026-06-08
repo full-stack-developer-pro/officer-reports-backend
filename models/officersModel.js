@@ -72,7 +72,7 @@ const officersSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["officer", "superadmin", "admin", "organization", "leadAdmin"],
+      enum: ["officer", "superadmin", "admin", "organization", "leadAdmin", "jobAdmin"],
       default: "officer",
     },
   },

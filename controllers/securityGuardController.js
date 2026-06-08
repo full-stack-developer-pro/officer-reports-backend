@@ -124,7 +124,7 @@ module.exports.create = async (req, res) => {
     // firebase notification
     try {
       const adminUsers = await Officer.find({
-        role: { $in: ["leadAdmin"] },
+        role: { $in: ["jobAdmin"] },
       }).select("_id");
 
       if (adminUsers.length) {
@@ -142,7 +142,7 @@ module.exports.create = async (req, res) => {
             type: "security_guard_application",
             guardId: savedGuard._id.toString(),
           };
-          const link = "https://sbg-leads-panel.vercel.app/job-applications?id=" + savedGuard._id.toString();
+          const link = "https://sbg-job-requests-panel.vercel.app/job-applications?id=" + savedGuard._id.toString();
 
           await NotificationService.sendToTokens(
             tokensList,

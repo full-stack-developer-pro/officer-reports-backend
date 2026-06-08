@@ -34,8 +34,9 @@ exports.createQuoteForm = async (req, res) => {
         ).catch(err => console.error("Email sending failed:", err));
 
         try {
+            const notifyRole = type === "job" ? "jobAdmin" : "leadAdmin";
             const adminUsers = await Officer.find({
-                role: { $in: ["leadAdmin"] },
+                role: { $in: [notifyRole] },
             }).select("_id");
 
             if (adminUsers.length) {
@@ -47,13 +48,17 @@ exports.createQuoteForm = async (req, res) => {
                 const tokensList = [...new Set(adminTokens.map((t) => t.fcmToken).filter(Boolean))];
 
                 if (tokensList.length) {
-                    const title = "New Quote Request Received";
-                    const body = `${name} submitted a new quote request.`;
+                    const title = type === "job" ? "New Job Request Received" : "New Quote Request Received";
+                    const body = type === "job"
+                        ? `${name} submitted a new job request.`
+                        : `${name} submitted a new quote request.`;
                     const dataPayload = {
-                        type: "quote_request",
+                        type: type === "job" ? "job_request" : "quote_request",
                         quoteFormId: savedQuoteForm._id.toString(),
                     };
-                    const link = "https://sbg-leads-panel.vercel.app/quote-submissions?id=" + savedQuoteForm._id.toString();
+                    const link = type === "job"
+                        ? "https://sbg-job-requests-panel.vercel.app/quote-submissions?id=" + savedQuoteForm._id.toString()
+                        : "https://sbg-leads-panel.vercel.app/quote-submissions?id=" + savedQuoteForm._id.toString();
 
                     await NotificationService.sendToTokens(
                         tokensList,
