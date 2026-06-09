@@ -27,9 +27,16 @@ exports.createQuoteForm = async (req, res) => {
         const savedQuoteForm = await newQuoteForm.save();
 
         const emailHtml = getQuoteRequestTemplate(formData);
+        const emailRecipients = type === "job" 
+            ? ["careers@securitybasegroup.com", "gurleenkaur58881@gmail.com"]
+            : ["sales@securitybasegroup.com", "gurleenkaur58881@gmail.com"];
+        const emailSubject = type === "job"
+            ? "New Job Request Received"
+            : "New Quote Request Received";
+        
         sendEmail(
-            ["sales@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
-            "New Quote Request Received",
+            emailRecipients,
+            emailSubject,
             emailHtml
         ).catch(err => console.error("Email sending failed:", err));
 

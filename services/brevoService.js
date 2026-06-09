@@ -14,6 +14,7 @@ async function sendEmail({
 }) {
   const payload = {
     sender: {
+      name: "Security Base Group",
       email: process.env.BREVO_SENDER_EMAIL,
     },
     to: Array.isArray(to) ? to.map(email => ({ email })) : [{ email: to }],
