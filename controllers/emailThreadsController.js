@@ -1,7 +1,48 @@
+const axios = require("axios");
 const EmailThread = require("../models/emailThreadModel");
 const EmailMessage = require("../models/emailMessageModel");
 const brevoService = require("../services/brevoService");
 const crypto = require("crypto");
+
+function parseJsonField(field) {
+  if (!field) return null;
+  if (Array.isArray(field)) return field;
+  try {
+    return JSON.parse(field);
+  } catch (err) {
+    return null;
+  }
+}
+
+async function fetchAttachmentContent(url) {
+  if (!url) return null;
+  const response = await axios.get(url, { responseType: "arraybuffer" });
+  return Buffer.from(response.data, "binary").toString("base64");
+}
+
+async function normalizeFileAttachment(file) {
+  if (!file) return null;
+
+  const url = file.path || file.secure_url;
+  const name = file.originalname || file.filename || file.public_id || "attachment";
+  const contentType = file.mimetype || file.contentType || file.type;
+
+  let content = null;
+  if (file.buffer) {
+    content = file.buffer.toString("base64");
+  } else if (url) {
+    content = await fetchAttachmentContent(url);
+  }
+
+  if (!content) return null;
+
+  return {
+    content,
+    name,
+    contentType,
+    url,
+  };
+}
 
 exports.sendEmail = async (req, res) => {
   try {
@@ -10,8 +51,39 @@ exports.sendEmail = async (req, res) => {
       subject,
       text,
       html,
+      body,
+      attachments: rawAttachments,
       threadId,
+      contextId
     } = req.body;
+
+    const emailText = text || body || "";
+    const emailHtml = html || body || "";
+
+    const parsedAttachments = parseJsonField(rawAttachments) || rawAttachments;
+
+    const requestAttachments = Array.isArray(parsedAttachments)
+      ? parsedAttachments
+        .filter((attachment) => attachment && attachment.content && (attachment.name || attachment.filename))
+        .map((attachment) => ({
+          content: attachment.content,
+          name: attachment.name || attachment.filename,
+          contentType: attachment.type || attachment.contentType || attachment.mimeType || undefined,
+          url: attachment.url,
+        }))
+      : [];
+
+    const fileAttachments = Array.isArray(req.files)
+      ? (await Promise.all(req.files.map(normalizeFileAttachment))).filter(Boolean)
+      : [];
+
+    const allAttachments = [...requestAttachments, ...fileAttachments];
+
+    const savedAttachments = allAttachments.map((attachment) => ({
+      name: attachment.name,
+      contentType: attachment.contentType,
+      url: attachment.url,
+    }));
 
     let thread;
     if (threadId) {
@@ -31,7 +103,7 @@ exports.sendEmail = async (req, res) => {
       });
     }
 
-    const messageId = `<${crypto.randomUUID()}sale@securitybasegroup.com>`;
+    const messageId = `<${crypto.randomUUID()}>`;
 
     const lastMessage = await EmailMessage
       .findOne({ thread: thread._id })
@@ -40,8 +112,9 @@ exports.sendEmail = async (req, res) => {
     const resp = await brevoService.sendEmail({
       to,
       subject,
-      text,
-      html,
+      text: emailText,
+      html: emailHtml,
+      attachments: allAttachments,
       messageId,
       inReplyTo: lastMessage?.messageId,
       references: lastMessage?.references
@@ -56,15 +129,16 @@ exports.sendEmail = async (req, res) => {
       from: process.env.BREVO_SENDER_EMAIL,
       to: Array.isArray(to) ? to : [to],
       subject,
-      text,
-      html,
+      text: emailText,
+      html: emailHtml,
+      attachments: savedAttachments,
       direction: "outbound",
       messageId,
+      contextId,
       inReplyTo: lastMessage?.messageId,
       references: lastMessage?.references
         ? [...lastMessage.references, lastMessage.messageId]
         : [],
-      raw: resp,
     });
 
     thread.lastMessageAt = new Date();
@@ -89,21 +163,12 @@ exports.sendEmail = async (req, res) => {
   }
 };
 
-exports.getThreads = async (req, res) => {
+exports.getThreadByContextId = async (req, res) => {
   try {
-    const threads = await EmailThread.find().sort({ lastMessageAt: -1 });
-    res.json({ success: true, data: threads });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
+    const { contextId } = req.params;
 
-exports.getThreadById = async (req, res) => {
-  try {
-    const thread = await EmailThread.findById(req.params.id);
-    if (!thread) return res.status(404).json({ success: false, message: "Thread not found" });
-    const messages = await EmailMessage.find({ thread: thread._id }).sort({ createdAt: 1 });
-    res.json({ success: true, data: { thread, messages } });
+    const messages = await EmailMessage.find({ contextId }).sort({ createdAt: 1 });
+    res.json({ success: true, message: "Messages retrieved successfully", data: messages });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

@@ -7,6 +7,7 @@ async function sendEmail({
   subject,
   html,
   text,
+  attachments,
   messageId,
   inReplyTo,
   references,
@@ -20,6 +21,15 @@ async function sendEmail({
     htmlContent: html || "",
     textContent: text || "",
   };
+
+  if (Array.isArray(attachments) && attachments.length) {
+    payload.attachment = attachments
+      .filter((attachment) => attachment && attachment.content && (attachment.name || attachment.filename))
+      .map((attachment) => ({
+        content: attachment.content,
+        name: attachment.name || attachment.filename,
+      }));
+  }
 
   payload.headers = {};
 

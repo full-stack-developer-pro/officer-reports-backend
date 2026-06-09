@@ -5,11 +5,21 @@ const emailMessageSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: "EmailThread",
   },
+  contextId: {
+    type: mongoose.Schema.Types.ObjectId,
+  },
   from: String,
   to: [String],
   subject: String,
   text: String,
   html: String,
+  attachments: [
+    {
+      name: String,
+      contentType: String,
+      url: String,
+    },
+  ],
   direction: {
     type: String,
     enum: ["inbound", "outbound"],
@@ -20,9 +30,6 @@ const emailMessageSchema = new mongoose.Schema({
   },
   inReplyTo: String,
   references: [String],
-  raw: {
-    type: Object,
-  }
 }, { timestamps: true });
 
 const EmailMessage = mongoose.model("EmailMessage", emailMessageSchema);
