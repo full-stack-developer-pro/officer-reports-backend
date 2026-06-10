@@ -113,8 +113,41 @@ const securityGuardSchema = new mongoose.Schema({
   statusNote: { type: String },
   reviewedBy: { type: mongoose.Schema.ObjectId, ref: 'Officer' },
   reviewedAt: { type: Date },
-
   adminId: { type: mongoose.Schema.ObjectId, ref: 'Officer' },
+
+  followUpBy: {
+    type: mongoose.Schema.ObjectId,
+    ref: "FollowUpNames",
+  },
+  followUpType: {
+    type: String,
+    enum: ["call", "email"],
+  },
+  status: {
+    type: String,
+    enum: ["followUpNeeded", "followUpAdded"],
+    default: "followUpNeeded",
+  },
+  reminderTime: {
+    type: String,
+    default: null
+  },
+  reminderDuration: {
+    type: String,
+    enum: ["once", "everyday", "once_a_week", "twice_a_week", "once_a_month", "twice_a_month", "none"],
+    default: "none"
+  },
+  reminderComment: {
+    type: String,
+  },
+  reminderStatus: {
+    type: Boolean,
+    default: true
+  },
+  lastReminderSentAt: {
+    type: Date,
+    default: null
+  }
 
 }, { timestamps: true });
 
