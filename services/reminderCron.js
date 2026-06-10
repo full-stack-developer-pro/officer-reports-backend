@@ -5,6 +5,7 @@ const PhoneCallLead = require("../models/phoneCallLeadsModel");
 const EmailEnquiryLead = require("../models/emailEnquiryLeadsModel");
 const OpenEmailLeads = require("../models/openEmailsLeadsModel");
 const Contractor = require("../models/contractModel");
+const SecurityGuard = require("../models/securityGuardModel");
 const { sendEmail } = require("../services/emailService");
 const {
     populateQuoteReminderTemplate,
@@ -12,11 +13,13 @@ const {
     populateEmailEnquiryLeadTemplate,
     populateOpenEmailLeadTemplate,
     populateContractorTemplate,
+    populateSecurityGuardTemplate,
     QUOTE_REMINDER_TEMPLATE,
     PHONE_CALL_LEAD_REMINDER_TEMPLATE,
     EMAIL_ENQUIRY_LEAD_REMINDER_TEMPLATE,
     OPEN_EMAIL_LEAD_REMINDER_TEMPLATE,
-    CONTRACTOR_REMINDER_TEMPLATE
+    CONTRACTOR_REMINDER_TEMPLATE,
+    SECURITY_GUARD_REMINDER_TEMPLATE,
 } = require("../services/emailTemplates");
 
 const SITE_TZ = "America/Los_Angeles";
@@ -307,6 +310,49 @@ async function processContractorReminders(currentMoment) {
     }
 }
 
+async function processSecurityGuardJobApplicationsReminders(currentMoment) {
+    const guards = await SecurityGuard.find({
+        reminderStatus: true,
+        reminderTime: { $ne: null },
+    });
+
+    const filteredReminders = guards.filter((item) =>
+        shouldSendReminder(item, currentMoment)
+    );
+
+    for (const item of filteredReminders) {
+        try {
+            const html = populateSecurityGuardTemplate(
+                SECURITY_GUARD_REMINDER_TEMPLATE,
+                item
+            );
+
+            await sendEmail(
+                ["sales@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
+                `Security Guard Reminder - ${item.firstName} ${item.lastName}`,
+                html
+            );
+
+            item.lastReminderSentAt = new Date();
+
+            const nextReminder = getNextReminderTime(
+                item.reminderTime,
+                item.reminderDuration
+            );
+
+            if (nextReminder) {
+                item.reminderTime = nextReminder;
+            } else {
+                item.reminderStatus = false;
+            }
+
+            await item.save();
+        } catch (error) {
+            console.log(`Error sending security guard reminder:`, error.message);
+        }
+    }
+}
+
 async function runReminderCron() {
     if (isReminderRunning) {
         return;
@@ -327,6 +373,7 @@ async function runReminderCron() {
 
         await processContractorReminders(currentMoment);
 
+        await processSecurityGuardJobApplicationsReminders(currentMoment);
     } catch (error) {
         console.log("Reminder cron error:", error.message);
     } finally {

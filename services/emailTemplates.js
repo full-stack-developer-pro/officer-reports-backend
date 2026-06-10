@@ -2210,5 +2210,7 @@ module.exports = {
     populateOpenEmailLeadTemplate,
     OPEN_EMAIL_LEAD_REMINDER_TEMPLATE,
     populateContractorTemplate,
-    CONTRACTOR_REMINDER_TEMPLATE
+    CONTRACTOR_REMINDER_TEMPLATE,
+    populateSecurityGuardTemplate,
+    SECURITY_GUARD_REMINDER_TEMPLATE,
 };
