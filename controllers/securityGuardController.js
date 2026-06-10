@@ -269,7 +269,7 @@ module.exports.update = async (req, res) => {
       statusNote, previousSecurityClearance, highSchoolDiploma,
       hasCriminalHistory, criminalHistoryDetails, fingerprintingCompleted,
       backgroundCheckAuthorized, physicalLimitations,
-      mentalHealthDisclosure, substanceAbuseDisclosure, followUpBy, followUpType, status, reminderTime, reminderDuration, reminderComment
+      mentalHealthDisclosure, substanceAbuseDisclosure, followUpBy, followUpType, followUpStatus, reminderTime, reminderDuration, reminderComment
     } = req.body;
 
     let militaryService, firearmsLicense, firstAidCertification, cprCertification, availability;
@@ -360,7 +360,7 @@ module.exports.update = async (req, res) => {
       substanceAbuseDisclosure: substanceAbuseDisclosure !== undefined ? substanceAbuseDisclosure : guard.substanceAbuseDisclosure,
       followUpBy: followUpBy || guard.followUpBy,
       followUpType: followUpType || guard.followUpType,
-      status: status || guard.status,
+      followUpStatus: followUpStatus || guard.followUpStatus,
       reminderTime: reminderTime !== undefined ? reminderTime : guard.reminderTime,
       reminderDuration: reminderDuration !== undefined ? reminderDuration : guard.reminderDuration,
       reminderComment: reminderComment !== undefined ? reminderComment : guard.reminderComment,

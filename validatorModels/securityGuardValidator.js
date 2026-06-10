@@ -85,6 +85,14 @@ const createSchema = Joi.object({
   availableStartDate: Joi.any().optional(),
 
   references: Joi.alternatives().try(Joi.string(), Joi.array()).optional(),
+  followUpBy: Joi.string().optional().allow(''),
+  followUpType: Joi.string().valid('call', 'email').optional(),
+  followUpStatus: Joi.string().valid('followUpNeeded', 'followUpAdded').default('followUpNeeded'),
+  reminderTime: Joi.string().optional().allow(null),
+  reminderDuration: Joi.string().valid('once', 'everyday', 'once_a_week', 'twice_a_week', 'once_a_month', 'twice_a_month', 'none').optional().default('none'),
+  reminderComment: Joi.string().optional().allow(''),
+  reminderStatus: Joi.boolean().valid(true, false).default(true),
+  lastReminderSentAt: Joi.date().optional().allow(null)
 });
 
 const updateSchema = Joi.object({
@@ -104,6 +112,13 @@ const updateSchema = Joi.object({
   armedStatus: Joi.string().valid('armed', 'unarmed').optional(),
   licenseNumber: Joi.string().optional(),
   licenseExpiry: Joi.date().optional().allow('', null),
+  followUpBy: Joi.string().optional().allow(''),
+  followUpType: Joi.string().valid('call', 'email').optional(),
+  followUpStatus: Joi.string().valid('followUpNeeded', 'followUpAdded').default('followUpNeeded'),
+  reminderTime: Joi.string().optional().allow(null),
+  reminderDuration: Joi.string().valid('once', 'everyday', 'once_a_week', 'twice_a_week', 'once_a_month', 'twice_a_month', 'none').optional().default('none'),
+  reminderComment: Joi.string().optional().allow(''),
+  reminderStatus: Joi.boolean().valid(true, false).default(true),
 });
 
 const statusSchema = Joi.object({

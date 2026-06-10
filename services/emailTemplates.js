@@ -1462,7 +1462,7 @@ function populateContractorTemplate(template, data) {
         .replace(
             /\{\{contractorLink\}\}/g,
             data.url ||
-                "https://sbg-leads-panel.vercel.app/contractors"
+            "https://sbg-leads-panel.vercel.app/contractors"
         )
         .replace(
             /\{\{customerEmail\}\}/g,
@@ -1749,6 +1749,421 @@ const CONTRACTOR_REMINDER_TEMPLATE = `
                     class="btn btn-light"
                 >
                     ✉️ Contact Contractor
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="email-footer">
+
+            <p>
+                <strong>Security Base Group</strong>
+                — Professional Security Solutions
+            </p>
+
+            <p style="font-size: 11px; color: #8a99aa;">
+                This is an automated reminder notification.
+                Please do not reply directly to this email.
+            </p>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
+`;
+
+function populateSecurityGuardTemplate(template, data) {
+    const fullName = [
+        data.firstName,
+        data.middleName,
+        data.lastName,
+    ]
+        .filter(Boolean)
+        .join(" ");
+
+    return template
+        .replace(/\{\{fullName\}\}/g, escapeHtml(fullName))
+        .replace(/\{\{email\}\}/g, escapeHtml(data.email || "-"))
+        .replace(/\{\{phone\}\}/g, escapeHtml(data.phone || "-"))
+        .replace(/\{\{address\}\}/g, escapeHtml(data.address || "-"))
+        .replace(/\{\{city\}\}/g, escapeHtml(data.city || "-"))
+        .replace(/\{\{state\}\}/g, escapeHtml(data.state || "-"))
+        .replace(/\{\{zipCode\}\}/g, escapeHtml(data.zipCode || "-"))
+        .replace(
+            /\{\{dateOfBirth\}\}/g,
+            escapeHtml(
+                data.dateOfBirth
+                    ? new Date(data.dateOfBirth).toLocaleDateString()
+                    : "-"
+            )
+        )
+        .replace(
+            /\{\{armedStatus\}\}/g,
+            escapeHtml(data.armedStatus || "unarmed")
+        )
+        .replace(
+            /\{\{licenseNumber\}\}/g,
+            escapeHtml(data.licenseNumber || "-")
+        )
+        .replace(
+            /\{\{licenseState\}\}/g,
+            escapeHtml(data.licenseState || "-")
+        )
+        .replace(
+            /\{\{licenseExpiry\}\}/g,
+            escapeHtml(
+                data.licenseExpiry
+                    ? new Date(data.licenseExpiry).toLocaleDateString()
+                    : "-"
+            )
+        )
+        .replace(
+            /\{\{emergencyContact\}\}/g,
+            escapeHtml(data.emergencyContact || "-")
+        )
+        .replace(
+            /\{\{emergencyPhone\}\}/g,
+            escapeHtml(data.emergencyPhone || "-")
+        )
+        .replace(
+            /\{\{emergencyRelationship\}\}/g,
+            escapeHtml(
+                data.emergencyContactRelationship || "-"
+            )
+        )
+        .replace(
+            /\{\{availabilityDays\}\}/g,
+            escapeHtml(
+                data.availability?.availableDays?.length
+                    ? data.availability.availableDays.join(", ")
+                    : "-"
+            )
+        )
+        .replace(
+            /\{\{preferredShifts\}\}/g,
+            escapeHtml(
+                data.availability?.preferredShifts?.length
+                    ? data.availability.preferredShifts.join(", ")
+                    : "-"
+            )
+        )
+        .replace(
+            /\{\{hoursPerWeek\}\}/g,
+            escapeHtml(
+                data.availability?.hoursPerWeek
+                    ? data.availability.hoursPerWeek.toString()
+                    : "-"
+            )
+        )
+        .replace(
+            /\{\{guardStatus\}\}/g,
+            escapeHtml(data.status || "-")
+        )
+        .replace(
+            /\{\{reminderComment\}\}/g,
+            escapeHtml(
+                data.reminderComment || "No reminder comment provided"
+            )
+        )
+        .replace(
+            /\{\{guardLink\}\}/g,
+            data.url ||
+            "https://sbg-job-requests-panel.vercel.app/job-applications"
+        )
+        .replace(
+            /\{\{contactEmail\}\}/g,
+            data.email || ""
+        );
+}
+
+const SECURITY_GUARD_REMINDER_TEMPLATE = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Security Guard Reminder</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f4f7fc;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.5;
+            padding: 20px 0;
+        }
+
+        .email-container {
+            max-width: 650px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .email-header {
+            background: linear-gradient(135deg, #0f172a 0%, #2563eb 100%);
+            padding: 32px 24px;
+            text-align: center;
+        }
+
+        .email-header h1 {
+            color: #ffffff;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .email-header p {
+            color: rgba(255,255,255,0.85);
+            font-size: 15px;
+            margin-top: 8px;
+        }
+
+        .email-content {
+            padding: 32px 28px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e3c72;
+            margin-bottom: 20px;
+        }
+
+        .info-row {
+            margin-bottom: 18px;
+            border-bottom: 1px solid #e9edf2;
+            padding-bottom: 12px;
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        .info-label {
+            width: 200px;
+            font-weight: 600;
+            color: #1e3c72;
+        }
+
+        .info-value {
+            flex: 1;
+            color: #2c3e50;
+            word-break: break-word;
+        }
+
+        .comment-box {
+            background: #eff6ff;
+            border-left: 4px solid #2563eb;
+            padding: 20px;
+            margin: 28px 0 20px;
+            border-radius: 12px;
+        }
+
+        .comment-box strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #1d4ed8;
+        }
+
+        .comment-box p {
+            color: #2c3e50;
+        }
+
+        .action-buttons {
+            text-align: center;
+            margin: 35px 0 20px;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #2563eb;
+            color: #ffffff !important;
+            text-decoration: none !important;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 15px;
+            margin: 0 6px 10px;
+        }
+
+        .btn-light {
+            background: #eef2f8;
+            color: #1e3c72 !important;
+        }
+
+        .email-footer {
+            background: #f9fbfd;
+            padding: 20px 28px;
+            text-align: center;
+            border-top: 1px solid #e9edf2;
+            font-size: 12px;
+            color: #6c7a8a;
+        }
+
+        .email-footer p {
+            margin-bottom: 6px;
+        }
+
+        @media only screen and (max-width: 600px) {
+            .email-content {
+                padding: 24px 20px;
+            }
+
+            .info-row {
+                flex-direction: column;
+            }
+
+            .info-label {
+                width: auto;
+                margin-bottom: 4px;
+            }
+
+            .btn {
+                display: block;
+                margin: 10px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="email-container">
+
+        <div class="email-header">
+            <h1>🛡️ Security Guard Job Application Reminder</h1>
+            <p>Follow-up notification for security guard job application</p>
+        </div>
+
+        <div class="email-content">
+
+            <div class="section-title">
+                Guard Information
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Full Name:</div>
+                <div class="info-value">{{fullName}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Email:</div>
+                <div class="info-value">{{email}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Phone:</div>
+                <div class="info-value">{{phone}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Date of Birth:</div>
+                <div class="info-value">{{dateOfBirth}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Address:</div>
+                <div class="info-value">{{address}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">City:</div>
+                <div class="info-value">{{city}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">State:</div>
+                <div class="info-value">{{state}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Zip Code:</div>
+                <div class="info-value">{{zipCode}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Armed Status:</div>
+                <div class="info-value">{{armedStatus}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">License Number:</div>
+                <div class="info-value">{{licenseNumber}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">License State:</div>
+                <div class="info-value">{{licenseState}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">License Expiry:</div>
+                <div class="info-value">{{licenseExpiry}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Emergency Contact:</div>
+                <div class="info-value">{{emergencyContact}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Emergency Phone:</div>
+                <div class="info-value">{{emergencyPhone}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Relationship:</div>
+                <div class="info-value">{{emergencyRelationship}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Preferred Shifts:</div>
+                <div class="info-value">{{preferredShifts}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Available Days:</div>
+                <div class="info-value">{{availabilityDays}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Hours Per Week:</div>
+                <div class="info-value">{{hoursPerWeek}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Current Status:</div>
+                <div class="info-value">{{guardStatus}}</div>
+            </div>
+
+            <div class="comment-box">
+                <strong>📝 Reminder Comment</strong>
+                <p>{{reminderComment}}</p>
+            </div>
+
+            <div class="action-buttons">
+
+                <a
+                    href="{{guardLink}}"
+                    class="btn"
+                >
+                    👁️ View Guard Details
+                </a>
+
+                <a
+                    href="mailto:{{contactEmail}}?subject=Security Guard Follow-up"
+                    class="btn btn-light"
+                >
+                    ✉️ Contact Guard
                 </a>
 
             </div>
