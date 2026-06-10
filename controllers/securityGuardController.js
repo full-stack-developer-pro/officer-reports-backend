@@ -178,7 +178,7 @@ module.exports.getAll = async (req, res) => {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
     const skip = (page - 1) * limit;
-    const { status, armedStatus, search } = req.query;
+    const { status, armedStatus, search, followUpStatus } = req.query;
 
     let query = {};
 
@@ -188,6 +188,10 @@ module.exports.getAll = async (req, res) => {
 
     if (armedStatus) {
       query.armedStatus = armedStatus;
+    }
+
+    if (followUpStatus) {
+      query.followUpStatus = followUpStatus;
     }
 
     if (search) {
@@ -268,7 +272,7 @@ module.exports.update = async (req, res) => {
       armedStatus, licenseNumber, licenseExpiry, licenseState,
       statusNote, previousSecurityClearance, highSchoolDiploma,
       hasCriminalHistory, criminalHistoryDetails, fingerprintingCompleted,
-      backgroundCheckAuthorized, physicalLimitations,
+      backgroundCheckAuthorized, physicalLimitations, notes,
       mentalHealthDisclosure, substanceAbuseDisclosure, followUpBy, followUpType, followUpStatus, reminderTime, reminderDuration, reminderComment
     } = req.body;
 
@@ -359,6 +363,7 @@ module.exports.update = async (req, res) => {
       mentalHealthDisclosure: mentalHealthDisclosure !== undefined ? mentalHealthDisclosure : guard.mentalHealthDisclosure,
       substanceAbuseDisclosure: substanceAbuseDisclosure !== undefined ? substanceAbuseDisclosure : guard.substanceAbuseDisclosure,
       followUpBy: followUpBy || guard.followUpBy,
+      notes: notes !== undefined ? notes : guard.notes,
       followUpType: followUpType || guard.followUpType,
       followUpStatus: followUpStatus || guard.followUpStatus,
       reminderTime: reminderTime !== undefined ? reminderTime : guard.reminderTime,

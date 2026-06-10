@@ -119,6 +119,9 @@ const securityGuardSchema = new mongoose.Schema({
     type: mongoose.Schema.ObjectId,
     ref: "FollowUpNames",
   },
+  notes: {
+    type: String,
+  },
   followUpType: {
     type: String,
     enum: ["call", "email"],
