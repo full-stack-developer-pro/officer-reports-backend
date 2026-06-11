@@ -1,6 +1,7 @@
 const DailyActivityReport = require("../models/dailyActivityReportModel");
 const Site = require("../models/sitesModel");
 const Officer = require("../models/officersModel");
+const NotificationService = require("../services/notificationService");
 const { sendEmail } = require("../services/emailService");
 const response = require("../services/response");
 const mongoose = require('mongoose');
@@ -51,6 +52,36 @@ module.exports.addDailyActivityReport = async (req, res) => {
                 message: "Client site not found.",
                 data: null,
             });
+        }
+
+        try {
+            const adminUsers = await Officer.find({
+                role: { $in: ["admin", "superadmin"] },
+            }).select("_id");
+
+            if (adminUsers.length) {
+                const adminIds = adminUsers.map((admin) => admin._id);
+                const title = `📝 New Daily Activity Report - ${user.firstName} ${user.lastName}`;
+                const body = `${user.firstName} ${user.lastName} submitted a new daily activity report for ${clientSite.siteName}`;
+                const dataPayload = {
+                    type: "daily_activity_report",
+                    reportId: savedData._id.toString(),
+                    clientSiteId: clientSiteId.toString(),
+                    officerId: userId.toString(),
+                    timestamp: savedData.createdAt.toISOString(),
+                };
+                const link = `https://officer-apps.vercel.app/daily-activity-reports`;
+
+                await NotificationService.sendToMultipleUsers(
+                    adminIds,
+                    title,
+                    body,
+                    dataPayload,
+                    link,
+                );
+            }
+        } catch (notificationError) {
+            console.error("Daily activity report notification error:", notificationError.message);
         }
 
         return res.status(201).json({

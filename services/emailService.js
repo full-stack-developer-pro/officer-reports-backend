@@ -1774,19 +1774,8 @@ async function sendHourlyReportEmail({
       const adminTokens = await UserToken.find({
         userId: { $in: adminIds },
       });
-      console.log(
-        "Admin tokens found for hourly report notification:",
-        adminTokens
-      );
 
-      const tokensList = adminTokens
-        .map((token) => token.fcmToken)
-        .filter(Boolean);
-
-      console.log(
-        "FCM tokens extracted for hourly report notification:",
-        tokensList
-      );
+      const tokensList = adminTokens.map((token) => token.fcmToken).filter(Boolean);
 
       if (tokensList.length) {
         const title = `📝 New Hourly Report - ${officerName}`;
@@ -1802,11 +1791,6 @@ async function sendHourlyReportEmail({
           officerId: officerId.toString(),
         };
 
-        console.log(
-          "Sending hourly report notification with data payload:",
-          dataPayload
-        );
-
         const link = `https://officer-apps.vercel.app/hourly-reports/${clientSiteId}/${officerId}`;
 
         await NotificationService.sendToTokens(
@@ -1819,15 +1803,15 @@ async function sendHourlyReportEmail({
       }
     }
 
-    await createNotification({
-      title: `New Hourly Report - ${officerName}`,
-      message: `Hourly report submitted by ${officerName} at ${siteName}`,
-      type: "hourly_report",
-      siteId: clientSiteId,
-      officerId: officerId,
-    });
+    // await createNotification({
+    //   title: `New Hourly Report - ${officerName}`,
+    //   message: `Hourly report submitted by ${officerName} at ${siteName}`,
+    //   type: "hourly_report",
+    //   siteId: clientSiteId,
+    //   officerId: officerId,
+    // });
 
-    await sendEmail(["gurleenkaur58881@gmail.com"], subject, html);
+    //await sendEmail(["gurleenkaur58881@gmail.com"], subject, html);
   } catch (error) {
     console.error("Hourly Report Email failed:", error.message);
   }

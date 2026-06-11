@@ -19,7 +19,8 @@ const notificationSchema = new mongoose.Schema(
                 "vacation_request",
                 "clockout_missed",
                 "break_alert",
-                "hourly_report"
+                "hourly_report",
+                "daily_activity_report"
             ],
             required: true
         },
