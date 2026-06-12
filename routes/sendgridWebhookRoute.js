@@ -6,7 +6,7 @@ const multer = require("multer");
 const upload = multer();
 
 router.post(
-  "/sendgrid/inbound",
+  "/inbound",
   upload.any(),
   Controller.receive
 );
