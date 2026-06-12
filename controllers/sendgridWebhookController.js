@@ -1,7 +1,7 @@
 const EmailThread = require("../models/emailThreadModel");
 const EmailMessage = require("../models/emailMessageModel");
-const crypto = require("crypto");
 const { simpleParser } = require("mailparser");
+const cheerio = require("cheerio");
 
 function normalizeMessageId(value) {
   if (!value) return null;
@@ -19,40 +19,87 @@ function extractHeader(rawHeaders, name) {
   );
 
   return (
-    rawHeaders
-      ?.match(regex)?.[1]
-      ?.trim() || ""
+    rawHeaders?.match(regex)?.[1]?.trim() || ""
   );
+}
+
+function cleanTextReply(text = "") {
+  if (!text) return "";
+
+  text = text.replace(
+    /\nOn\s.+?wrote:\s*[\s\S]*$/i,
+    ""
+  );
+
+  text = text.replace(
+    /\n-{2,}\s*Original Message\s*-{2,}[\s\S]*$/i,
+    ""
+  );
+
+  text = text.replace(
+    /\nFrom:.*[\s\S]*$/i,
+    ""
+  );
+
+  return text.trim();
+}
+
+function cleanHtmlReply(html = "") {
+  if (!html) return "";
+
+  const $ = cheerio.load(html);
+
+  $(".gmail_quote").remove();
+  $(".gmail_attr").remove();
+
+  $("blockquote").remove();
+
+  $("img").each((_, el) => {
+    const src = $(el).attr("src") || "";
+
+    if (
+      src.includes("sendgrid.net") ||
+      $(el).attr("width") === "1"
+    ) {
+      $(el).remove();
+    }
+  });
+
+  let cleaned = $("body").html();
+
+  if (!cleaned) {
+    cleaned = $.html();
+  }
+
+  return cleaned.trim();
 }
 
 exports.receive = async (req, res) => {
   try {
     const body = req.body;
+
     const from = body.from || "";
     const to = body.to || "";
     const subject = body.subject || "";
-    let text = body.text || "";
-    let html = body.html || "";
 
-    if ((!text && !html) && body.email) {
-      const parsed = await simpleParser(body.email);
+    let text = "";
+    let html = "";
+
+    const rawEmail = body.email || "";
+
+    if (rawEmail) {
+      const parsed = await simpleParser(rawEmail);
 
       text = parsed.text || "";
       html = parsed.html || "";
+    } else {
+      text = body.text || "";
+      html = body.html || "";
     }
 
-    if (text) {
-      try {
-        const emailReplyParserModule = await import("email-reply-parser");
-        const EmailReplyParser = emailReplyParserModule.default;
-        const parser = new EmailReplyParser();
-        text = parser.parseReply(text);
-      } catch (err) {
-        console.log("email-reply-parser warning:", err.message);
-      }
-    }
+    text = cleanTextReply(text);
+    html = cleanHtmlReply(html);
 
-    const rawEmail = body.email || "";
     const messageId = normalizeMessageId(
       extractHeader(rawEmail, "Message-ID")
     );
@@ -61,13 +108,17 @@ exports.receive = async (req, res) => {
       extractHeader(rawEmail, "In-Reply-To")
     );
 
-    const references = extractHeader(rawEmail, "References")
-      ?.split(/\s+/)
-      ?.map(normalizeMessageId)
-      ?.filter(Boolean) || [];
+    const references =
+      extractHeader(rawEmail, "References")
+        ?.split(/\s+/)
+        ?.map(normalizeMessageId)
+        ?.filter(Boolean) || [];
 
     if (messageId) {
-      const duplicate = await EmailMessage.findOne({ messageId });
+      const duplicate =
+        await EmailMessage.findOne({
+          messageId,
+        });
 
       if (duplicate) {
         return res.status(200).json({
@@ -78,6 +129,7 @@ exports.receive = async (req, res) => {
     }
 
     let thread = null;
+
     if (inReplyTo) {
       const parentMessage =
         await EmailMessage.findOne({
@@ -94,7 +146,9 @@ exports.receive = async (req, res) => {
     if (!thread && references.length) {
       const parentMessage =
         await EmailMessage.findOne({
-          messageId: { $in: references },
+          messageId: {
+            $in: references,
+          },
         }).sort({
           createdAt: -1,
         });
@@ -119,9 +173,12 @@ exports.receive = async (req, res) => {
     const message = await EmailMessage.create({
       thread: thread._id,
       from,
-      to: typeof to === "string"
-        ? to.split(",").map(e => e.trim())
-        : [to],
+      to:
+        typeof to === "string"
+          ? to
+              .split(",")
+              .map((email) => email.trim())
+          : [to],
       subject,
       text,
       html,
@@ -131,6 +188,7 @@ exports.receive = async (req, res) => {
       references,
       raw: body,
     });
+
     thread.lastMessageAt = new Date();
     thread.lastMessageId = messageId;
 
@@ -140,9 +198,11 @@ exports.receive = async (req, res) => {
       success: true,
       threadId: thread._id,
       messageId,
+      savedText: text,
     });
   } catch (error) {
     console.error(error);
+
     return res.status(500).json({
       success: false,
       message: error.message,
