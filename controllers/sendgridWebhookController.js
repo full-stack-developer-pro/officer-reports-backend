@@ -9,6 +9,10 @@ function extractString(val) {
 
 exports.receive = async (req, res) => {
   try {
+    console.log("SendGrid webhook initiated: /sendgridWebhook/receive");
+    console.log("Request headers:", req.headers);
+    console.log("Request body:", req.body);
+
     const body = req.body;
 
     const from = body.from || "";
@@ -22,6 +26,7 @@ exports.receive = async (req, res) => {
       try {
         headers = typeof body.headers === "string" ? JSON.parse(body.headers) : body.headers;
       } catch (err) {
+        console.log("Failed to parse headers:", err.message);
         headers = {};
       }
     }
@@ -32,18 +37,29 @@ exports.receive = async (req, res) => {
       ? (typeof headers.references === "string" ? headers.references.split(" ") : headers.references)
       : [];
 
+    console.log("Parsed email fields:", {
+      from,
+      to,
+      subject,
+      messageId,
+      inReplyTo,
+      references,
+    });
+
     let existingMessage = null;
 
     if (inReplyTo) {
       existingMessage = await EmailMessage.findOne({
         messageId: inReplyTo,
       });
+      console.log("Existing message lookup result:", existingMessage);
     }
 
     let thread;
 
     if (existingMessage) {
       thread = await EmailThread.findById(existingMessage.thread);
+      console.log("Found existing thread:", thread?._id);
     } else {
       thread = await EmailThread.create({
         subject,
@@ -52,6 +68,7 @@ exports.receive = async (req, res) => {
           process.env.SENDGRID_SENDER_EMAIL,
         ],
       });
+      console.log("Created new thread:", thread._id);
     }
 
     const message = await EmailMessage.create({
@@ -68,6 +85,8 @@ exports.receive = async (req, res) => {
       raw: body,
     });
 
+    console.log("Created inbound message:", message._id);
+
     thread.lastMessageAt = new Date();
     thread.lastMessageId = messageId;
 
@@ -78,7 +97,7 @@ exports.receive = async (req, res) => {
     });
 
   } catch (error) {
-    console.log(error);
+    console.log("SendGrid webhook error:", error);
     return res.status(500).json({
       success: false,
       message: error.message,
