@@ -1,106 +1,190 @@
 const EmailThread = require("../models/emailThreadModel");
 const EmailMessage = require("../models/emailMessageModel");
 
-function extractString(val) {
-    if (!val) return undefined;
-    if (Array.isArray(val)) return val.join(", ");
-    return String(val);
+function normalizeMessageId(value) {
+  if (!value) return null;
+
+  return value
+    .replace(/^</, "")
+    .replace(/>$/, "")
+    .trim();
 }
 
-exports.receive = async (req, res) => {
+function extractHeader(
+  rawHeaders,
+  name
+) {
+  const regex = new RegExp(
+    `^${name}:\\s*(.+)$`,
+    "im"
+  );
+
+  return (
+    rawHeaders
+      ?.match(regex)?.[1]
+      ?.trim() || ""
+  );
+}
+
+exports.receive = async (
+  req,
+  res
+) => {
   try {
-    console.log("SendGrid webhook initiated: /sendgridWebhook/receive");
-    console.log("Request headers:", req.headers);
-    console.log("Request body:", req.body);
+    console.log(
+      "SENDGRID WEBHOOK"
+    );
 
     const body = req.body;
 
-    const from = body.from || "";
-    const to = body.to || "";
-    const subject = body.subject || "";
-    const html = body.html || "";
-    const text = body.text || "";
-    
-    let headers = {};
-    if (body.headers) {
-      try {
-        headers = typeof body.headers === "string" ? JSON.parse(body.headers) : body.headers;
-      } catch (err) {
-        console.log("Failed to parse headers:", err.message);
-        headers = {};
-      }
+    const from =
+      body.from || "";
+
+    const to =
+      body.to || "";
+
+    const subject =
+      body.subject || "";
+
+    const html =
+      body.html || "";
+
+    const text =
+      body.text || "";
+
+    const rawHeaders =
+      body.headers || "";
+
+    const messageId =
+      normalizeMessageId(
+        extractHeader(
+          rawHeaders,
+          "Message-ID"
+        )
+      );
+
+    const inReplyTo =
+      normalizeMessageId(
+        extractHeader(
+          rawHeaders,
+          "In-Reply-To"
+        )
+      );
+
+    const references =
+      extractHeader(
+        rawHeaders,
+        "References"
+      )
+        ?.split(/\s+/)
+        ?.map(
+          normalizeMessageId
+        )
+        ?.filter(Boolean) || [];
+
+    const duplicate =
+      await EmailMessage.findOne({
+        messageId,
+      });
+
+    if (duplicate) {
+      return res.status(200).json({
+        success: true,
+        duplicate: true,
+      });
     }
-    
-    const messageId = headers["message-id"] || body.email;
-    const inReplyTo = headers["in-reply-to"] || "";
-    const references = headers.references 
-      ? (typeof headers.references === "string" ? headers.references.split(" ") : headers.references)
-      : [];
 
-    console.log("Parsed email fields:", {
-      from,
-      to,
-      subject,
-      messageId,
-      inReplyTo,
-      references,
-    });
-
-    let existingMessage = null;
+    let thread = null;
 
     if (inReplyTo) {
-      existingMessage = await EmailMessage.findOne({
-        messageId: inReplyTo,
-      });
-      console.log("Existing message lookup result:", existingMessage);
+      const parentMessage =
+        await EmailMessage.findOne(
+          {
+            messageId:
+              inReplyTo,
+          }
+        );
+
+      if (parentMessage) {
+        thread =
+          await EmailThread.findById(
+            parentMessage.thread
+          );
+      }
     }
 
-    let thread;
+    if (!thread) {
+      thread =
+        await EmailThread.create({
+          subject,
 
-    if (existingMessage) {
-      thread = await EmailThread.findById(existingMessage.thread);
-      console.log("Found existing thread:", thread?._id);
-    } else {
-      thread = await EmailThread.create({
+          participants: [
+            from,
+            process.env
+              .SENDGRID_SENDER_EMAIL,
+          ],
+        });
+    }
+
+    const message =
+      await EmailMessage.create({
+        thread: thread._id,
+
+        from,
+
+        to:
+          typeof to === "string"
+            ? to
+                .split(",")
+                .map((e) =>
+                  e.trim()
+                )
+            : [to],
+
         subject,
-        participants: [
-          from,
-          process.env.SENDGRID_SENDER_EMAIL,
-        ],
+
+        text,
+
+        html,
+
+        direction:
+          "inbound",
+
+        messageId,
+
+        inReplyTo,
+
+        references,
+
+        raw: body,
       });
-      console.log("Created new thread:", thread._id);
-    }
 
-    const message = await EmailMessage.create({
-      thread: thread._id,
-      from,
-      to: Array.isArray(to) ? to : [to],
-      subject,
-      text,
-      html,
-      direction: "inbound",
-      messageId,
-      inReplyTo,
-      references,
-      raw: body,
-    });
+    thread.lastMessageAt =
+      new Date();
 
-    console.log("Created inbound message:", message._id);
-
-    thread.lastMessageAt = new Date();
-    thread.lastMessageId = messageId;
+    thread.lastMessageId =
+      messageId;
 
     await thread.save();
+
+    console.log(
+      "Inbound saved:",
+      message._id
+    );
 
     return res.status(200).json({
       success: true,
     });
-
   } catch (error) {
-    console.log("SendGrid webhook error:", error);
+    console.log(
+      "Inbound error:",
+      error
+    );
+
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message:
+        error.message,
     });
   }
 };

@@ -1,7 +1,14 @@
 const express = require("express");
 const router = express.Router();
 const Controller = require("../controllers/sendgridWebhookController");
+const multer = require("multer");
 
-router.post("/inbound", express.json({ limit: '5mb' }), Controller.receive);
+const upload = multer();
+
+router.post(
+  "/sendgrid/inbound",
+  upload.any(),
+  Controller.receive
+);
 
 module.exports = router;
