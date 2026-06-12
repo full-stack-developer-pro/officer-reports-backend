@@ -1,5 +1,6 @@
 const EmailThread = require("../models/emailThreadModel");
 const EmailMessage = require("../models/emailMessageModel");
+const crypto = require("crypto");
 
 function normalizeMessageId(value) {
   if (!value) return null;
@@ -142,13 +143,14 @@ exports.receive = async (
       thread =
         await EmailThread.create({
           subject,
-
           participants: [
             from,
-            process.env
-              .SENDGRID_SENDER_EMAIL,
+            process.env.SENDGRID_SENDER_EMAIL,
           ],
+          threadKey: crypto.randomUUID(),
         });
+    } else if (!thread.threadKey) {
+      thread.threadKey = crypto.randomUUID();
     }
 
     const message =

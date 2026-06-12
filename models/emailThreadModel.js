@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const crypto = require("crypto");
 
 const emailThreadSchema = new mongoose.Schema(
   {
@@ -10,6 +11,7 @@ const emailThreadSchema = new mongoose.Schema(
       type: String,
       unique: true,
       index: true,
+      default: () => crypto.randomUUID(),
     },
 
     lastMessageId: String,
