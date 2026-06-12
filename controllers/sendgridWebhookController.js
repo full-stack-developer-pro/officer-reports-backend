@@ -10,6 +10,17 @@ function normalizeMessageId(value) {
     .replace(/>$/, "")
     .trim();
 }
+ 
+function decodeQuotedPrintable(input) {
+  if (!input) return input;
+  // Remove soft line breaks
+  let out = input.replace(/=\r?\n/g, "");
+  // Decode =XX hex sequences
+  out = out.replace(/=([A-F0-9]{2})/gi, function (m, hex) {
+    return String.fromCharCode(parseInt(hex, 16));
+  });
+  return out;
+}
 
 function extractHeader(
   rawHeaders,
@@ -27,191 +38,126 @@ function extractHeader(
   );
 }
 
-// exports.receive = async (req, res) => {
-//   try {
-//     console.log("================================");
-//     console.log("SENDGRID INBOUND WEBHOOK");
-//     console.log("================================");
-
-//     console.log("BODY:");
-//     console.dir(req.body, { depth: null });
-
-//     console.log("FILES:");
-//     console.dir(req.files, { depth: null });
-
-//     return res.status(200).json({
-//       success: true,
-//     });
-//   } catch (error) {
-//     console.log(error);
-
-//     return res.status(500).json({
-//       success: false,
-//       message: error.message,
-//     });
-//   }
-// };
-
-exports.receive = async (
-  req,
-  res
-) => {
+exports.receive = async (req, res) => {
   try {
-    console.log(
-      "SENDGRID WEBHOOK"
-    );
-
     const body = req.body;
 
-    const from =
-      body.from || "";
+    const from = body.from || "";
+    const to = body.to || "";
+    const subject = body.subject || "";
+    const html = body.html || "";
+    const text = body.text || "";
 
-    const to =
-      body.to || "";
+    const rawEmail = body.email || "";
 
-    const subject =
-      body.subject || "";
+    const messageId = normalizeMessageId(
+      extractHeader(rawEmail, "Message-ID")
+    );
 
-    const html =
-      body.html || "";
-
-    const text =
-      body.text || "";
-
-    const rawHeaders =
-      body.headers || "";
-
-    const messageId =
-      normalizeMessageId(
-        extractHeader(
-          rawHeaders,
-          "Message-ID"
-        )
-      );
-
-    const inReplyTo =
-      normalizeMessageId(
-        extractHeader(
-          rawHeaders,
-          "In-Reply-To"
-        )
-      );
+    const inReplyTo = normalizeMessageId(
+      extractHeader(rawEmail, "In-Reply-To")
+    );
 
     const references =
-      extractHeader(
-        rawHeaders,
-        "References"
-      )
+      extractHeader(rawEmail, "References")
         ?.split(/\s+/)
-        ?.map(
-          normalizeMessageId
-        )
+        ?.map(normalizeMessageId)
         ?.filter(Boolean) || [];
 
-    const duplicate =
-      await EmailMessage.findOne({
-        messageId,
-      });
+    // Prevent duplicate inserts
+    if (messageId) {
+      const duplicate =
+        await EmailMessage.findOne({
+          messageId,
+        });
 
-    if (duplicate) {
-      return res.status(200).json({
-        success: true,
-        duplicate: true,
-      });
+      if (duplicate) {
+        return res.status(200).json({
+          success: true,
+          duplicate: true,
+        });
+      }
     }
 
     let thread = null;
 
+    // 1. Try In-Reply-To
     if (inReplyTo) {
       const parentMessage =
-        await EmailMessage.findOne(
-          {
-            messageId:
-              inReplyTo,
-          }
-        );
+        await EmailMessage.findOne({
+          messageId: inReplyTo,
+        });
 
       if (parentMessage) {
-        thread =
-          await EmailThread.findById(
-            parentMessage.thread
-          );
+        thread = await EmailThread.findById(
+          parentMessage.thread
+        );
       }
     }
 
-    if (!thread) {
-      thread =
-        await EmailThread.create({
-          subject,
-          participants: [
-            from,
-            process.env.SENDGRID_SENDER_EMAIL,
-          ],
-          threadKey: crypto.randomUUID(),
+    // 2. Try References
+    if (!thread && references.length) {
+      const parentMessage =
+        await EmailMessage.findOne({
+          messageId: {
+            $in: references,
+          },
+        }).sort({
+          createdAt: -1,
         });
-    } else if (!thread.threadKey) {
-      thread.threadKey = crypto.randomUUID();
+
+      if (parentMessage) {
+        thread = await EmailThread.findById(
+          parentMessage.thread
+        );
+      }
+    }
+
+    // 3. Create thread if not found
+    if (!thread) {
+      thread = await EmailThread.create({
+        subject,
+        participants: [
+          from,
+          process.env.SENDGRID_SENDER_EMAIL,
+        ],
+      });
     }
 
     const message =
       await EmailMessage.create({
         thread: thread._id,
-
         from,
-
         to:
           typeof to === "string"
-            ? to
-                .split(",")
-                .map((e) =>
-                  e.trim()
-                )
+            ? to.split(",").map((e) => e.trim())
             : [to],
-
         subject,
-
         text,
-
         html,
-
-        direction:
-          "inbound",
-
+        direction: "inbound",
         messageId,
-
         inReplyTo,
-
         references,
-
         raw: body,
       });
 
-    thread.lastMessageAt =
-      new Date();
-
-    thread.lastMessageId =
-      messageId;
+    thread.lastMessageAt = new Date();
+    thread.lastMessageId = messageId;
 
     await thread.save();
 
-    console.log(
-      "Inbound saved:",
-      message._id
-    );
-
     return res.status(200).json({
       success: true,
+      threadId: thread._id,
+      messageId,
     });
   } catch (error) {
-    console.log(
-      "Inbound error:",
-      error
-    );
+    console.error(error);
 
     return res.status(500).json({
       success: false,
-      message:
-        error.message,
+      message: error.message,
     });
   }
 };
