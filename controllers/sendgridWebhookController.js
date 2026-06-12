@@ -43,8 +43,10 @@ exports.receive = async (req, res) => {
 
     if (text) {
       try {
-        const { default: EmailReplyParser } = await import("email-reply-parser");
-        text = EmailReplyParser.parse_reply(text);
+        const emailReplyParserModule = await import("email-reply-parser");
+        const EmailReplyParser = emailReplyParserModule.default;
+        const parser = new EmailReplyParser();
+        text = parser.parseReply(text);
       } catch (err) {
         console.log("email-reply-parser warning:", err.message);
       }
