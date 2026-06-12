@@ -115,5 +115,5 @@ module.exports.set_routes = (app) => {
   app.use("/api/contract", contract);
   app.use("/api/booking", booking);
   app.use("/api/email", emailRoute);
-  app.use("/webhooks", brevoWebhooks);
+  app.use("/api/sendgrid", brevoWebhooks);
 };

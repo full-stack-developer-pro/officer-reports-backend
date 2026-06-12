@@ -1,7 +1,7 @@
 const axios = require("axios");
 const EmailThread = require("../models/emailThreadModel");
 const EmailMessage = require("../models/emailMessageModel");
-const brevoService = require("../services/brevoService");
+const sendgridService = require("../services/sendgridService");
 const crypto = require("crypto");
 
 function parseJsonField(field) {
@@ -97,7 +97,7 @@ exports.sendEmail = async (req, res) => {
         subject,
         participants: [
           ...(Array.isArray(to) ? to : [to]),
-          process.env.BREVO_SENDER_EMAIL,
+          process.env.SENDGRID_SENDER_EMAIL,
         ],
         threadKey,
       });
@@ -109,7 +109,7 @@ exports.sendEmail = async (req, res) => {
       .findOne({ thread: thread._id })
       .sort({ createdAt: -1 });
 
-    const resp = await brevoService.sendEmail({
+    const resp = await sendgridService.sendEmail({
       to,
       subject,
       text: emailText,
@@ -126,7 +126,7 @@ exports.sendEmail = async (req, res) => {
 
     const message = await EmailMessage.create({
       thread: thread._id,
-      from: process.env.BREVO_SENDER_EMAIL,
+      from: process.env.SENDGRID_SENDER_EMAIL,
       to: Array.isArray(to) ? to : [to],
       subject,
       text: emailText,
