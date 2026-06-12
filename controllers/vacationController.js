@@ -64,6 +64,7 @@ module.exports.vacationGetById = async (req, res) => {
 module.exports.getAllVacations = async (req, res) => {
     try {
         const getData = await Vacation.find()
+            .sort({ startDate: -1, endDate: -1 })
             .populate({
                 path: "userId",
                 select: "firstName lastName"
