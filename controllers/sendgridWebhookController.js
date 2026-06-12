@@ -12,21 +12,7 @@ function normalizeMessageId(value) {
     .trim();
 }
 
-function decodeQuotedPrintable(input) {
-  if (!input) return input;
-  // Remove soft line breaks
-  let out = input.replace(/=\r?\n/g, "");
-  // Decode =XX hex sequences
-  out = out.replace(/=([A-F0-9]{2})/gi, function (m, hex) {
-    return String.fromCharCode(parseInt(hex, 16));
-  });
-  return out;
-}
-
-function extractHeader(
-  rawHeaders,
-  name
-) {
+function extractHeader(rawHeaders, name) {
   const regex = new RegExp(
     `^${name}:\\s*(.+)$`,
     "im"
@@ -42,28 +28,29 @@ function extractHeader(
 exports.receive = async (req, res) => {
   try {
     const body = req.body;
-
     const from = body.from || "";
     const to = body.to || "";
     const subject = body.subject || "";
-    let html = body.html || "";
     let text = body.text || "";
+    let html = body.html || "";
 
-    if ((!html && !text) && body.email) {
+    if ((!text && !html) && body.email) {
+      const parsed = await simpleParser(body.email);
+
+      text = parsed.text || "";
+      html = parsed.html || "";
+    }
+
+    if (text) {
       try {
-        const { simpleParser } = require("mailparser");
-
-        const parsed = await simpleParser(body.email);
-
-        text = parsed.text || "";
-        html = parsed.html || "";
+        const { default: EmailReplyParser } = await import("email-reply-parser");
+        text = EmailReplyParser.parse_reply(text);
       } catch (err) {
-        console.error("MIME Parse Error:", err);
+        console.log("email-reply-parser warning:", err.message);
       }
     }
 
     const rawEmail = body.email || "";
-
     const messageId = normalizeMessageId(
       extractHeader(rawEmail, "Message-ID")
     );
@@ -72,18 +59,13 @@ exports.receive = async (req, res) => {
       extractHeader(rawEmail, "In-Reply-To")
     );
 
-    const references =
-      extractHeader(rawEmail, "References")
-        ?.split(/\s+/)
-        ?.map(normalizeMessageId)
-        ?.filter(Boolean) || [];
+    const references = extractHeader(rawEmail, "References")
+      ?.split(/\s+/)
+      ?.map(normalizeMessageId)
+      ?.filter(Boolean) || [];
 
-    // Prevent duplicate inserts
     if (messageId) {
-      const duplicate =
-        await EmailMessage.findOne({
-          messageId,
-        });
+      const duplicate = await EmailMessage.findOne({ messageId });
 
       if (duplicate) {
         return res.status(200).json({
@@ -94,8 +76,6 @@ exports.receive = async (req, res) => {
     }
 
     let thread = null;
-
-    // 1. Try In-Reply-To
     if (inReplyTo) {
       const parentMessage =
         await EmailMessage.findOne({
@@ -109,13 +89,10 @@ exports.receive = async (req, res) => {
       }
     }
 
-    // 2. Try References
     if (!thread && references.length) {
       const parentMessage =
         await EmailMessage.findOne({
-          messageId: {
-            $in: references,
-          },
+          messageId: { $in: references },
         }).sort({
           createdAt: -1,
         });
@@ -127,7 +104,6 @@ exports.receive = async (req, res) => {
       }
     }
 
-    // 3. Create thread if not found
     if (!thread) {
       thread = await EmailThread.create({
         subject,
@@ -165,7 +141,6 @@ exports.receive = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-
     return res.status(500).json({
       success: false,
       message: error.message,

@@ -44,7 +44,6 @@ async function sendEmail({
 
         const response = await sgMail.send(msg);
 
-        console.log("Email sent successfully via SendGrid:", response[0].statusCode);
         return { messageId: response[0].headers["x-message-id"] || messageId };
     } catch (error) {
         console.error("Error sending email via SendGrid:", error.message);

@@ -6,11 +6,9 @@ const sendgridService = require("../services/sendgridService");
 
 function parseJsonField(field) {
   if (!field) return null;
-
   if (Array.isArray(field)) {
     return field;
   }
-
   try {
     return JSON.parse(field);
   } catch (err) {
@@ -20,7 +18,6 @@ function parseJsonField(field) {
 
 function normalizeMessageId(value) {
   if (!value) return null;
-
   return value
     .replace(/^</, "")
     .replace(/>$/, "")
@@ -29,47 +26,29 @@ function normalizeMessageId(value) {
 
 async function fetchAttachmentContent(url) {
   if (!url) return null;
-
   const response = await axios.get(url, {
     responseType: "arraybuffer",
   });
 
-  return Buffer.from(
-    response.data,
-    "binary"
-  ).toString("base64");
+  return Buffer.from(response.data, "binary").toString("base64");
 }
 
 async function normalizeFileAttachment(file) {
   if (!file) return null;
 
-  const url =
-    file.path || file.secure_url;
-
-  const name =
-    file.originalname ||
-    file.filename ||
-    file.public_id ||
-    "attachment";
-
-  const contentType =
-    file.mimetype ||
-    file.contentType ||
-    file.type;
+  const url = file.path || file.secure_url;
+  const name = file.originalname || file.filename || file.public_id || "attachment";
+  const contentType = file.mimetype || file.contentType || file.type;
 
   let content = null;
 
   if (file.buffer) {
-    content =
-      file.buffer.toString("base64");
+    content = file.buffer.toString("base64");
   } else if (url) {
-    content =
-      await fetchAttachmentContent(url);
+    content = await fetchAttachmentContent(url);
   }
 
-  if (!content) {
-    return null;
-  }
+  if (!content) { return null }
 
   return {
     content,
@@ -79,10 +58,7 @@ async function normalizeFileAttachment(file) {
   };
 }
 
-exports.sendEmail = async (
-  req,
-  res
-) => {
+exports.sendEmail = async (req, res) => {
   try {
     const {
       to,
@@ -95,96 +71,53 @@ exports.sendEmail = async (
       contextId,
     } = req.body;
 
-    const emailText =
-      text || body || "";
+    const emailText = text || body || "";
 
-    const emailHtml =
-      html || body || "";
+    const emailHtml = html || body || "";
 
-    const parsedAttachments =
-      parseJsonField(rawAttachments) ||
-      rawAttachments;
+    const parsedAttachments = parseJsonField(rawAttachments) || rawAttachments;
 
-    const requestAttachments =
-      Array.isArray(parsedAttachments)
-        ? parsedAttachments
-            .filter(
-              (a) =>
-                a &&
-                a.content &&
-                (a.name || a.filename)
-            )
-            .map((a) => ({
-              content: a.content,
-              name:
-                a.name ||
-                a.filename,
-              contentType:
-                a.type ||
-                a.contentType,
-              url: a.url,
-            }))
-        : [];
+    const requestAttachments = Array.isArray(parsedAttachments) ? parsedAttachments
+      .filter((a) => a && a.content && (a.name || a.filename))
+      .map((a) => ({
+        content: a.content,
+        name: a.name || a.filename,
+        contentType: a.type || a.contentType,
+        url: a.url,
+      }))
+      : [];
 
     const fileAttachments =
       Array.isArray(req.files)
         ? (
-            await Promise.all(
-              req.files.map(
-                normalizeFileAttachment
-              )
-            )
-          ).filter(Boolean)
-        : [];
+          await Promise.all(req.files.map(normalizeFileAttachment))).filter(Boolean) : [];
 
-    const allAttachments = [
-      ...requestAttachments,
-      ...fileAttachments,
-    ];
+    const allAttachments = [...requestAttachments, ...fileAttachments];
 
     let thread = null;
 
-    if (threadId) {
-      thread =
-        await EmailThread.findById(
-          threadId
-        );
-    }
+    if (threadId) { thread = await EmailThread.findById(threadId) }
 
     if (!thread) {
-      thread =
-        await EmailThread.create({
-          subject,
-
-          participants: [
-            ...(Array.isArray(to)
-              ? to
-              : [to]),
-            process.env
-              .SENDGRID_SENDER_EMAIL,
-          ],
-
-          threadKey:
-            crypto.randomUUID(),
-        });
+      thread = await EmailThread.create({
+        subject,
+        participants: [...(Array.isArray(to) ? to : [to]),
+        process.env.SENDGRID_SENDER_EMAIL,
+        ],
+        threadKey: crypto.randomUUID(),
+      });
     }
 
-    const lastMessage =
-      await EmailMessage.findOne({
-        thread: thread._id,
-      }).sort({
-        createdAt: -1,
-      });
-
-    const messageId =
-      `<${crypto.randomUUID()}@reply.securitybasegroup.com>`;
+    const lastMessage = await EmailMessage.findOne({
+      thread: thread._id,
+    }).sort({ createdAt: -1 });
+    const messageId = `<${crypto.randomUUID()}@reply.securitybasegroup.com>`;
 
     let inReplyTo = null;
     let references = [];
 
     if (lastMessage) {
-      inReplyTo =
-        lastMessage.messageId;
+      inReplyTo = lastMessage.messageId;
 
       references = [
         ...(lastMessage.references ||
@@ -208,55 +141,21 @@ exports.sendEmail = async (
     const message =
       await EmailMessage.create({
         thread: thread._id,
-
         contextId,
-
-        from:
-          process.env
-            .SENDGRID_SENDER_EMAIL,
-
-        to:
-          Array.isArray(to)
-            ? to
-            : [to],
-
+        from: process.env.SENDGRID_SENDER_EMAIL,
+        to: Array.isArray(to) ? to : [to],
         subject,
-
         text: emailText,
-
         html: emailHtml,
-
-        attachments:
-          allAttachments.map(
-            (a) => ({
-              name: a.name,
-              contentType:
-                a.contentType,
-              url: a.url,
-            })
-          ),
-
-        direction:
-          "outbound",
-
-        messageId:
-          normalizeMessageId(
-            messageId
-          ),
-
+        attachments: allAttachments.map((a) => ({ name: a.name, contentType: a.contentType, url: a.url, })),
+        direction: "outbound",
+        messageId: normalizeMessageId(messageId),
         inReplyTo,
-
         references,
       });
 
-    thread.lastMessageAt =
-      new Date();
-
-    thread.lastMessageId =
-      normalizeMessageId(
-        messageId
-      );
-
+    thread.lastMessageAt = new Date();
+    thread.lastMessageId = normalizeMessageId(messageId);
     await thread.save();
 
     return res.status(201).json({
@@ -268,7 +167,6 @@ exports.sendEmail = async (
     });
   } catch (error) {
     console.log(error);
-
     return res.status(500).json({
       success: false,
       message: error.message,

@@ -7,19 +7,12 @@ const emailMessageSchema = new mongoose.Schema(
       ref: "EmailThread",
       required: true,
     },
-
     contextId: mongoose.Schema.Types.ObjectId,
-
     from: String,
-
     to: [String],
-
     subject: String,
-
     text: String,
-
     html: String,
-
     attachments: [
       {
         name: String,
@@ -27,32 +20,22 @@ const emailMessageSchema = new mongoose.Schema(
         url: String,
       },
     ],
-
     direction: {
       type: String,
       enum: ["inbound", "outbound"],
       required: true,
     },
-
     messageId: {
       type: String,
       index: true,
       unique: true,
       sparse: true,
     },
-
     inReplyTo: String,
-
     references: [String],
-
     raw: mongoose.Schema.Types.Mixed,
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-module.exports = mongoose.model(
-  "EmailMessage",
-  emailMessageSchema
-);
+module.exports = mongoose.model("EmailMessage", emailMessageSchema);
