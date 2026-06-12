@@ -1,6 +1,7 @@
 const EmailThread = require("../models/emailThreadModel");
 const EmailMessage = require("../models/emailMessageModel");
 const crypto = require("crypto");
+const { simpleParser } = require("mailparser");
 
 function normalizeMessageId(value) {
   if (!value) return null;
@@ -10,7 +11,7 @@ function normalizeMessageId(value) {
     .replace(/>$/, "")
     .trim();
 }
- 
+
 function decodeQuotedPrintable(input) {
   if (!input) return input;
   // Remove soft line breaks
@@ -45,8 +46,21 @@ exports.receive = async (req, res) => {
     const from = body.from || "";
     const to = body.to || "";
     const subject = body.subject || "";
-    const html = body.html || "";
-    const text = body.text || "";
+    let html = body.html || "";
+    let text = body.text || "";
+
+    if ((!html && !text) && body.email) {
+      try {
+        const { simpleParser } = require("mailparser");
+
+        const parsed = await simpleParser(body.email);
+
+        text = parsed.text || "";
+        html = parsed.html || "";
+      } catch (err) {
+        console.error("MIME Parse Error:", err);
+      }
+    }
 
     const rawEmail = body.email || "";
 
@@ -124,24 +138,21 @@ exports.receive = async (req, res) => {
       });
     }
 
-    const message =
-      await EmailMessage.create({
-        thread: thread._id,
-        from,
-        to:
-          typeof to === "string"
-            ? to.split(",").map((e) => e.trim())
-            : [to],
-        subject,
-        text,
-        html,
-        direction: "inbound",
-        messageId,
-        inReplyTo,
-        references,
-        raw: body,
-      });
-
+    const message = await EmailMessage.create({
+      thread: thread._id,
+      from,
+      to: typeof to === "string"
+        ? to.split(",").map(e => e.trim())
+        : [to],
+      subject,
+      text,
+      html,
+      direction: "inbound",
+      messageId,
+      inReplyTo,
+      references,
+      raw: body,
+    });
     thread.lastMessageAt = new Date();
     thread.lastMessageId = messageId;
 
