@@ -56,7 +56,7 @@ module.exports.set_routes = (app) => {
   const contract = require("../routes/contractRoute");
   const booking = require("../routes/bookingRoute");
   const emailRoute = require("../routes/emailRoute");
-  const brevoWebhooks = require("../routes/brevoWebhookRoute");
+  const sendgridWebhooks = require("../routes/sendgridWebhookRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/client", client);
@@ -115,5 +115,5 @@ module.exports.set_routes = (app) => {
   app.use("/api/contract", contract);
   app.use("/api/booking", booking);
   app.use("/api/email", emailRoute);
-  app.use("/api/sendgrid", brevoWebhooks);
+  app.use("/api/sendgrid", sendgridWebhooks);
 };
