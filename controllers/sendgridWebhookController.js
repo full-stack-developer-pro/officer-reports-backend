@@ -316,7 +316,7 @@ exports.receive = async (req, res) => {
       messageId,
       inReplyTo,
       references,
-      raw: body,
+      // raw: body,
     });
 
     thread.lastMessageAt = new Date();
