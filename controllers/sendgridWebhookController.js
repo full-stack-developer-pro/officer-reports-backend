@@ -182,9 +182,11 @@ exports.receive = async (req, res) => {
       text = parsed.text || "";
       html = parsed.html || "";
       const parsedAttachments = Array.isArray(parsed.attachments)
-        ? parsed.attachments
-            .map(normalizeParsedAttachment)
-            .filter(Boolean)
+        ? (
+          await Promise.all(
+            parsed.attachments.map(normalizeParsedAttachment)
+          )
+        ).filter(Boolean)
         : [];
       body.parsedAttachments = parsedAttachments;
     } else {
@@ -198,13 +200,13 @@ exports.receive = async (req, res) => {
     const requestAttachments = parseJsonField(body.attachments) || [];
     const normalizedRequestAttachments = Array.isArray(requestAttachments)
       ? requestAttachments
-          .filter((a) => a && (a.content || a.url))
-          .map((attachment) => ({
-            content: attachment.content,
-            name: attachment.name || attachment.filename || "attachment",
-            contentType: attachment.type || attachment.contentType,
-            url: attachment.url,
-          }))
+        .filter((a) => a && (a.content || a.url))
+        .map((attachment) => ({
+          content: attachment.content,
+          name: attachment.name || attachment.filename || "attachment",
+          contentType: attachment.type || attachment.contentType,
+          url: attachment.url,
+        }))
       : [];
     const fileAttachments = Array.isArray(req.files)
       ? (await Promise.all(req.files.map(normalizeFileAttachment))).filter(Boolean)
@@ -217,6 +219,11 @@ exports.receive = async (req, res) => {
       ...normalizedRequestAttachments,
       ...fileAttachments,
     ];
+
+    console.log(
+      "ATTACHMENTS =>",
+      JSON.stringify(allAttachments, null, 2)
+    );
 
     const messageId = normalizeMessageId(
       extractHeader(rawEmail, "Message-ID")
@@ -298,8 +305,8 @@ exports.receive = async (req, res) => {
       to:
         typeof to === "string"
           ? to
-              .split(",")
-              .map((email) => email.trim())
+            .split(",")
+            .map((email) => email.trim())
           : [to],
       subject,
       text,
