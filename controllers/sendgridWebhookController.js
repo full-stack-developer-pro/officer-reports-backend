@@ -2,6 +2,7 @@ const EmailThread = require("../models/emailThreadModel");
 const EmailMessage = require("../models/emailMessageModel");
 const { simpleParser } = require("mailparser");
 const cheerio = require("cheerio");
+const fs = require("fs");
 
 function normalizeMessageId(value) {
   if (!value) return null;
@@ -74,6 +75,60 @@ function cleanHtmlReply(html = "") {
   return cleaned.trim();
 }
 
+function parseJsonField(field) {
+  if (!field) return null;
+  if (Array.isArray(field)) return field;
+  try {
+    return JSON.parse(field);
+  } catch (err) {
+    return null;
+  }
+}
+
+async function normalizeFileAttachment(file) {
+  if (!file) return null;
+
+  const name =
+    file.originalname || file.filename || file.name || "attachment";
+  const contentType =
+    file.mimetype || file.contentType || file.type || "application/octet-stream";
+
+  let content = null;
+  if (file.buffer) {
+    content = file.buffer.toString("base64");
+  } else if (file.content) {
+    content = Buffer.isBuffer(file.content)
+      ? file.content.toString("base64")
+      : Buffer.from(file.content, "binary").toString("base64");
+  } else if (file.path && fs.existsSync(file.path)) {
+    content = fs.readFileSync(file.path).toString("base64");
+  }
+
+  if (!content) return null;
+
+  return {
+    content,
+    name,
+    contentType,
+    url: file.path || file.secure_url,
+  };
+}
+
+function normalizeParsedAttachment(attachment) {
+  if (!attachment) return null;
+  const content = attachment.content;
+  if (!content) return null;
+
+  return {
+    name: attachment.filename || attachment.name || "attachment",
+    contentType: attachment.contentType || attachment.type || "application/octet-stream",
+    content: Buffer.isBuffer(content)
+      ? content.toString("base64")
+      : Buffer.from(content, "binary").toString("base64"),
+    url: null,
+  };
+}
+
 exports.receive = async (req, res) => {
   try {
     const body = req.body;
@@ -81,6 +136,8 @@ exports.receive = async (req, res) => {
     const from = body.from || "";
     const to = body.to || "";
     const subject = body.subject || "";
+
+    const contextId = body.contextId || null;
 
     let text = "";
     let html = "";
@@ -92,6 +149,12 @@ exports.receive = async (req, res) => {
 
       text = parsed.text || "";
       html = parsed.html || "";
+      const parsedAttachments = Array.isArray(parsed.attachments)
+        ? parsed.attachments
+            .map(normalizeParsedAttachment)
+            .filter(Boolean)
+        : [];
+      body.parsedAttachments = parsedAttachments;
     } else {
       text = body.text || "";
       html = body.html || "";
@@ -99,6 +162,29 @@ exports.receive = async (req, res) => {
 
     text = cleanTextReply(text);
     html = cleanHtmlReply(html);
+
+    const requestAttachments = parseJsonField(body.attachments) || [];
+    const normalizedRequestAttachments = Array.isArray(requestAttachments)
+      ? requestAttachments
+          .filter((a) => a && (a.content || a.url))
+          .map((attachment) => ({
+            content: attachment.content,
+            name: attachment.name || attachment.filename || "attachment",
+            contentType: attachment.type || attachment.contentType,
+            url: attachment.url,
+          }))
+      : [];
+    const fileAttachments = Array.isArray(req.files)
+      ? (await Promise.all(req.files.map(normalizeFileAttachment))).filter(Boolean)
+      : [];
+    const parsedAttachments = Array.isArray(body.parsedAttachments)
+      ? body.parsedAttachments
+      : [];
+    const allAttachments = [
+      ...parsedAttachments,
+      ...normalizedRequestAttachments,
+      ...fileAttachments,
+    ];
 
     const messageId = normalizeMessageId(
       extractHeader(rawEmail, "Message-ID")
@@ -167,11 +253,15 @@ exports.receive = async (req, res) => {
           from,
           process.env.SENDGRID_SENDER_EMAIL,
         ],
+        contextId: contextId || null,
       });
     }
 
+    const finalContextId = contextId || (thread && thread.contextId) || null;
+
     const message = await EmailMessage.create({
       thread: thread._id,
+      contextId: finalContextId,
       from,
       to:
         typeof to === "string"
@@ -182,6 +272,7 @@ exports.receive = async (req, res) => {
       subject,
       text,
       html,
+      attachments: allAttachments,
       direction: "inbound",
       messageId,
       inReplyTo,

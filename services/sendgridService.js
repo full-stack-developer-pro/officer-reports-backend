@@ -15,7 +15,7 @@ async function sendEmail({
     try {
         const msg = {
             to: Array.isArray(to) ? to : [to],
-            from: SENDGRID_SENDER,
+            from: `Security Base Group<${SENDGRID_SENDER}>`,
             subject,
             text,
             html,

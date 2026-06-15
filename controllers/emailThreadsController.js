@@ -104,6 +104,7 @@ exports.sendEmail = async (req, res) => {
         participants: [...(Array.isArray(to) ? to : [to]),
         process.env.SENDGRID_SENDER_EMAIL,
         ],
+        contextId,
         threadKey: crypto.randomUUID(),
       });
     }

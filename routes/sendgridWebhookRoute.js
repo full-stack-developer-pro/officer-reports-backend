@@ -5,10 +5,6 @@ const multer = require("multer");
 
 const upload = multer();
 
-router.post(
-  "/inbound",
-  upload.any(),
-  Controller.receive
-);
+router.post("/inbound", upload.any(), Controller.receive);
 
 module.exports = router;
