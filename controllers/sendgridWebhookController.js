@@ -3,6 +3,14 @@ const EmailMessage = require("../models/emailMessageModel");
 const { simpleParser } = require("mailparser");
 const cheerio = require("cheerio");
 const fs = require("fs");
+const path = require("path");
+const cloudinary = require("cloudinary").v2;
+
+cloudinary.config({
+  cloud_name: process.env.CLOUD_NAME,
+  api_key: process.env.CLOUD_API_KEY,
+  api_secret: process.env.CLOUD_SECRET_KEY,
+});
 
 function normalizeMessageId(value) {
   if (!value) return null;
@@ -85,47 +93,71 @@ function parseJsonField(field) {
   }
 }
 
+async function uploadBufferToCloudinary(buffer, originalname, contentType) {
+  if (!buffer) return null;
+
+  const filename = originalname || `attachment-${Date.now()}`;
+  const extension = path.extname(filename).replace(".", "").toLowerCase();
+  const publicId = `${Date.now()}_${path.basename(filename, path.extname(filename))}`;
+
+  const uploadData = `data:${contentType || "application/octet-stream"};base64,${Buffer.isBuffer(buffer)
+    ? buffer.toString("base64")
+    : Buffer.from(buffer, "binary").toString("base64")}`;
+
+  const options = {
+    folder: "uploads",
+    resource_type: "auto",
+    public_id: publicId,
+  };
+
+  if (extension) {
+    options.format = ["jfif", "pjpeg", "pjp"].includes(extension) ? "jpg" : extension;
+  }
+
+  return cloudinary.uploader.upload(uploadData, options);
+}
+
 async function normalizeFileAttachment(file) {
   if (!file) return null;
 
-  const name =
-    file.originalname || file.filename || file.name || "attachment";
-  const contentType =
-    file.mimetype || file.contentType || file.type || "application/octet-stream";
+  const name = file.originalname || file.filename || file.name || "attachment";
+  const contentType = file.mimetype || file.contentType || file.type || "application/octet-stream";
+  let url = file.path || file.secure_url || file.url || null;
 
-  let content = null;
-  if (file.buffer) {
-    content = file.buffer.toString("base64");
-  } else if (file.content) {
-    content = Buffer.isBuffer(file.content)
-      ? file.content.toString("base64")
-      : Buffer.from(file.content, "binary").toString("base64");
-  } else if (file.path && fs.existsSync(file.path)) {
-    content = fs.readFileSync(file.path).toString("base64");
+  if (!url && file.buffer) {
+    const uploaded = await uploadBufferToCloudinary(file.buffer, name, contentType);
+    url = uploaded?.secure_url || uploaded?.url || null;
   }
 
-  if (!content) return null;
-
   return {
-    content,
     name,
     contentType,
-    url: file.path || file.secure_url,
+    url,
   };
 }
 
-function normalizeParsedAttachment(attachment) {
+async function normalizeParsedAttachment(attachment) {
   if (!attachment) return null;
   const content = attachment.content;
   if (!content) return null;
 
+  const name = attachment.filename || attachment.name || "attachment";
+  const contentType = attachment.contentType || attachment.type || "application/octet-stream";
+  let url = attachment.url || null;
+
+  if (!url) {
+    const buffer = Buffer.isBuffer(content)
+      ? content
+      : Buffer.from(content, "binary");
+
+    const uploaded = await uploadBufferToCloudinary(buffer, name, contentType);
+    url = uploaded?.secure_url || uploaded?.url || null;
+  }
+
   return {
-    name: attachment.filename || attachment.name || "attachment",
-    contentType: attachment.contentType || attachment.type || "application/octet-stream",
-    content: Buffer.isBuffer(content)
-      ? content.toString("base64")
-      : Buffer.from(content, "binary").toString("base64"),
-    url: null,
+    name,
+    contentType,
+    url,
   };
 }
 

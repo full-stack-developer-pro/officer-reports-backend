@@ -1,9 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const Controller = require("../controllers/sendgridWebhookController");
-const multer = require("multer");
-
-const upload = multer();
+const upload = require("../services/multerService");
 
 router.post("/inbound", upload.any(), Controller.receive);
 
