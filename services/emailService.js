@@ -1,4 +1,4 @@
-const brevo = require("@getbrevo/brevo");
+const sendgridService = require("./sendgridService");
 const moment = require("moment-timezone");
 const Officer = require("../models/officersModel");
 const Site = require("../models/sitesModel");
@@ -10,32 +10,12 @@ const { createNotification } = require("./notificationService");
 
 async function sendEmail(to, subject, htmlContent) {
   try {
-    const payload = {
-      sender: {
-        name: "Security Base Group",
-        email: process.env.BREVO_SENDER_EMAIL,
-      },
-      to: Array.isArray(to) ? to.map((email) => ({ email })) : [{ email: to }],
-      subject: subject,
-      htmlContent: htmlContent,
-    };
-
-    const response = await axios.post(
-      "https://api.brevo.com/v3/smtp/email",
-      payload,
-      {
-        headers: {
-          "api-key": process.env.BREVO_API_KEY,
-          "Content-Type": "application/json",
-        },
-      }
-    );
-
-    console.log(
-      "Email sent successfully:",
-      response.data.messageId || response.data
-    );
-    return response.data;
+        await sendgridService.sendEmail({
+            to,
+            subject,
+            html: htmlContent,
+        });
+        return true;
   } catch (error) {
     console.error(
       "Error sending email:",

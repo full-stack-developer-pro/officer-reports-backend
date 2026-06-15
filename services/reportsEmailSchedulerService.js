@@ -69,34 +69,18 @@ const reportModels = [
     },
 ];
 
+const sendgridService = require("./sendgridService");
+
 async function sendEmailAPI(to, subject, htmlContent) {
     try {
-        const payload = {
-            sender: {
-                name: "Security Base Group",
-                email: process.env.BREVO_SENDER_EMAIL,
-            },
-            to: Array.isArray(to)
-                ? to.map(email => ({ email }))
-                : [{ email: to }],
-            subject: subject,
-            htmlContent: htmlContent,
-        };
-
-         await axios.post(
-            "https://api.brevo.com/v3/smtp/email",
-            payload,
-            {
-                headers: {
-                    "api-key": process.env.BREVO_API_KEY,
-                    "Content-Type": "application/json",
-                },
-            }
-        );
+        await sendgridService.sendEmail({
+            to,
+            subject,
+            html: htmlContent,
+        });
         return true;
-
     } catch (error) {
-        console.error("Brevo API email error:", error.response?.data || error.message);
+        console.error("SendGrid email error:", error.response?.data || error.message);
         throw error;
     }
 }
