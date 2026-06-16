@@ -1289,9 +1289,32 @@ module.exports.clockAdd = async (req, res) => {
     });
 
     if (activeSessionForClock) {
+
+      let lastClockType = activeSessionForClock.lastClockType;
+
+      if (clockInType === 2) {
+        lastClockType = "end-lunch";
+      } else if (clockInType === 3) {
+        lastClockType = "end-break";
+      } else if (clockOutType === 2) {
+        lastClockType = "start-lunch";
+      } else if (clockOutType === 3) {
+        lastClockType = "start-break";
+      } else if (clockOutType === 1) {
+        lastClockType = "end-shift";
+      } else if (clockInType === 1) {
+        lastClockType = "start-shift";
+      }
+
       await ActiveSession.updateOne(
         { _id: activeSessionForClock._id },
-        { $addToSet: { clockIds: newClockIn._id } },
+        {
+          $addToSet: { clockIds: newClockIn._id },
+          $set: {
+            lastClockType,
+            lastActivity: new Date(),
+          },
+        }
       );
     }
 
