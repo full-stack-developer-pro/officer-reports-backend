@@ -1491,6 +1491,14 @@ module.exports.updateClock = async (req, res) => {
       let hasOverlap = false;
 
       for (const entry of existingEntries) {
+        if (
+          entry.clockOutType === 1 &&
+          entry.isComplete === true &&
+          !entry.outDate
+        ) {
+          continue;
+        }
+
         const session = await ActiveSession.findOne({
           clockIds: entry._id,
         }).populate({
@@ -1499,20 +1507,15 @@ module.exports.updateClock = async (req, res) => {
         });
 
         const firstClock = session?.clockIds?.[0];
+
         const existingStart = firstClock?.inDate || entry.inDate;
         const existingEnd = entry.outDate || MAX_DATE;
 
-        const overlap = newShiftStart < existingEnd && newShiftEnd > existingStart;
+        const overlap =
+          newShiftStart < existingEnd &&
+          newShiftEnd > existingStart;
 
         if (overlap) {
-          console.log("CONFLICT FOUND", {
-            updatingClockId: clock._id,
-            conflictingClockId: entry._id,
-            newShiftStart,
-            newShiftEnd,
-            existingStart,
-            existingEnd,
-          });
           hasOverlap = true;
           break;
         }
