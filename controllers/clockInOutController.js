@@ -1219,14 +1219,19 @@ module.exports.clockAdd = async (req, res) => {
         isActive: true,
       });
 
-      if (activeSession) {
-        if (activeSession.clientSiteId.toString() === clientSiteId) {
-          return res.status(400).json({
-            success: false,
-            message: "Officer already has an ongoing shift at this site.",
-            data: null,
-          });
-        } else {
+      if (clockInType === 1) {
+        if (activeSession) {
+          if (
+            activeSession.clientSiteId.toString() ===
+            clientSiteId.toString()
+          ) {
+            return res.status(400).json({
+              success: false,
+              message: "Officer already has an ongoing shift at this site.",
+              data: null,
+            });
+          }
+
           return res.status(400).json({
             success: false,
             message:
@@ -1235,39 +1240,29 @@ module.exports.clockAdd = async (req, res) => {
           });
         }
       }
+
+      if ([2, 3].includes(clockInType)) {
+        if (!activeSession) {
+          return res.status(400).json({
+            success: false,
+            message: "No active shift found. Please start a shift before ending lunch or break.",
+            data: null,
+          });
+        }
+
+        if (
+          activeSession.clientSiteId.toString() !==
+          clientSiteId.toString()
+        ) {
+          return res.status(400).json({
+            success: false,
+            message:
+              "Officer has an active shift at a different site.",
+            data: null,
+          });
+        }
+      }
     }
-
-    // const targetDate = inDateLocal.split("T")[0];
-
-    // const schedule = await Schedule.findOne({
-    //   officerId: userId,
-    //   siteId: clientSiteId,
-    //   $expr: {
-    //     $in: [
-    //       targetDate,
-    //       {
-    //         $map: {
-    //           input: "$dates",
-    //           as: "d",
-    //           in: {
-    //             $dateToString: {
-    //               format: "%Y-%m-%d",
-    //               date: "$$d.date",
-    //             },
-    //           },
-    //         },
-    //       },
-    //     ],
-    //   },
-    // });
-
-    // if (!schedule) {
-    //   return res.status(400).json({
-    //     success: false,
-    //     message: "Officer is not scheduled for this site on this date.",
-    //     data: null,
-    //   });
-    // }
 
     const newClockIn = new ClockInOut({
       userId,
@@ -1300,19 +1295,7 @@ module.exports.clockAdd = async (req, res) => {
       );
     }
 
-    if (!outDateLocal) {
-      const existingSession = await ActiveSession.findOne({
-        userId,
-        isActive: true,
-      });
-
-      if (existingSession) {
-        await ActiveSession.updateOne(
-          { _id: existingSession._id },
-          { isActive: false },
-        );
-      }
-
+    if (!outDateLocal && clockInType === 1) {
       const sessionToken = generateSessionToken();
 
       const newSession = new ActiveSession({
@@ -1330,6 +1313,37 @@ module.exports.clockAdd = async (req, res) => {
 
       newClockIn.sessionToken = sessionToken;
     }
+
+    // if (!outDateLocal) {
+    //   const existingSession = await ActiveSession.findOne({
+    //     userId,
+    //     isActive: true,
+    //   });
+
+    //   if (existingSession) {
+    //     await ActiveSession.updateOne(
+    //       { _id: existingSession._id },
+    //       { isActive: false },
+    //     );
+    //   }
+
+    //   const sessionToken = generateSessionToken();
+
+    //   const newSession = new ActiveSession({
+    //     userId,
+    //     clockInOutId: newClockIn._id,
+    //     clientSiteId,
+    //     sessionToken,
+    //     isActive: true,
+    //     lastClockType: "start-shift",
+    //     lastActivity: new Date(),
+    //     clockIds: [newClockIn._id],
+    //   });
+
+    //   await newSession.save();
+
+    //   newClockIn.sessionToken = sessionToken;
+    // }
 
     if (clockOutType === 1 && outDateUtc) {
       await createOrUpdateTimeSheet({
@@ -1354,6 +1368,38 @@ module.exports.clockAdd = async (req, res) => {
     res.status(500).json({ message: "Internal Server Error.", error, data: null });
   }
 };
+
+// const targetDate = inDateLocal.split("T")[0];
+
+// const schedule = await Schedule.findOne({
+//   officerId: userId,
+//   siteId: clientSiteId,
+//   $expr: {
+//     $in: [
+//       targetDate,
+//       {
+//         $map: {
+//           input: "$dates",
+//           as: "d",
+//           in: {
+//             $dateToString: {
+//               format: "%Y-%m-%d",
+//               date: "$$d.date",
+//             },
+//           },
+//         },
+//       },
+//     ],
+//   },
+// });
+
+// if (!schedule) {
+//   return res.status(400).json({
+//     success: false,
+//     message: "Officer is not scheduled for this site on this date.",
+//     data: null,
+//   });
+// }
 
 module.exports.updateClock = async (req, res) => {
   const { _id } = req.params;
