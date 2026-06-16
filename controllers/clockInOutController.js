@@ -1617,24 +1617,15 @@ module.exports.clockRecordDelete = async (req, res) => {
     });
 
     if (session) {
-      const clockIds = session.clockIds.map(id => id.toString());
-
-      const lastClockId = clockIds.length > 0 ? clockIds[clockIds.length - 1] : null;
-
       session.clockIds = session.clockIds.filter(
         id => id.toString() !== clockId.toString()
       );
 
-      if (
-        session.clockInOutId && session.clockInOutId.toString() === clockId.toString()
-      ) {
+      if (session.clockInOutId && session.clockInOutId.toString() === clockId.toString()) {
         session.clockInOutId = session.clockIds.length > 0 ? session.clockIds[0] : null;
       }
 
-      if (
-        session.isActive &&
-        lastClockId === clockId.toString()
-      ) {
+      if (session.clockIds.length === 0) {
         session.isActive = false;
         session.lastClockType = "end-shift";
         session.lastActivity = new Date();
