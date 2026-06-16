@@ -24,6 +24,24 @@ function normalizeMessageId(value) {
     .trim();
 }
 
+function getSenderEmail(contextModel) {
+  const defaultSender = process.env.SENDGRID_SENDER_EMAIL;
+
+  if (contextModel === "Officer") {
+    return process.env.SENDGRID_SENDER_EMAIL_OFFICER || defaultSender;
+  }
+
+  if (contextModel === "Job") {
+    return process.env.SENDGRID_SENDER_EMAIL_JOB || defaultSender;
+  }
+
+  if (contextModel === "Quote") {
+    return process.env.SENDGRID_SENDER_EMAIL_QUOTE || defaultSender;
+  }
+
+  return defaultSender;
+}
+
 async function fetchAttachmentContent(url) {
   if (!url) return null;
   const response = await axios.get(url, {
@@ -69,8 +87,10 @@ exports.sendEmail = async (req, res) => {
       attachments: rawAttachments,
       threadId,
       contextId,
+      contextModel,
     } = req.body;
 
+    const senderEmail = getSenderEmail(contextModel);
     const emailText = text || body || "";
 
     const emailHtml = html || body || "";
@@ -101,9 +121,7 @@ exports.sendEmail = async (req, res) => {
     if (!thread) {
       thread = await EmailThread.create({
         subject,
-        participants: [...(Array.isArray(to) ? to : [to]),
-        process.env.SENDGRID_SENDER_EMAIL,
-        ],
+        participants: [...(Array.isArray(to) ? to : [to]), senderEmail],
         contextId,
         threadKey: crypto.randomUUID(),
       });
@@ -132,18 +150,19 @@ exports.sendEmail = async (req, res) => {
       subject,
       text: emailText,
       html: emailHtml,
-      attachments:
-        allAttachments,
+      attachments: allAttachments,
       messageId,
       inReplyTo,
       references,
+      from: senderEmail,
     });
 
     const message =
       await EmailMessage.create({
         thread: thread._id,
         contextId,
-        from: process.env.SENDGRID_SENDER_EMAIL,
+        contextModel,
+        from: senderEmail,
         to: Array.isArray(to) ? to : [to],
         subject,
         text: emailText,

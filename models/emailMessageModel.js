@@ -8,6 +8,10 @@ const emailMessageSchema = new mongoose.Schema(
       required: true,
     },
     contextId: mongoose.Schema.Types.ObjectId,
+    contextModel: {
+      type: String,
+      enum: ["Officer", "Quote", "Job"],
+    },
     from: String,
     to: [String],
     subject: String,

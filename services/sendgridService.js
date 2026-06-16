@@ -11,11 +11,13 @@ async function sendEmail({
     messageId,
     inReplyTo,
     references,
+    from,
 }) {
     try {
+        const senderEmail = from || SENDGRID_SENDER;
         const msg = {
             to: Array.isArray(to) ? to : [to],
-            from: `Security Base Group<${SENDGRID_SENDER}>`,
+            from: `Security Base Group<${senderEmail}>`,
             subject,
             text,
             html,
