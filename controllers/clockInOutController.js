@@ -1505,6 +1505,14 @@ module.exports.updateClock = async (req, res) => {
         const overlap = newShiftStart < existingEnd && newShiftEnd > existingStart;
 
         if (overlap) {
+          console.log("CONFLICT FOUND", {
+            updatingClockId: clock._id,
+            conflictingClockId: entry._id,
+            newShiftStart,
+            newShiftEnd,
+            existingStart,
+            existingEnd,
+          });
           hasOverlap = true;
           break;
         }
