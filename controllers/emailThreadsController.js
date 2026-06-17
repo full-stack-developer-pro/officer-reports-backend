@@ -39,6 +39,10 @@ function getSenderEmail(contextModel) {
     return process.env.SENDGRID_SENDER_EMAIL_QUOTE || defaultSender;
   }
 
+  if (contextModel === "Individual") {
+    return process.env.SENDGRID_SENDER_EMAIL_OFFICER || defaultSender;
+  }
+
   return defaultSender;
 }
 
@@ -200,6 +204,74 @@ exports.getThreadByContextId = async (req, res) => {
 
     const messages = await EmailMessage.find({ contextId }).sort({ createdAt: 1 });
     res.json({ success: true, message: "Messages retrieved successfully", data: messages });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.getById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const emailMessage = await EmailMessage.findById(id)
+      .populate("participants", "name email");
+    res.json({ success: true, message: "Email retrieved successfully", data: emailMessage });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.getAllIndividualThreads = async (req, res) => {
+  try {
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 10;
+    const skip = (page - 1) * limit;
+
+    const { search } = req.query;
+
+    const query = {
+      contextId: null
+    };
+
+    if (search) {
+      query.$or = [
+        { subject: { $regex: search, $options: "i" } },
+        { to: { $regex: search, $options: "i" } },
+      ];
+    }
+
+    const [threads, total] = await Promise.all([
+      EmailMessage.find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      EmailMessage.countDocuments(query)
+    ]);
+
+    return res.json({
+      success: true,
+      message: "Individual threads retrieved successfully",
+      data: threads,
+      pagination: {
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit)
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message
+    });
+  }
+}
+
+exports.deleteMessage = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const deletedMessage = await EmailMessage.findByIdAndDelete(id);
+    res.json({ success: true, message: "Email deleted successfully", data: deletedMessage });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

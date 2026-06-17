@@ -6,5 +6,8 @@ const { checkUserAuth } = require("../middleware/auth");
 
 router.post("/send", checkUserAuth, upload.array("attachments"), emailThreadsController.sendEmail);
 router.get("/get/:contextId", checkUserAuth, emailThreadsController.getThreadByContextId);
+router.get("/getById/:id", checkUserAuth, emailThreadsController.getById);
+router.get("/getAllIndividualThreads", checkUserAuth, emailThreadsController.getAllIndividualThreads);
+router.delete("/delete/:id", checkUserAuth, emailThreadsController.deleteMessage);
 
 module.exports = router;

@@ -7,10 +7,13 @@ const emailMessageSchema = new mongoose.Schema(
       ref: "EmailThread",
       required: true,
     },
-    contextId: mongoose.Schema.Types.ObjectId,
+    contextId: {
+      type: mongoose.Schema.Types.ObjectId,
+      default: null,
+    },
     contextModel: {
       type: String,
-      enum: ["Officer", "Quote", "Job"],
+      enum: ["Officer", "Quote", "Job", "Individual"],
     },
     from: String,
     to: [String],
