@@ -282,8 +282,10 @@ exports.getByThreadId = async (req, res) => {
 exports.deleteMessage = async (req, res) => {
   try {
     const { threadId } = req.params;
-    const deletedMessage = await EmailMessage.deleteMany({ thread: threadId });
-    res.json({ success: true, message: "Emails deleted successfully", data: deletedMessage });
+    const deletedMessage = await EmailThread.deleteOne({ _id: threadId });
+
+    await EmailMessage.deleteMany({ thread: threadId });
+    res.json({ success: true, message: "Emails thread deleted successfully", data: deletedMessage });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
