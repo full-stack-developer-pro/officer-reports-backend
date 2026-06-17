@@ -1,6 +1,7 @@
 const Vacation = require("../models/vacationRequestModel");
 const Schedule = require('../models/scheduleModel');
 const response = require("../services/response");
+const moment = require("moment");
 const { sendVacationRequestNotification } = require("../services/emailService");
 
 module.exports.vacationRequestCreate = async (req, res) => {
@@ -61,35 +62,49 @@ module.exports.vacationGetById = async (req, res) => {
     }
 }
 
-module.exports.getAllVacations = async (req, res) => {
-    try {
-        const getData = await Vacation.find()
-            .sort({ startDate: -1, endDate: -1 })
-            .populate({
-                path: "userId",
-                select: "firstName lastName"
-            });
+exports.getAllVacations = async (req, res) => {
+  try {
+    const today = moment().format("YYYY-MM-DD");
 
-        if (!getData || getData.length === 0) {
-            return res.status(404).json({
-                success: false,
-                message: "Data Not Found.",
-                data: null,
-            });
-        } else {
-            return res.status(200).json({
-                success: true,
-                message: "Data retrieved successfully.",
-                data: getData,
-            });
-        }
-    } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
-            data: null,
-        });
-    }
+    const upcoming = await Vacation.find({
+      isDeleted: false,
+      endDate: { $gte: today }
+    })
+      .populate("userId", "firstName lastName")
+      .sort({ startDate: 1 })
+      .lean();
+
+    const past = await Vacation.find({
+      isDeleted: false,
+      endDate: { $lt: today }
+    })
+      .populate("userId", "firstName lastName")
+      .sort({ startDate: -1 })
+      .lean();
+
+    const vacationRequests = [
+      ...upcoming.map(item => ({
+        ...item,
+        requestType: "upcoming"
+      })),
+      ...past.map(item => ({
+        ...item,
+        requestType: "past"
+      }))
+    ];
+
+    return res.status(200).json({
+      success: true,
+      message: "Data retrieved successfully.",
+      data: vacationRequests
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Something went wrong.",
+      error: error.message
+    });
+  }
 };
 
 module.exports.getAllVacationsByUserId = async (req, res) => {
