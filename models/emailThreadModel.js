@@ -5,7 +5,14 @@ const emailThreadSchema = new mongoose.Schema(
   {
     subject: String,
     participants: [String],
-    contextId: mongoose.Schema.Types.ObjectId,
+    contextId: {
+      type: mongoose.Schema.Types.ObjectId,
+      default: null,
+    },
+    contextModel: {
+      type: String,
+      enum: ["Officer", "Quote", "Job", "Individual"],
+    },
     threadKey: {
       type: String,
       unique: true,

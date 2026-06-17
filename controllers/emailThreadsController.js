@@ -230,7 +230,8 @@ exports.getAllIndividualThreads = async (req, res) => {
     const { search } = req.query;
 
     const query = {
-      contextId: null
+      contextId: null,
+      contextModel: "Individual",
     };
 
     if (search) {
