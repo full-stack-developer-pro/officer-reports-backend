@@ -1503,12 +1503,14 @@ module.exports.updateClock = async (req, res) => {
           clockIds: entry._id,
         }).populate({
           path: "clockIds",
-          select: "inDate",
+          select: "inDate clockInType",
         });
 
-        const firstClock = session?.clockIds?.[0];
+        const sessionStart = session?.clockIds?.find(
+          (c) => c.clockInType === 1,
+        );
 
-        const existingStart = firstClock?.inDate || entry.inDate;
+        const existingStart = sessionStart?.inDate || session?.clockIds?.[0]?.inDate || entry.inDate;
         const existingEnd = entry.outDate || MAX_DATE;
 
         const overlap =

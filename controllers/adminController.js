@@ -554,16 +554,6 @@ module.exports.getStatistics = async (req, res) => {
               }
             },
             { $unwind: "$dates" },
-            // {
-            //   $match: {
-            //     $expr: {
-            //       $and: [
-            //         { $lte: ["$dates.startDateTime", "$$clockInTime"] },
-            //         { $gte: ["$dates.endDateTime", "$$clockInTime"] }
-            //       ]
-            //     }
-            //   }
-            // },
             {
               $match: {
                 $expr: {
@@ -641,31 +631,6 @@ module.exports.getStatistics = async (req, res) => {
               default: null
             }
           },
-          // shiftTimeOver: {
-          //   $cond: [
-          //     { $ne: ["$todaySchedule.endDateTime", null] },
-          //     {
-          //       $lt: ["$todaySchedule.endDateTime", "$now"]
-          //     },
-          //     {
-          //       $cond: [
-          //         {
-          //           $and: [
-          //             { $ne: ["$clock.inDate", null] },
-          //             {
-          //               $gt: [
-          //                 { $subtract: ["$now", "$clock.inDate"] },
-          //                 1000 * 60 * 60 * 12
-          //               ]
-          //             }
-          //           ]
-          //         },
-          //         true,
-          //         false
-          //       ]
-          //     }
-          //   ]
-          // },
           shiftTimeOver: {
             $cond: [
               {
@@ -847,6 +812,12 @@ module.exports.getStatistics = async (req, res) => {
 
     const pendingVacationRequestList = await Vacation.aggregate([
       { $match: { vacationRequestStatus: "Pending" } },
+      {
+        $sort: {
+          startDate: -1,
+          endDate: -1,
+        },
+      },
       {
         $lookup: {
           from: "officers",

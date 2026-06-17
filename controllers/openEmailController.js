@@ -20,31 +20,52 @@ exports.createOpenEmailLead = async (req, res) => {
 
 exports.getAllOpenEmailLeads = async (req, res) => {
     try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 10;
-        const skip = (page - 1) * limit;
-        const openEmailLeads = await OpenEmailLeads.find()
-            .sort({ createdAt: -1 })
-            .populate("followUpBy", "name")
-            .skip(skip)
-            .limit(limit);
+        const page = req.query.page ? parseInt(req.query.page) : null;
+        const limit = req.query.limit ? parseInt(req.query.limit) : null;
+
+        const filter = {};
+
+        const pipeline = [
+            { $match: filter },
+            {
+                $lookup: {
+                    from: "emailmessages",
+                    let: { leadId: "$_id" },
+                    pipeline: [
+                        { $match: { $expr: { $eq: ["$contextId", "$$leadId"] } } },
+                        { $sort: { createdAt: -1 } },
+                        { $limit: 1 },
+                        { $project: { direction: 1, createdAt: 1 } }
+                    ],
+                    as: "lastEmail"
+                }
+            },
+            {
+                $addFields: {
+                    needsAttention: { $eq: [{ $arrayElemAt: ["$lastEmail.direction", 0] }, "inbound"] },
+                    lastEmailDirection: { $arrayElemAt: ["$lastEmail.direction", 0] },
+                    lastEmailAt: { $arrayElemAt: ["$lastEmail.createdAt", 0] }
+                }
+            },
+            { $sort: { needsAttention: -1, createdAt: -1 } },
+            { $lookup: { from: "users", localField: "followUpBy", foreignField: "_id", as: "followUpBy" } },
+            { $unwind: { path: "$followUpBy", preserveNullAndEmptyArrays: true } },
+            { $project: { lastEmail: 0, "followUpBy.password": 0, "followUpBy.refreshToken": 0 } }
+        ];
+
+        if (page && limit) pipeline.push({ $skip: (page - 1) * limit }, { $limit: limit });
+
+        const openEmailLeads = await OpenEmailLeads.aggregate(pipeline);
+        const total = await OpenEmailLeads.countDocuments(filter);
 
         res.status(200).json({
             success: true,
             message: "Open email leads retrieved successfully.",
             data: openEmailLeads,
-            pagination: {
-                total: await OpenEmailLeads.countDocuments(),
-                page,
-                limit
-            }
+            pagination: page && limit ? { total, page, limit, totalPages: Math.ceil(total / limit) } : null
         });
     } catch (error) {
-        res.status(400).json({
-            success: false,
-            message: "Error retrieving open email leads.",
-            error: error.message
-        });
+        res.status(400).json({ success: false, message: "Error retrieving open email leads.", error: error.message });
     }
 };
 
@@ -147,11 +168,37 @@ exports.filterOpenEmailLeads = async (req, res) => {
             ];
         }
 
-        const openEmailLeads = await OpenEmailLeads.find(filter)
-            .sort({ createdAt: -1 })
-            .populate("followUpBy", "name")
-            .skip(skip)
-            .limit(limit);
+        const pipeline = [
+            { $match: filter },
+            {
+                $lookup: {
+                    from: "emailmessages",
+                    let: { leadId: "$_id" },
+                    pipeline: [
+                        { $match: { $expr: { $eq: ["$contextId", "$$leadId"] } } },
+                        { $sort: { createdAt: -1 } },
+                        { $limit: 1 },
+                        { $project: { direction: 1, createdAt: 1 } }
+                    ],
+                    as: "lastEmail"
+                }
+            },
+            {
+                $addFields: {
+                    needsAttention: { $eq: [{ $arrayElemAt: ["$lastEmail.direction", 0] }, "inbound"] },
+                    lastEmailDirection: { $arrayElemAt: ["$lastEmail.direction", 0] },
+                    lastEmailAt: { $arrayElemAt: ["$lastEmail.createdAt", 0] }
+                }
+            },
+            { $sort: { needsAttention: -1, createdAt: -1 } },
+            { $lookup: { from: "users", localField: "followUpBy", foreignField: "_id", as: "followUpBy" } },
+            { $unwind: { path: "$followUpBy", preserveNullAndEmptyArrays: true } },
+            { $project: { lastEmail: 0, "followUpBy.password": 0, "followUpBy.refreshToken": 0 } }
+        ];
+
+        pipeline.push({ $skip: skip }, { $limit: limit });
+
+        const openEmailLeads = await OpenEmailLeads.aggregate(pipeline);
 
         res.status(200).json({
             success: true,
