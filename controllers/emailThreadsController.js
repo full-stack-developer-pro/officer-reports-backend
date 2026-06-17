@@ -127,6 +127,7 @@ exports.sendEmail = async (req, res) => {
         subject,
         participants: [...(Array.isArray(to) ? to : [to]), senderEmail],
         contextId,
+        contextModel,
         threadKey: crypto.randomUUID(),
       });
     }
@@ -235,16 +236,16 @@ exports.getAllIndividualThreads = async (req, res) => {
     if (search) {
       query.$or = [
         { subject: { $regex: search, $options: "i" } },
-        { to: { $regex: search, $options: "i" } },
+        { participants: { $regex: search, $options: "i" } },
       ];
     }
 
     const [threads, total] = await Promise.all([
-      EmailMessage.find(query)
+      EmailThread.find(query)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
-      EmailMessage.countDocuments(query)
+      EmailThread.countDocuments(query)
     ]);
 
     return res.json({
@@ -266,6 +267,16 @@ exports.getAllIndividualThreads = async (req, res) => {
     });
   }
 }
+
+exports.getByThreadId = async (req, res) => {
+  try {
+    const { threadId } = req.params;
+    const messages = await EmailMessage.find({ thread: threadId }).sort({ createdAt: 1 });
+    res.json({ success: true, message: "Messages retrieved successfully", data: messages });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
 
 exports.deleteMessage = async (req, res) => {
   try {

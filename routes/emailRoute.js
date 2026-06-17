@@ -8,6 +8,7 @@ router.post("/send", checkUserAuth, upload.array("attachments"), emailThreadsCon
 router.get("/get/:contextId", checkUserAuth, emailThreadsController.getThreadByContextId);
 router.get("/getById/:id", checkUserAuth, emailThreadsController.getById);
 router.get("/getAllIndividualThreads", checkUserAuth, emailThreadsController.getAllIndividualThreads);
+router.get("/getByThreadId/:threadId", checkUserAuth, emailThreadsController.getByThreadId);
 router.delete("/delete/:id", checkUserAuth, emailThreadsController.deleteMessage);
 
 module.exports = router;
