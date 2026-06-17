@@ -9,6 +9,6 @@ router.get("/get/:contextId", checkUserAuth, emailThreadsController.getThreadByC
 router.get("/getById/:id", checkUserAuth, emailThreadsController.getById);
 router.get("/getAllIndividualThreads", checkUserAuth, emailThreadsController.getAllIndividualThreads);
 router.get("/getByThreadId/:threadId", checkUserAuth, emailThreadsController.getByThreadId);
-router.delete("/delete/:id", checkUserAuth, emailThreadsController.deleteMessage);
+router.delete("/delete/:threadId", checkUserAuth, emailThreadsController.deleteMessage);
 
 module.exports = router;
