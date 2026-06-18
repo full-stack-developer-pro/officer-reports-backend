@@ -1,6 +1,8 @@
 const EmailThread = require("../models/emailThreadModel");
 const EmailMessage = require("../models/emailMessageModel");
 const NotificationService = require("../services/notificationService");
+const Officer = require("../models/officersModel");
+const UserToken = require("../models/fcmTokenModel");
 const { simpleParser } = require("mailparser");
 const cheerio = require("cheerio");
 const fs = require("fs");
@@ -324,88 +326,116 @@ exports.receive = async (req, res) => {
 
     await thread.save();
 
-    // let roles = [];
+    let roles = [];
 
-    // switch (thread.contextModel) {
-    //   case "Officer":
-    //   case "Individual":
-    //     roles = ["admin", "superadmin"];
-    //     break;
+    switch (thread.contextModel) {
+      case "Officer":
+      case "Individual":
+        roles = ["admin", "superadmin"];
+        break;
 
-    //   case "Quote":
-    //     roles = ["leadAdmin"];
-    //     break;
+      case "Quote":
+      case "QuoteIndividual":
+        roles = ["leadAdmin"];
+        break;
 
-    //   case "Job":
-    //     roles = ["jobAdmin"];
-    //     break;
+      case "Job":
+      case "JobIndividual":
+        roles = ["jobAdmin"];
+        break;
 
-    //   default:
-    //     roles = [];
-    // }
+      default:
+        roles = [];
+    }
 
-    // if (roles.length) {
-    //   const admins = await Officer.find({
-    //     role: { $in: roles },
-    //   }).select("_id");
+    if (roles.length) {
+      const admins = await Officer.find({
+        role: { $in: roles },
+      }).select("_id");
 
-    //   const adminIds = admins.map(admin => admin._id);
+      const adminIds = admins.map(admin => admin._id);
 
-    //   const adminTokens = await UserToken.find({
-    //     userId: { $in: adminIds },
-    //   });
+      const adminTokens = await UserToken.find({
+        userId: { $in: adminIds },
+      });
 
-    //   const tokensList = adminTokens
-    //     .map(token => token.fcmToken)
-    //     .filter(Boolean);
+      const tokensList = adminTokens
+        .map(token => token.fcmToken)
+        .filter(Boolean);
 
-    //   if (tokensList.length) {
+      if (tokensList.length) {
 
-    //     const title = `📧 New Email Received`;
+        const title = `📧 New Email Received`;
 
-    //     const bodyText =
-    //       `${from || "Someone"} sent an email${subject ? `: ${subject}` : ""
-    //       }`;
+        const bodyText =
+          `${from || "Someone"} sent an email${subject ? `: ${subject}` : ""
+          }`;
 
-    //     const dataPayload = {
-    //       type: "email_received",
-    //       contextModel: thread.contextModel,
-    //       contextId: thread.contextId?.toString(),
-    //       threadId: thread._id.toString(),
-    //       messageId: message._id.toString(),
-    //       from,
-    //       subject,
-    //     };
+        const dataPayload = {
+          type: "email_received",
+          contextModel: thread.contextModel,
+          contextId: thread.contextId?.toString(),
+          threadId: thread._id.toString(),
+          messageId: message._id.toString(),
+          from,
+          subject,
+        };
 
-    //     let link = "";
+        const linkType = thread.notificationLinkType;
 
-    //     switch (thread.contextModel) {
-    //       case "Officer":
-    //       case "Individual":
-    //         link =
-    //           `https://officer-apps.vercel.app/email-thread/${thread._id}`;
-    //         break;
+        let link = "";
 
-    //       case "Quote":
-    //         link =
-    //           `https://officer-apps.vercel.app/leads/${thread.contextId}`;
-    //         break;
+        switch (linkType) {
+          case "Officer":
+            link = `https://officer-apps.vercel.app/officers/manage-officers?open=${id}`;
+            break;
 
-    //       case "Job":
-    //         link =
-    //           `https://officer-apps.vercel.app/jobs/${thread.contextId}`;
-    //         break;
-    //     }
+          case "Client":
+            link = `https://officer-apps.vercel.app/clients-site?open=${id}`;
+            break;
 
-    //     await NotificationService.sendToTokens(
-    //       tokensList,
-    //       title,
-    //       bodyText,
-    //       dataPayload,
-    //       link
-    //     );
-    //   }
-    // }
+          case "Individual":
+            link = `https://officer-apps.vercel.app/officers/email-threads?open=${id}`;
+            break;
+
+          case "Quote":
+            link = `https://sbg-leads-panel.vercel.app/quote-submissions?open=${id}`;
+            break;
+
+          case "Job":
+            link = `https://sbg-job-requests-panel.vercel.app/job-quotes?open=${id}`;
+            break;
+
+          case "PhoneCall":
+            link = `https://sbg-leads-panel.vercel.app/phone-call-leads?open=${id}`;
+            break;
+
+          case "EmailEnquiry":
+            link = `https://sbg-leads-panel.vercel.app/email-enquiry-leads?open=${id}`;
+            break;
+
+          case "OpenEmail":
+            link = `https://sbg-leads-panel.vercel.app/open-emails-leads?open=${id}`;
+            break;
+
+          case "JobIndividual":
+            link = `https://sbg-job-requests-panel.vercel.app/email-threads?open=${id}`;
+            break;
+
+          case "QuoteIndividual":
+            link = `https://sbg-leads-panel.vercel.app/email-threads?open=${id}`;
+            break;
+        }
+
+        await NotificationService.sendToTokens(
+          tokensList,
+          title,
+          bodyText,
+          dataPayload,
+          link
+        );
+      }
+    }
 
     return res.status(200).json({
       success: true,
