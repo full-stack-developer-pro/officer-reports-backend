@@ -10,5 +10,6 @@ router.get("/getById/:id", checkUserAuth, emailThreadsController.getById);
 router.get("/getAllIndividualThreads", checkUserAuth, emailThreadsController.getAllIndividualThreads);
 router.get("/getByThreadId/:threadId", checkUserAuth, emailThreadsController.getByThreadId);
 router.delete("/delete/:threadId", checkUserAuth, emailThreadsController.deleteMessage);
+router.get("/getJobAndQuoteThreads", checkUserAuth, emailThreadsController.getJobAndQuoteThreads);
 
 module.exports = router;

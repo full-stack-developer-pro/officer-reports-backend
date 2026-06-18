@@ -43,6 +43,14 @@ function getSenderEmail(contextModel) {
     return process.env.SENDGRID_SENDER_EMAIL_OFFICER || defaultSender;
   }
 
+  if (contextModel === "JobIndividual") {
+    return process.env.SENDGRID_SENDER_EMAIL_JOB || defaultSender;
+  }
+
+  if (contextModel === "QuoteIndividual") {
+    return process.env.SENDGRID_SENDER_EMAIL_QUOTE || defaultSender;
+  }
+
   return defaultSender;
 }
 
@@ -288,5 +296,33 @@ exports.deleteMessage = async (req, res) => {
     res.json({ success: true, message: "Emails thread deleted successfully", data: deletedMessage });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.getJobAndQuoteThreads = async (req, res) => {
+  try {
+    const { contextModel } = req.query;
+
+    if (!["JobIndividual", "QuoteIndividual"].includes(contextModel)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid contextModel. Must be 'JobIndividual' or 'QuoteIndividual'.",
+      });
+    }
+
+    const threads = await EmailThread.find({ contextModel })
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      message: "Threads retrieved successfully.",
+      data: threads,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message,
+    });
   }
 };

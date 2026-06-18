@@ -1,5 +1,6 @@
 const EmailThread = require("../models/emailThreadModel");
 const EmailMessage = require("../models/emailMessageModel");
+const NotificationService = require("../services/notificationService");
 const { simpleParser } = require("mailparser");
 const cheerio = require("cheerio");
 const fs = require("fs");
@@ -316,13 +317,95 @@ exports.receive = async (req, res) => {
       messageId,
       inReplyTo,
       references,
-      // raw: body,
     });
 
     thread.lastMessageAt = new Date();
     thread.lastMessageId = messageId;
 
     await thread.save();
+
+    // let roles = [];
+
+    // switch (thread.contextModel) {
+    //   case "Officer":
+    //   case "Individual":
+    //     roles = ["admin", "superadmin"];
+    //     break;
+
+    //   case "Quote":
+    //     roles = ["leadAdmin"];
+    //     break;
+
+    //   case "Job":
+    //     roles = ["jobAdmin"];
+    //     break;
+
+    //   default:
+    //     roles = [];
+    // }
+
+    // if (roles.length) {
+    //   const admins = await Officer.find({
+    //     role: { $in: roles },
+    //   }).select("_id");
+
+    //   const adminIds = admins.map(admin => admin._id);
+
+    //   const adminTokens = await UserToken.find({
+    //     userId: { $in: adminIds },
+    //   });
+
+    //   const tokensList = adminTokens
+    //     .map(token => token.fcmToken)
+    //     .filter(Boolean);
+
+    //   if (tokensList.length) {
+
+    //     const title = `📧 New Email Received`;
+
+    //     const bodyText =
+    //       `${from || "Someone"} sent an email${subject ? `: ${subject}` : ""
+    //       }`;
+
+    //     const dataPayload = {
+    //       type: "email_received",
+    //       contextModel: thread.contextModel,
+    //       contextId: thread.contextId?.toString(),
+    //       threadId: thread._id.toString(),
+    //       messageId: message._id.toString(),
+    //       from,
+    //       subject,
+    //     };
+
+    //     let link = "";
+
+    //     switch (thread.contextModel) {
+    //       case "Officer":
+    //       case "Individual":
+    //         link =
+    //           `https://officer-apps.vercel.app/email-thread/${thread._id}`;
+    //         break;
+
+    //       case "Quote":
+    //         link =
+    //           `https://officer-apps.vercel.app/leads/${thread.contextId}`;
+    //         break;
+
+    //       case "Job":
+    //         link =
+    //           `https://officer-apps.vercel.app/jobs/${thread.contextId}`;
+    //         break;
+    //     }
+
+    //     await NotificationService.sendToTokens(
+    //       tokensList,
+    //       title,
+    //       bodyText,
+    //       dataPayload,
+    //       link
+    //     );
+    //   }
+    // }
 
     return res.status(200).json({
       success: true,
