@@ -24,7 +24,7 @@ const sendToUser = async (userId, title, body, data = {}, link = null) => {
 
   const message = {
     token: userToken.fcmToken,
-    data: stringifyData({
+    data: sanitizeNotificationData({
       ...data,
       title,
       body,
@@ -67,7 +67,7 @@ const sendToMultipleUsers = async (
       title,
       body,
     },
-    data: stringifyData({
+    data: sanitizeNotificationData({
       ...data,
       title,
       body,
@@ -125,7 +125,7 @@ const sendToTokens = async (
       title,
       body,
     },
-    data: stringifyData({
+    data: sanitizeNotificationData({
       ...data,
       title,
       body,
@@ -168,11 +168,40 @@ const sendToTokens = async (
   return response;
 };
 
-const stringifyData = (data) => {
+const sanitizeNotificationData = (data = {}) => {
+  const reservedKeys = new Set([
+    "to",
+    "token",
+    "tokens",
+    "condition",
+    "topic",
+    "notification",
+    "android",
+    "apns",
+    "webpush",
+    "fcmOptions",
+    "messageId",
+    "ttl",
+    "priority",
+    "restrictedPackageName",
+    "collapseKey",
+    "contentAvailable",
+    "mutableContent",
+    "timeToLive",
+    "dryRun",
+    "from",
+  ]);
+
   const result = {};
+
   for (const key in data) {
-    result[key] = String(data[key]);
+    if (!reservedKeys.has(key)) {
+      result[key] = String(data[key]);
+    } else {
+      result[`data_${key}`] = String(data[key]);
+    }
   }
+
   return result;
 };
 
@@ -181,4 +210,5 @@ module.exports = {
   sendToUser,
   sendToMultipleUsers,
   sendToTokens,
+  sanitizeNotificationData,
 };
