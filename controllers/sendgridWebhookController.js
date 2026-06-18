@@ -387,43 +387,43 @@ exports.receive = async (req, res) => {
 
         switch (linkType) {
           case "Officer":
-            link = `https://officer-apps.vercel.app/officers/manage-officers?open=${id}`;
+            link = `https://officer-apps.vercel.app/officers/manage-officers?open=${thread.contextId}`;
             break;
 
           case "Client":
-            link = `https://officer-apps.vercel.app/clients-site?open=${id}`;
+            link = `https://officer-apps.vercel.app/clients-site?open=${thread.contextId}`;
             break;
 
           case "Individual":
-            link = `https://officer-apps.vercel.app/officers/email-threads?open=${id}`;
+            link = `https://officer-apps.vercel.app/officers/email-threads?open=${thread._id}`;
             break;
 
           case "Quote":
-            link = `https://sbg-leads-panel.vercel.app/quote-submissions?open=${id}`;
+            link = `https://sbg-leads-panel.vercel.app/quote-submissions?open=${thread.contextId}`;
             break;
 
           case "Job":
-            link = `https://sbg-job-requests-panel.vercel.app/job-quotes?open=${id}`;
+            link = `https://sbg-job-requests-panel.vercel.app/job-quotes?open=${thread.contextId}`;
             break;
 
           case "PhoneCall":
-            link = `https://sbg-leads-panel.vercel.app/phone-call-leads?open=${id}`;
+            link = `https://sbg-leads-panel.vercel.app/phone-call-leads?open=${thread.contextId}`;
             break;
 
           case "EmailEnquiry":
-            link = `https://sbg-leads-panel.vercel.app/email-enquiry-leads?open=${id}`;
+            link = `https://sbg-leads-panel.vercel.app/email-enquiry-leads?open=${thread.contextId}`;
             break;
 
           case "OpenEmail":
-            link = `https://sbg-leads-panel.vercel.app/open-emails-leads?open=${id}`;
+            link = `https://sbg-leads-panel.vercel.app/open-emails-leads?open=${thread.contextId}`;
             break;
 
           case "JobIndividual":
-            link = `https://sbg-job-requests-panel.vercel.app/email-threads?open=${id}`;
+            link = `https://sbg-job-requests-panel.vercel.app/email-threads?open=${thread._id}`;
             break;
 
           case "QuoteIndividual":
-            link = `https://sbg-leads-panel.vercel.app/email-threads?open=${id}`;
+            link = `https://sbg-leads-panel.vercel.app/email-threads?open=${thread._id}`;
             break;
         }
 
