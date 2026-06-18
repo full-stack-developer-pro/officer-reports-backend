@@ -15,6 +15,7 @@ const License = require("../models/licenseModel");
 const HourlyReport = require("../models/hourlyReportModel");
 const OfficerPhotos = require("../models/officerPhotosModel");
 const DisciplinaryAction = require("../models/disciplinaryActionReport");
+const AutomatedEmailModel = require("../models/automationEmailModel");
 const { deleteCloudinaryFiles } = require("./multerService");
 const { formatHoursAndMinutesByMinutes } = require("./helper");
 const TimeSheet = require("../models/timesheetModel");
@@ -753,124 +754,387 @@ async function checkLateOfficers() {
   }
 }
 
-let isBreakNotificationRunning = false;
+// let isBreakNotificationRunning = false;
 
-async function checkBreakNotTaken() {
-  isBreakNotificationRunning = true;
+// async function checkBreakNotTaken() {
+//   isBreakNotificationRunning = true;
 
+//   try {
+//     const nowPT = moment().tz("America/Los_Angeles");
+//     const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
+
+//     const minTime = nowFakeUTC.clone().add(120, "minutes").toDate();
+//     const maxTime = nowFakeUTC.clone().add(121, "minutes").toDate();
+
+//     const schedules = await Schedule.aggregate([
+//       { $unwind: "$dates" },
+//       {
+//         $match: {
+//           "dates.breakNotified": false,
+//           "dates.endDateTime": { $gte: minTime, $lt: maxTime },
+//         },
+//       },
+//       {
+//         $lookup: {
+//           from: "officers",
+//           localField: "officerId",
+//           foreignField: "_id",
+//           as: "officer",
+//         },
+//       },
+//       { $unwind: "$officer" },
+//       {
+//         $lookup: {
+//           from: "sites",
+//           localField: "siteId",
+//           foreignField: "_id",
+//           as: "site",
+//         },
+//       },
+//       { $unwind: "$site" },
+//       {
+//         $match: {
+//           "officer.isActive": true,
+//           "site.isActive": true,
+//         },
+//       },
+//     ]);
+
+//     const breakList = [];
+
+//     for (const sch of schedules) {
+//       const d = sch.dates;
+
+//       const updated = await Schedule.updateOne(
+//         {
+//           _id: sch._id,
+//           "dates._id": d._id,
+//           "dates.breakNotified": false,
+//         },
+//         {
+//           $set: {
+//             "dates.$.breakNotified": true,
+//           },
+//         }
+//       );
+
+//       if (!updated.modifiedCount) {
+//         continue;
+//       }
+
+//       const activeSession = await ActiveSession.findOne({
+//         userId: sch.officerId,
+//         clientSiteId: sch.siteId,
+//         isActive: true,
+//       });
+
+//       if (!activeSession) {
+//         continue;
+//       }
+
+//       if (
+//         !activeSession.clockIds ||
+//         !activeSession.clockIds.length
+//       ) {
+//         continue;
+//       }
+
+//       const breakExists = await ClockInOut.exists({
+//         _id: {
+//           $in: activeSession.clockIds,
+//         },
+//         clockOutType: {
+//           $in: [2, 3],
+//         },
+//       });
+
+//       if (breakExists) {
+//         continue;
+//       }
+
+//       breakList.push({
+//         officerName: `${sch.officer.firstName} ${sch.officer.lastName}`,
+//         phoneNumber: sch.officer.phoneNumber,
+//         email: sch.officer.email,
+//         siteName: sch.site.siteName,
+//         shiftEnd: d.endDateTime,
+//         officerId: sch.officerId,
+//         siteId: sch.siteId,
+//       });
+//     }
+
+//     if (breakList.length) {
+//       await emailService.sendBreakNotification(
+//         breakList,
+//         nowPT
+//       );
+//     }
+//   } catch (err) {
+//     console.error("Break notification error:", err);
+//   } finally {
+//     isBreakNotificationRunning = false;
+//   }
+// }
+
+let isLunchBreakNotificationRunning = false;
+
+async function checkLunchBreakNotTaken() {
+  if (isLunchBreakNotificationRunning) {
+    return;
+  }
+
+  isLunchBreakNotificationRunning = true;
   try {
+    const automatedEmail = await AutomatedEmailModel.findOne({ type: "lunch" });
+
+    if (!automatedEmail || !automatedEmail.shiftHourTimings?.length) { return }
+
     const nowPT = moment().tz("America/Los_Angeles");
     const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
 
-    const minTime = nowFakeUTC.clone().add(120, "minutes").toDate();
-    const maxTime = nowFakeUTC.clone().add(121, "minutes").toDate();
+    const activeSessions = await ActiveSession.find({
+      isActive: true,
+      clockIds: {
+        $exists: true,
+        $ne: []
+      }
+    });
 
-    const schedules = await Schedule.aggregate([
-      { $unwind: "$dates" },
-      {
-        $match: {
-          "dates.breakNotified": false,
-          "dates.endDateTime": { $gte: minTime, $lt: maxTime },
-        },
-      },
-      {
-        $lookup: {
-          from: "officers",
-          localField: "officerId",
-          foreignField: "_id",
-          as: "officer",
-        },
-      },
-      { $unwind: "$officer" },
-      {
-        $lookup: {
-          from: "sites",
-          localField: "siteId",
-          foreignField: "_id",
-          as: "site",
-        },
-      },
-      { $unwind: "$site" },
-      {
-        $match: {
-          "officer.isActive": true,
-          "site.isActive": true,
-        },
-      },
-    ]);
+    for (const session of activeSessions) {
+      const schedule = await Schedule.findOne({
+        officerId: session.userId,
+        siteId: session.clientSiteId
+      }).populate("officerId").populate("siteId");
 
-    const breakList = [];
+      if (!schedule || !schedule.officerId || !schedule.siteId) {
+        continue;
+      }
 
-    for (const sch of schedules) {
-      const d = sch.dates;
+      for (const dateObj of schedule.dates) {
+        try {
+          if (dateObj.lunchNotified) {
+            continue;
+          }
 
-      const updated = await Schedule.updateOne(
-        {
-          _id: sch._id,
-          "dates._id": d._id,
-          "dates.breakNotified": false,
-        },
-        {
-          $set: {
-            "dates.$.breakNotified": true,
-          },
+          const shiftStart = moment.utc(dateObj.startDateTime);
+          const shiftEnd = moment.utc(dateObj.endDateTime);
+          const shiftHours = shiftEnd.diff(shiftStart, "hours", true);
+          const timing = automatedEmail.shiftHourTimings.find(item => item.shiftHour === Math.round(shiftHours));
+
+          if (!timing) {
+            continue;
+          }
+
+          const notifyAt = shiftEnd.clone().subtract(timing.sendBeforeEndShift, "hours");
+
+          const minTime = nowFakeUTC.clone();
+          const maxTime = nowFakeUTC.clone().add(1, "minute");
+
+          if (notifyAt.isBefore(minTime) || notifyAt.isSameOrAfter(maxTime)) {
+            continue;
+          }
+
+          const breakExists = await ClockInOut.exists({
+            _id: { $in: session.clockIds },
+            clockOutType: 2
+          });
+
+          if (breakExists) {
+            continue;
+          }
+
+          if (!schedule.officerId.emailAddress?.trim()) {
+            await Schedule.updateOne(
+              {
+                _id: schedule._id,
+                "dates._id": dateObj._id,
+                "dates.lunchNotified": false
+              },
+              {
+                $set: {
+                  "dates.$.lunchNotified": true
+                }
+              }
+            );
+            continue;
+          }
+
+          const officerName = `${schedule.officerId.firstName} ${schedule.officerId.lastName}`;
+          let subject = automatedEmail.subject || "";
+          let content = automatedEmail.emailContent || "";
+          content = content.replace("{officerName}", officerName)
+
+          console.log("\n================ EMAIL PREVIEW ================");
+          console.log(`Officer        : ${officerName}`);
+          console.log(`Email          : ${schedule.officerId.emailAddress}`);
+          console.log(`Shift Start    : ${shiftStart.format("YYYY-MM-DD HH:mm:ss")}`);
+          console.log(`Shift End      : ${shiftEnd.format("YYYY-MM-DD HH:mm:ss")}`);
+          console.log(`Shift Hours    : ${shiftHours}`);
+          console.log(`Notify At      : ${notifyAt.format("YYYY-MM-DD HH:mm:ss")}`);
+          console.log(`Current Time   : ${nowFakeUTC.format("YYYY-MM-DD HH:mm:ss")}`);
+          console.log(`Subject        : ${subject}`);
+          console.log("Content:");
+          console.log(content);
+          console.log("===============================================\n");
+
+          // await emailService.sendMail({
+          //   to: schedule.officerId.emailAddress,
+          //   subject,
+          //   html: content
+          // });
+
+          await Schedule.updateOne(
+            {
+              _id: schedule._id,
+              "dates._id": dateObj._id,
+              "dates.lunchNotified": false
+            },
+            {
+              $set: {
+                "dates.$.lunchNotified": true
+              }
+            }
+          );
+
+          console.log(`Lunch email prepared for ${officerName}`);
         }
-      );
-
-      if (!updated.modifiedCount) {
-        continue;
+        catch (err) {
+          console.log("Lunch notification date error", err);
+        }
       }
+    }
+  }
+  catch (err) {
+    console.log("Break notification error", err);
+  }
+  finally {
+    isLunchBreakNotificationRunning = false;
+  }
+}
 
-      const activeSession = await ActiveSession.findOne({
-        userId: sch.officerId,
-        clientSiteId: sch.siteId,
-        isActive: true,
-      });
+let isBreakNotificationRunning = false;
+async function checkBreakNotTaken() {
+  if (isBreakNotificationRunning) {
+    return;
+  }
 
-      if (!activeSession) {
-        continue;
-      }
+  isBreakNotificationRunning = true;
+  try {
+    const automatedEmail = await AutomatedEmailModel.findOne({
+      type: "break"
+    });
 
-      if (
-        !activeSession.clockIds ||
-        !activeSession.clockIds.length
-      ) {
-        continue;
-      }
-
-      const breakExists = await ClockInOut.exists({
-        _id: {
-          $in: activeSession.clockIds,
-        },
-        clockOutType: {
-          $in: [2, 3],
-        },
-      });
-
-      if (breakExists) {
-        continue;
-      }
-
-      breakList.push({
-        officerName: `${sch.officer.firstName} ${sch.officer.lastName}`,
-        phoneNumber: sch.officer.phoneNumber,
-        email: sch.officer.email,
-        siteName: sch.site.siteName,
-        shiftEnd: d.endDateTime,
-        officerId: sch.officerId,
-        siteId: sch.siteId,
-      });
+    if (!automatedEmail) {
+      return;
     }
 
-    if (breakList.length) {
-      await emailService.sendBreakNotification(
-        breakList,
-        nowPT
-      );
+    const nowPT = moment().tz("America/Los_Angeles");
+    const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
+
+    const activeSessions = await ActiveSession.find({
+      isActive: true,
+      clockIds: { $exists: true, $ne: [] }
+    });
+
+    for (const session of activeSessions) {
+      const schedule = await Schedule.findOne({
+        officerId: session.userId,
+        siteId: session.clientSiteId
+      }).populate("officerId").populate("siteId");
+
+      if (!schedule || !schedule.officerId || !schedule.siteId) {
+        continue;
+      }
+
+      for (const dateObj of schedule.dates) {
+        try {
+          if (dateObj.breakNotified) {
+            continue;
+          }
+
+          const shiftEnd = moment.utc(dateObj.endDateTime);
+          const notifyAt = shiftEnd.clone().subtract(2, "hours");
+          const minTime = nowFakeUTC.clone();
+          const maxTime = nowFakeUTC.clone().add(1, "minute");
+
+          if (notifyAt.isBefore(minTime) || notifyAt.isSameOrAfter(maxTime)
+          ) {
+            continue;
+          }
+
+          const breakExists =
+            await ClockInOut.exists({
+              _id: { $in: session.clockIds },
+              clockOutType: 3
+            });
+
+          if (breakExists) {
+            continue;
+          }
+
+          if (!schedule.officerId.emailAddress?.trim()) {
+            await Schedule.updateOne(
+              {
+                _id: schedule._id,
+                "dates._id": dateObj._id,
+                "dates.breakNotified": false
+              },
+              {
+                $set: {
+                  "dates.$.breakNotified": true
+                }
+              }
+            );
+            continue;
+          }
+
+          const officerName = `${schedule.officerId.firstName} ${schedule.officerId.lastName}`;
+          const subject = automatedEmail.subject || "";
+          let content = automatedEmail.emailContent || "";
+          content = content.replace("{officerName}", officerName);
+
+          console.log("\n================ BREAK EMAIL PREVIEW ================");
+          console.log(`Officer        : ${officerName}`);
+          console.log(`Email          : ${schedule.officerId.emailAddress}`);
+          console.log(`Shift End      : ${shiftEnd.format("YYYY-MM-DD HH:mm:ss")}`);
+          console.log(`Notify At      : ${notifyAt.format("YYYY-MM-DD HH:mm:ss")}`);
+          console.log(`Current Time   : ${nowFakeUTC.format("YYYY-MM-DD HH:mm:ss")}`);
+          console.log(`Subject        : ${subject}`);
+          console.log("Content:");
+          console.log(content);
+          console.log("=====================================================\n");
+
+          // await emailService.sendMail({
+          //   to: schedule.officerId.emailAddress,
+          //   subject: automatedEmail.subject,
+          //   html: content
+          // });
+
+          await Schedule.updateOne(
+            {
+              _id: schedule._id,
+              "dates._id": dateObj._id,
+              "dates.breakNotified": false
+            },
+            {
+              $set: {
+                "dates.$.breakNotified": true
+              }
+            }
+          );
+
+          console.log(`Break email sent to ${officerName}`);
+        }
+        catch (err) {
+          console.log("Break notification date error", err);
+        }
+      }
     }
-  } catch (err) {
-    console.error("Break notification error:", err);
-  } finally {
+  }
+  catch (err) {
+    console.log("Break notification error", err);
+  }
+  finally {
     isBreakNotificationRunning = false;
   }
 }
@@ -1159,9 +1423,10 @@ async function autoEndOutgoingOfficerShift() {
 cron.schedule("* * * * *", async () => {
   await Promise.all([
     checkLateOfficers(),
-    checkBreakNotTaken(),
+    checkLunchBreakNotTaken(),
     checkClockOutMissed(),
     autoEndOutgoingOfficerShift(),
+    checkBreakNotTaken(),
     //checkClockOutReminderToOfficer()
   ]);
 });

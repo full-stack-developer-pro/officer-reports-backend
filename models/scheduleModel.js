@@ -46,6 +46,7 @@ const scheduleSchema = new mongoose.Schema({
             endDateTime: { type: Date },
             lateNotified: { type: Boolean, default: false },
             breakNotified: { type: Boolean, default: false },
+            lunchNotified: { type: Boolean, default: false },
             clockOutNotified: { type: Boolean, default: false },
             clockOutNotifiedToOfficer: { type: Boolean, default: false },
         },

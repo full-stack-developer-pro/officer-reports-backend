@@ -544,6 +544,10 @@ module.exports.endShift = async (req, res) => {
 
     if (clockOutType === 2 || clockOutType === 3) {
       try {
+        const notificationField = clockOutType === 2
+            ? "dates.$.lunchNotified"
+            : "dates.$.breakNotified";
+
         await Schedule.updateOne(
           {
             officerId: userId,
@@ -553,12 +557,16 @@ module.exports.endShift = async (req, res) => {
           },
           {
             $set: {
-              "dates.$.breakNotified": true,
+              [notificationField]: true,
             },
-          },
+          }
         );
+
       } catch (err) {
-        console.error("Error updating breakNotified:", err);
+        console.error(
+          `Error updating ${clockOutType === 2 ? "lunchNotified" : "breakNotified"}:`,
+          err
+        );
       }
     }
 
