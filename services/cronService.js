@@ -964,24 +964,11 @@ async function checkLunchBreakNotTaken() {
           let content = automatedEmail.emailContent || "";
           content = content.replace("{officerName}", officerName)
 
-          console.log("\n================ EMAIL PREVIEW ================");
-          console.log(`Officer        : ${officerName}`);
-          console.log(`Email          : ${schedule.officerId.emailAddress}`);
-          console.log(`Shift Start    : ${shiftStart.format("YYYY-MM-DD HH:mm:ss")}`);
-          console.log(`Shift End      : ${shiftEnd.format("YYYY-MM-DD HH:mm:ss")}`);
-          console.log(`Shift Hours    : ${shiftHours}`);
-          console.log(`Notify At      : ${notifyAt.format("YYYY-MM-DD HH:mm:ss")}`);
-          console.log(`Current Time   : ${nowFakeUTC.format("YYYY-MM-DD HH:mm:ss")}`);
-          console.log(`Subject        : ${subject}`);
-          console.log("Content:");
-          console.log(content);
-          console.log("===============================================\n");
-
-          // await emailService.sendMail({
-          //   to: schedule.officerId.emailAddress,
-          //   subject,
-          //   html: content
-          // });
+          await emailService.sendMail({
+            to: schedule.officerId.emailAddress,
+            subject,
+            html: content
+          });
 
           await Schedule.updateOne(
             {
@@ -1093,22 +1080,11 @@ async function checkBreakNotTaken() {
           let content = automatedEmail.emailContent || "";
           content = content.replace("{officerName}", officerName);
 
-          console.log("\n================ BREAK EMAIL PREVIEW ================");
-          console.log(`Officer        : ${officerName}`);
-          console.log(`Email          : ${schedule.officerId.emailAddress}`);
-          console.log(`Shift End      : ${shiftEnd.format("YYYY-MM-DD HH:mm:ss")}`);
-          console.log(`Notify At      : ${notifyAt.format("YYYY-MM-DD HH:mm:ss")}`);
-          console.log(`Current Time   : ${nowFakeUTC.format("YYYY-MM-DD HH:mm:ss")}`);
-          console.log(`Subject        : ${subject}`);
-          console.log("Content:");
-          console.log(content);
-          console.log("=====================================================\n");
-
-          // await emailService.sendMail({
-          //   to: schedule.officerId.emailAddress,
-          //   subject: automatedEmail.subject,
-          //   html: content
-          // });
+          await emailService.sendMail({
+            to: schedule.officerId.emailAddress,
+            subject: automatedEmail.subject,
+            html: content
+          });
 
           await Schedule.updateOne(
             {
