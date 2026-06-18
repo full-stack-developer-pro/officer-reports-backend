@@ -1,10 +1,11 @@
 const mongoose = require("mongoose");
 
-const AutomatedEmailSchema = new Schema({
+const AutomatedEmailSchema = new mongoose.Schema({
     type: {
         type: String,
         enum: ["lunch", "break"],
         required: true,
+        unique: true,
     },
     subject: {
         type: String,

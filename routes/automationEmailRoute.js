@@ -6,9 +6,6 @@ const auth = require("../services/roleService");
 
 
 app.post('/create', checkUserAuth, Controller.createAutomatedEmail);
-app.get('/getAll', checkUserAuth, Controller.getAllAutomatedEmails);
-app.get('/get/:id', checkUserAuth, Controller.getAutomatedEmailById);
-app.put('/update/:id', checkUserAuth, Controller.updateAutomatedEmail);
-app.delete('/delete/:id', checkUserAuth, Controller.deleteAutomatedEmail);
+app.get('/get', checkUserAuth, Controller.getAutomatedEmail);
 
 module.exports = (app);

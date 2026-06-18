@@ -51,7 +51,6 @@ const sendToMultipleUsers = async (
     userId: { $in: userIds },
   });
 
-  // Deduplicate tokens to avoid sending multiple notifications to the same device
   const tokens = [...new Set(tokensData.map((t) => t.fcmToken).filter(Boolean))];
 
   if (!tokens.length) return;
@@ -86,11 +85,11 @@ const sendToMultipleUsers = async (
     response.responses.forEach((result, index) => {
       if (!result.success) {
         const token = tokens[index];
-        console.error("FCM multicast sendToMultipleUsers failed:", {
-          token,
-          error: result.error?.code || result.error?.message,
-          message: result.error?.message,
-        });
+        // console.error("FCM multicast sendToMultipleUsers failed:", {
+        //   token,
+        //   error: result.error?.code || result.error?.message,
+        //   message: result.error?.message,
+        // });
         if (
           result.error?.code === "messaging/invalid-registration-token" ||
           result.error?.code === "messaging/registration-token-not-registered"

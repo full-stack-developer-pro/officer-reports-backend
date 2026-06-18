@@ -57,6 +57,7 @@ module.exports.set_routes = (app) => {
   const booking = require("../routes/bookingRoute");
   const emailRoute = require("../routes/emailRoute");
   const sendgridWebhooks = require("../routes/sendgridWebhookRoute");
+  const automationEmails = require("../routes/automationEmailRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/client", client);
@@ -116,4 +117,6 @@ module.exports.set_routes = (app) => {
   app.use("/api/booking", booking);
   app.use("/api/email", emailRoute);
   app.use("/api/sendgrid", sendgridWebhooks);
+  app.use("/api/automation-email", automationEmails);
+  
 };
