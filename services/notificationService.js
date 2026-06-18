@@ -87,13 +87,8 @@ const sendToTokens = async (
   link = null,
 ) => {
   const uniqueTokens = [...new Set(tokens.filter(Boolean))];
-  
-  if (!uniqueTokens.length) return;
 
-  const finalLink =
-    link ||
-    process.env.DEFAULT_NOTIFICATION_LINK ||
-    "https://officer-apps.vercel.app/";
+  if (!uniqueTokens.length) return;
 
   const message = {
     tokens: uniqueTokens,
@@ -101,21 +96,14 @@ const sendToTokens = async (
       ...data,
       title,
       body,
-      link: finalLink,
+      link: link || "",
     }),
-    webpush: {
-      fcmOptions: {
-        link: finalLink,
-      },
-    },
   };
-
-  console.log("Sending notification with message payload:", message);
 
   const response = await admin.messaging().sendEachForMulticast(message);
 
   console.log(
-    `Notification sent: ${response.successCount} successful, ${response.failureCount} failed.`,
+    `Notification sent: ${response.successCount} successful, ${response.failureCount} failed.`
   );
 
   return response;
