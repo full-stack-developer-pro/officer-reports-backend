@@ -63,6 +63,10 @@ const sendToMultipleUsers = async (
 
   const message = {
     tokens,
+    notification: {
+      title,
+      body,
+    },
     data: stringifyData({
       ...data,
       title,
@@ -76,7 +80,30 @@ const sendToMultipleUsers = async (
     },
   };
 
-  return await admin.messaging().sendEachForMulticast(message);
+  const response = await admin.messaging().sendEachForMulticast(message);
+
+  if (response.failureCount) {
+    response.responses.forEach((result, index) => {
+      if (!result.success) {
+        const token = tokens[index];
+        console.error("FCM multicast sendToMultipleUsers failed:", {
+          token,
+          error: result.error?.code || result.error?.message,
+          message: result.error?.message,
+        });
+        if (
+          result.error?.code === "messaging/invalid-registration-token" ||
+          result.error?.code === "messaging/registration-token-not-registered"
+        ) {
+          UserToken.deleteMany({ fcmToken: token }).catch((err) =>
+            console.error("Failed to delete invalid FCM token:", err)
+          );
+        }
+      }
+    });
+  }
+
+  return response;
 };
 
 const sendToTokens = async (
@@ -90,14 +117,25 @@ const sendToTokens = async (
 
   if (!uniqueTokens.length) return;
 
+  const finalLink = link || process.env.DEFAULT_NOTIFICATION_LINK || "";
+
   const message = {
     tokens: uniqueTokens,
+    notification: {
+      title,
+      body,
+    },
     data: stringifyData({
       ...data,
       title,
       body,
-      link: link || "",
+      link: finalLink,
     }),
+    webpush: {
+      fcmOptions: {
+        link: finalLink,
+      },
+    },
   };
 
   const response = await admin.messaging().sendEachForMulticast(message);
@@ -105,6 +143,27 @@ const sendToTokens = async (
   console.log(
     `Notification sent: ${response.successCount} successful, ${response.failureCount} failed.`
   );
+
+  if (response.failureCount) {
+    response.responses.forEach((result, index) => {
+      if (!result.success) {
+        const token = uniqueTokens[index];
+        console.error("FCM multicast sendToTokens failed:", {
+          token,
+          error: result.error?.code || result.error?.message,
+          message: result.error?.message,
+        });
+        if (
+          result.error?.code === "messaging/invalid-registration-token" ||
+          result.error?.code === "messaging/registration-token-not-registered"
+        ) {
+          UserToken.deleteMany({ fcmToken: token }).catch((err) =>
+            console.error("Failed to delete invalid FCM token:", err)
+          );
+        }
+      }
+    });
+  }
 
   return response;
 };
