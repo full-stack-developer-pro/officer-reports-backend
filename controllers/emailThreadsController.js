@@ -100,6 +100,7 @@ exports.sendEmail = async (req, res) => {
       threadId,
       contextId,
       contextModel,
+      notificationLinkType
     } = req.body;
 
     const senderEmail = getSenderEmail(contextModel);
@@ -136,6 +137,7 @@ exports.sendEmail = async (req, res) => {
         participants: [...(Array.isArray(to) ? to : [to]), senderEmail],
         contextId,
         contextModel,
+        notificationLinkType,
         threadKey: crypto.randomUUID(),
       });
     }
@@ -175,6 +177,7 @@ exports.sendEmail = async (req, res) => {
         thread: thread._id,
         contextId,
         contextModel,
+        notificationLinkType,
         from: senderEmail,
         to: Array.isArray(to) ? to : [to],
         subject,
@@ -301,6 +304,9 @@ exports.deleteMessage = async (req, res) => {
 
 exports.getJobAndQuoteThreads = async (req, res) => {
   try {
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 10;
+    const skip = (page - 1) * limit;
     const { contextModel } = req.query;
 
     if (!["JobIndividual", "QuoteIndividual"].includes(contextModel)) {
@@ -311,12 +317,19 @@ exports.getJobAndQuoteThreads = async (req, res) => {
     }
 
     const threads = await EmailThread.find({ contextModel })
-      .lean();
+      .lean()
+      .skip(skip)
+      .limit(limit);
 
     return res.status(200).json({
       success: true,
       message: "Threads retrieved successfully.",
       data: threads,
+      pagination: {
+        page,
+        limit,
+        total: threads.length
+      }
     });
   } catch (error) {
     return res.status(500).json({
