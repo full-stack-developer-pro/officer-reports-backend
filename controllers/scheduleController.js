@@ -1,6 +1,7 @@
 const moment = require('moment-timezone');
 const Schedule = require('../models/scheduleModel');
 const Officer = require('../models/officersModel');
+const Vacation = require('../models/vacationRequestModel');
 const Site = require('../models/sitesModel');
 const response = require("../services/response");
 const { sendEmail } = require('../services/emailService');
@@ -11,7 +12,7 @@ const ClockInOut = require('../models/clockInOutModel');
 
 module.exports.createSchedule = async (req, res) => {
     try {
-        const { postItem, instruction, clientId, siteId, officerId, absentOfficerId, callOff, from, to, times } = req.body;
+        const { postItem, instruction, clientId, siteId, officerId, absentOfficerId, vacationId, callOff, from, to, times } = req.body;
 
         const fromMoment = moment.utc(from).startOf("day");
         const toMoment = moment.utc(to).endOf("day");
@@ -127,6 +128,15 @@ module.exports.createSchedule = async (req, res) => {
         });
 
         await schedule.save();
+
+        if (callOff && vacationId) {
+            const vacation = await Vacation.findById(vacationId);
+
+            if (vacation) {
+                vacation.relievingOfficerId = officerId;
+                await vacation.save();
+            }
+        }
 
         await Officer.findByIdAndUpdate(
             officerId,
