@@ -1,0 +1,182 @@
+const OfficerApplication = require("../models/officerApplicationModel");
+
+module.exports.addOfficerApplication = async (req, res) => {
+    try {
+        const {
+            name,
+            email,
+            phone,
+            city,
+            officerType,
+            schedules
+        } = req.body;
+
+        const addData = new OfficerApplication({
+            name,
+            email,
+            phone,
+            city,
+            officerType,
+            schedules
+        });
+
+        const savedData = await addData.save();
+
+        return res.status(201).json({
+            success: true,
+            message: "Officer application submitted successfully.",
+            data: savedData,
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};
+
+module.exports.getAllOfficerApplications = async (req, res) => {
+    try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+
+        const { search } = req.query;
+
+        let filter = {};
+
+        if (search) {
+            filter.$or = [
+                { name: { $regex: search, $options: "i" } },
+                { email: { $regex: search, $options: "i" } },
+                { city: { $regex: search, $options: "i" } }
+            ];
+        }
+
+        const total = await OfficerApplication.countDocuments(filter);
+
+        const applications = await OfficerApplication.find(filter)
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
+
+        return res.status(200).json({
+            success: true,
+            message: "Officer applications retrieved successfully.",
+            data: applications,
+            pagination: {
+                total,
+                page,
+                limit,
+                pages: Math.ceil(total / limit),
+            },
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};
+
+module.exports.getOfficerApplication = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const application = await OfficerApplication.findById(id);
+
+        if (!application) {
+            return res.status(404).json({
+                success: false,
+                message: "Application not found.",
+                data: null,
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Application retrieved successfully.",
+            data: application,
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};
+
+module.exports.updateOfficerApplicationStatus = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, email, phone, city, officerType, schedules } = req.body;
+
+        const updatedData = await OfficerApplication.findByIdAndUpdate(
+            id,
+            {
+                name,
+                email,
+                phone,
+                city,
+                officerType,
+                schedules
+            },
+            { new: true }
+        );
+
+        if (!updatedData) {
+            return res.status(404).json({
+                success: false,
+                message: "Application not found.",
+                data: null,
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Application status updated successfully.",
+            data: updatedData,
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};
+
+module.exports.deleteOfficerApplication = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const deletedData = await OfficerApplication.findByIdAndDelete(id);
+
+        if (!deletedData) {
+            return res.status(404).json({
+                success: false,
+                message: "Application not found.",
+                data: null,
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Application deleted successfully.",
+            data: deletedData,
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            data: null,
+        });
+    }
+};

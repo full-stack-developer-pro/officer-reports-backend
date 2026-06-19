@@ -178,7 +178,7 @@ module.exports.getAll = async (req, res) => {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
     const skip = (page - 1) * limit;
-    const { status, armedStatus, search, followUpStatus } = req.query;
+    const { status, armedStatus, search, followUpStatus, city } = req.query;
 
     let query = {};
 
@@ -192,6 +192,10 @@ module.exports.getAll = async (req, res) => {
 
     if (followUpStatus) {
       query.followUpStatus = followUpStatus;
+    }
+
+    if (city) {
+      query.city = city;
     }
 
     if (search) {
