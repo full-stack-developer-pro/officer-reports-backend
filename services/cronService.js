@@ -964,7 +964,7 @@ async function checkLunchBreakNotTaken() {
           let content = automatedEmail.emailContent || "";
           content = content.replace("{officerName}", officerName)
 
-          await emailService.sendMail({
+          await emailService.sendEmail({
             to: schedule.officerId.emailAddress,
             subject,
             html: content
@@ -1080,7 +1080,7 @@ async function checkBreakNotTaken() {
           let content = automatedEmail.emailContent || "";
           content = content.replace("{officerName}", officerName);
 
-          await emailService.sendMail({
+          await emailService.sendEmail({
             to: schedule.officerId.emailAddress,
             subject: automatedEmail.subject,
             html: content
