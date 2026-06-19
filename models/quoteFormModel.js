@@ -32,8 +32,10 @@ const quoteFormSchema = new mongoose.Schema({
         type: mongoose.Schema.ObjectId,
         ref: "FollowUpNames",
     },
-    contactPersons : [{
-        type: String,
+    contactPersons: [{
+        name: String,
+        email: String,
+        phone: String,
     }],
     followUpType: {
         type: String,
