@@ -685,7 +685,7 @@ module.exports.filter = async (req, res) => {
             },
             {
                 path: "officerId",
-                match: { isActive: true },
+                //match: { isActive: true },
                 select:
                     "firstName lastName userName emailAddress phoneNumber address1 city state postalCode country isActive isArmed"
             }
