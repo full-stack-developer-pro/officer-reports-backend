@@ -1495,63 +1495,6 @@ module.exports.updateClock = async (req, res) => {
       hoursBetween = formatHoursAndMinutesByMinutes(minutesBetween);
     }
 
-    const finalClockOutType = clockOutType !== undefined ? clockOutType : clock.clockOutType;
-
-    if (finalClockOutType === 1) {
-      const MAX_DATE = new Date("9999-12-31");
-      const newShiftStart = inDateUtc;
-      const newShiftEnd = outDateUtc || MAX_DATE;
-
-      const existingEntries = await ClockInOut.find({
-        userId: clock.userId,
-        _id: { $ne: clock._id },
-        clockOutType: 1,
-      });
-
-      let hasOverlap = false;
-
-      for (const entry of existingEntries) {
-        if (
-          entry.clockOutType === 1 &&
-          entry.isComplete === true &&
-          !entry.outDate
-        ) {
-          continue;
-        }
-
-        const session = await ActiveSession.findOne({
-          clockIds: entry._id,
-        }).populate({
-          path: "clockIds",
-          select: "inDate clockInType",
-        });
-
-        const sessionStart = session?.clockIds?.find(
-          (c) => c.clockInType === 1,
-        );
-
-        const existingStart = sessionStart?.inDate || session?.clockIds?.[0]?.inDate || entry.inDate;
-        const existingEnd = entry.outDate || MAX_DATE;
-
-        const overlap =
-          newShiftStart < existingEnd &&
-          newShiftEnd > existingStart;
-
-        if (overlap) {
-          hasOverlap = true;
-          break;
-        }
-      }
-
-      if (hasOverlap) {
-        return res.status(400).json({
-          success: false,
-          message: "Timesheet conflict detected. Please check the officer existing shift entries and update the time range accordingly.",
-          data: null,
-        });
-      }
-    }
-
     clock.inDateLocal = finalInLocal;
     clock.inDate = inDateUtc;
 

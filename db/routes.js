@@ -59,7 +59,7 @@ module.exports.set_routes = (app) => {
   const sendgridWebhooks = require("../routes/sendgridWebhookRoute");
   const automationEmails = require("../routes/automationEmailRoute");
   const officerApplication = require("../routes/officerApplicationRoute");
-  //const googleService = require("../routes/googleRoute");
+  const googleService = require("../routes/googleWorkspaceRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/client", client);
@@ -121,6 +121,6 @@ module.exports.set_routes = (app) => {
   app.use("/api/sendgrid", sendgridWebhooks);
   app.use("/api/automation-email", automationEmails);
   app.use("/api/officer-application", officerApplication);
-  //app.use("/api/google", googleService);
+  app.use("/api/google", googleService);
 
 };
