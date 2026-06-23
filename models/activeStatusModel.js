@@ -17,6 +17,10 @@ const activeSessionSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: "ClockInOut"
   }],
+  deletedClockIds: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "ClockInOut"
+  }],
   sessionToken: String,
   isActive: {
     type: Boolean,

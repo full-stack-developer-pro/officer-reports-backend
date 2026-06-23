@@ -283,11 +283,11 @@ module.exports.startShift = async (req, res) => {
 
       if (!dateObj) {
         const upcomingShift = schedule.dates.filter((d) =>
-            moment.utc(d.startDateTime).isAfter(nowFakeUTC)
-          ).sort((a, b) =>
-              moment.utc(a.startDateTime).valueOf() -
-              moment.utc(b.startDateTime).valueOf()
-          )[0];
+          moment.utc(d.startDateTime).isAfter(nowFakeUTC)
+        ).sort((a, b) =>
+          moment.utc(a.startDateTime).valueOf() -
+          moment.utc(b.startDateTime).valueOf()
+        )[0];
 
         if (upcomingShift) {
           const shiftStart = moment.utc(upcomingShift.startDateTime);
@@ -1593,6 +1593,19 @@ module.exports.clockRecordDelete = async (req, res) => {
     });
 
     if (session) {
+
+      if (!session.deletedClockIds) {
+        session.deletedClockIds = [];
+      }
+
+      if (
+        !session.deletedClockIds.some(
+          id => id.toString() === clockId.toString()
+        )
+      ) {
+        session.deletedClockIds.push(clockId);
+      }
+
       session.clockIds = session.clockIds.filter(
         id => id.toString() !== clockId.toString()
       );
