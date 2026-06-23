@@ -262,48 +262,59 @@ module.exports.startShift = async (req, res) => {
         }
       }
 
-      const todayStart = nowFakeUTC.clone().startOf("day").toDate();
-      const todayEnd = nowFakeUTC.clone().endOf("day").toDate();
-
       const schedule = await Schedule.findOne({
         officerId: userId,
         siteId: clientSiteId,
-        "dates.date": { $gte: todayStart, $lte: todayEnd },
       });
 
       if (!schedule) {
         return res.status(400).json({
           success: false,
-          message: "You are not scheduled for this site today.",
+          message: "No schedule found for this site.",
           data: null,
         });
       }
 
-      const dateObj = schedule.dates.find((d) =>
-        moment.utc(d.startDateTime).isSame(nowFakeUTC, "day"),
-      );
+      dateObj = schedule.dates.find((d) => {
+        const start = moment.utc(d.startDateTime);
+        const end = moment.utc(d.endDateTime);
+        return nowFakeUTC.isBetween(start, end, null, "[)");
+      });
+
+      if (!dateObj) {
+        const upcomingShift = schedule.dates.filter((d) =>
+            moment.utc(d.startDateTime).isAfter(nowFakeUTC)
+          ).sort((a, b) =>
+              moment.utc(a.startDateTime).valueOf() -
+              moment.utc(b.startDateTime).valueOf()
+          )[0];
+
+        if (upcomingShift) {
+          const shiftStart = moment.utc(upcomingShift.startDateTime);
+          const allowedStartTime = shiftStart.clone().subtract(5, "minutes");
+
+          if (nowFakeUTC.isBefore(allowedStartTime)) {
+
+            const allowedStartDisplay =
+              formatFakeTime(allowedStartTime);
+
+            return res.status(400).json({
+              success: false,
+              message: `You can start shift after ${allowedStartDisplay}. Please wait until then to clock in.`,
+              data: null,
+            });
+          }
+
+          dateObj = upcomingShift;
+        }
+      }
 
       if (!dateObj) {
         return res.status(400).json({
           success: false,
-          message: "No shift found for today.",
+          message: "You do not have any shift for today.",
           data: null,
         });
-      }
-
-      if (dateObj.startDateTime) {
-        const scheduleStart = moment.utc(dateObj.startDateTime);
-        const allowedStartTime = scheduleStart.clone().subtract(5, "minutes");
-
-        if (nowFakeUTC.isBefore(allowedStartTime)) {
-          const allowedStartDisplay = formatFakeTime(allowedStartTime);
-
-          return res.status(400).json({
-            success: false,
-            message: `You can start shift after ${allowedStartDisplay}. Please wait until then to clock in.`,
-            data: null,
-          });
-        }
       }
 
       const newClockIn = new ClockInOut({
@@ -351,17 +362,18 @@ module.exports.startShift = async (req, res) => {
 
       await activeSessionData.save();
 
-      if (schedule) {
-        const dateObj = schedule.dates.find((d) =>
-          moment.utc(d.date).isSame(nowFakeUTC, "day"),
+      if (schedule && dateObj) {
+        await Schedule.updateOne(
+          {
+            _id: schedule._id,
+            "dates._id": dateObj._id,
+          },
+          {
+            $set: {
+              "dates.$.lateNotified": true,
+            },
+          }
         );
-
-        if (dateObj) {
-          await Schedule.updateOne(
-            { _id: schedule._id, "dates._id": dateObj._id },
-            { $set: { "dates.$.lateNotified": true } },
-          );
-        }
       }
 
       if (clockInType === 1) {
@@ -545,8 +557,8 @@ module.exports.endShift = async (req, res) => {
     if (clockOutType === 2 || clockOutType === 3) {
       try {
         const notificationField = clockOutType === 2
-            ? "dates.$.lunchNotified"
-            : "dates.$.breakNotified";
+          ? "dates.$.lunchNotified"
+          : "dates.$.breakNotified";
 
         await Schedule.updateOne(
           {
