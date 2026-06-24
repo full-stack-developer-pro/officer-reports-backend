@@ -13,14 +13,12 @@ const prospectClientDocSchema = new mongoose.Schema(
         zipCode: { type: String },
         typeOfBusiness: { type: String },
 
-        // Service Type
         serviceTypeUnarmed: { type: Boolean, default: false },
         serviceTypeArmed: { type: Boolean, default: false },
         serviceTypePatrol: { type: Boolean, default: false },
         serviceTypeFireWatch: { type: Boolean, default: false },
         serviceTypeEventSecurity: { type: Boolean, default: false },
 
-        // Guard Requirements
         numberofGuardsNeeded: { type: String },
         startDate: { type: String },
         daysNeeded: { type: String },
@@ -28,12 +26,10 @@ const prospectClientDocSchema = new mongoose.Schema(
         shiftTimesFrom: { type: String },
         shiftTimesTo: { type: String },
 
-        // Site Conditions
         siteConditionIndoor: { type: Boolean, default: false },
         siteConditionOutdoor: { type: Boolean, default: false },
         siteConditionBoth: { type: Boolean, default: false },
 
-        // Facilities
         parkingAvailableYes: { type: Boolean, default: false },
         parkingAvailableNo: { type: Boolean, default: false },
         restroomAccessYes: { type: Boolean, default: false },
@@ -41,7 +37,6 @@ const prospectClientDocSchema = new mongoose.Schema(
         guardStationAvailableYes: { type: Boolean, default: false },
         guardStationAvailableNo: { type: Boolean, default: false },
 
-        // Duties
         dutyAccessControl: { type: Boolean, default: false },
         dutyVisitorManagement: { type: Boolean, default: false },
         dutyFootPatrol: { type: Boolean, default: false },
@@ -55,12 +50,10 @@ const prospectClientDocSchema = new mongoose.Schema(
         dutyFirewatchLog: { type: Boolean, default: false },
         otherDuties: { type: String },
 
-        // Current Security Info
         currentSecurityProvider: { type: String },
         currentRate: { type: String },
         reasonForSeekingSecurity: { type: String },
 
-        // Pre-Call Research
         researchWebsiteReviewed: { type: Boolean, default: false },
         researchGoogleMapsReviewed: { type: Boolean, default: false },
         researchBusinessTypeIdentified: { type: Boolean, default: false },
@@ -68,7 +61,6 @@ const prospectClientDocSchema = new mongoose.Schema(
         businessTypeIdentified: { type: String },
         notes: { type: String },
 
-        // Pre-Call Checklist
         checklistServiceAddressConfirmed: { type: Boolean, default: false },
         checklistHoursConfirmed: { type: Boolean, default: false },
         checklistDutiesConfirmed: { type: Boolean, default: false },
@@ -77,7 +69,6 @@ const prospectClientDocSchema = new mongoose.Schema(
         checklistResearchCompleted: { type: Boolean, default: false },
         checklistDecisionMakerIdentified: { type: Boolean, default: false },
 
-        // Sales Rep
         salesRepresentative: { type: String },
         checklistDate: { type: String },
     },

@@ -1,6 +1,5 @@
 const ProspectClientDoc = require("../models/prospectClientDocModel");
 
-// Create
 exports.createProspectClientDoc = async (req, res) => {
     try {
         const doc = new ProspectClientDoc({ ...req.body });
@@ -21,7 +20,6 @@ exports.createProspectClientDoc = async (req, res) => {
     }
 };
 
-// Get All (with search by companyName / contactName + pagination)
 exports.getAllProspectClientDocs = async (req, res) => {
     try {
         const page = req.query.page ? parseInt(req.query.page) : 1;
@@ -64,7 +62,6 @@ exports.getAllProspectClientDocs = async (req, res) => {
     }
 };
 
-// Get Single by ID
 exports.getProspectClientDocById = async (req, res) => {
     try {
         const { id } = req.params;
@@ -92,7 +89,6 @@ exports.getProspectClientDocById = async (req, res) => {
     }
 };
 
-// Update
 exports.updateProspectClientDoc = async (req, res) => {
     try {
         const { id } = req.params;
