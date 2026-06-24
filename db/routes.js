@@ -60,6 +60,7 @@ module.exports.set_routes = (app) => {
   const automationEmails = require("../routes/automationEmailRoute");
   const officerApplication = require("../routes/officerApplicationRoute");
   const googleService = require("../routes/googleWorkspaceRoute");
+  const prospectClientDoc = require("../routes/prospectClientDocRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/client", client);
@@ -122,5 +123,6 @@ module.exports.set_routes = (app) => {
   app.use("/api/automation-email", automationEmails);
   app.use("/api/officer-application", officerApplication);
   app.use("/api/google", googleService);
+  app.use("/api/prospect-client-doc", prospectClientDoc);
 
 };
