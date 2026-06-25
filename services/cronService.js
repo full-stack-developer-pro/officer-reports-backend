@@ -964,11 +964,11 @@ async function checkLunchBreakNotTaken() {
           let content = automatedEmail.emailContent || "";
           content = content.replace("{officerName}", officerName)
 
-          await emailService.sendEmail({
-            to: schedule.officerId.emailAddress,
+          await emailService.sendEmail(
+            schedule.officerId.emailAddress,
             subject,
-            html: content
-          });
+            content
+          );
 
           await Schedule.updateOne(
             {
@@ -1080,11 +1080,11 @@ async function checkBreakNotTaken() {
           let content = automatedEmail.emailContent || "";
           content = content.replace("{officerName}", officerName);
 
-          await emailService.sendEmail({
-            to: schedule.officerId.emailAddress,
-            subject: automatedEmail.subject,
-            html: content
-          });
+          await emailService.sendEmail(
+            schedule.officerId.emailAddress,
+            subject,
+            content
+          );
 
           await Schedule.updateOne(
             {
