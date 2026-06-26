@@ -48,9 +48,15 @@ exports.getAllOpenEmailLeads = async (req, res) => {
                 }
             },
             { $sort: { needsAttention: -1, createdAt: -1 } },
-            { $lookup: { from: "users", localField: "followUpBy", foreignField: "_id", as: "followUpBy" } },
+            {
+                $lookup: {
+                    from: "followupnames",
+                    localField: "followUpBy",
+                    foreignField: "_id",
+                    as: "followUpBy",
+                },
+            },
             { $unwind: { path: "$followUpBy", preserveNullAndEmptyArrays: true } },
-            { $project: { lastEmail: 0, "followUpBy.password": 0, "followUpBy.refreshToken": 0 } }
         ];
 
         if (page && limit) pipeline.push({ $skip: (page - 1) * limit }, { $limit: limit });

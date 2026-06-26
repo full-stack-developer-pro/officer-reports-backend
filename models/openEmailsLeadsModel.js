@@ -19,6 +19,9 @@ const openEmailLeadsSchema = new mongoose.Schema({
     industry: {
         type: String,
     },
+    positionOfPerson: {
+        type: String,
+    },
     guardNeeds: {
         type: String,
     },
