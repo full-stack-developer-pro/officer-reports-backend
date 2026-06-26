@@ -36,6 +36,9 @@ const phoneCallLeadSchema = new mongoose.Schema({
         type: String,
         enum: ["call", "email"],
     },
+    followUpOthersText: {
+        type: String,
+    },
     status: {
         type: String,
         enum: ["followUpNeeded", "followUpAdded"],

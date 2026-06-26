@@ -58,14 +58,13 @@ exports.getPhoneCallLeads = async (req, res) => {
             { $sort: { needsAttention: -1, createdAt: -1 } },
             {
                 $lookup: {
-                    from: "users",
+                    from: "followupnames",
                     localField: "followUpBy",
                     foreignField: "_id",
-                    as: "followUpBy"
-                }
+                    as: "followUpBy",
+                },
             },
             { $unwind: { path: "$followUpBy", preserveNullAndEmptyArrays: true } },
-            { $project: { lastEmail: 0, "followUpBy.password": 0, "followUpBy.refreshToken": 0 } }
         ];
 
         if (page && limit) {
@@ -92,7 +91,7 @@ exports.getById = async (req, res) => {
     try {
         const { id } = req.params;
         const phoneCallLead = await PhoneCallLead.findById(id)
-        .populate("followUpBy", "name");
+            .populate("followUpBy", "name");
 
         if (!phoneCallLead) {
             return res.status(404).json({
@@ -226,14 +225,13 @@ exports.filterPhoneCallLeads = async (req, res) => {
             { $sort: { needsAttention: -1, createdAt: -1 } },
             {
                 $lookup: {
-                    from: "users",
+                    from: "followupnames",
                     localField: "followUpBy",
                     foreignField: "_id",
-                    as: "followUpBy"
-                }
+                    as: "followUpBy",
+                },
             },
             { $unwind: { path: "$followUpBy", preserveNullAndEmptyArrays: true } },
-            { $project: { lastEmail: 0, "followUpBy.password": 0, "followUpBy.refreshToken": 0 } }
         ];
 
         pipeline.push({ $skip: skip }, { $limit: limit });

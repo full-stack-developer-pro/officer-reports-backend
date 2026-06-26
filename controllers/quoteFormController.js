@@ -192,7 +192,7 @@ exports.getAllQuoteForms = async (req, res) => {
             },
             {
                 $lookup: {
-                    from: "users",
+                    from: "followupnames",
                     localField: "followUpBy",
                     foreignField: "_id",
                     as: "followUpBy",
@@ -202,13 +202,6 @@ exports.getAllQuoteForms = async (req, res) => {
                 $unwind: {
                     path: "$followUpBy",
                     preserveNullAndEmptyArrays: true,
-                },
-            },
-            {
-                $project: {
-                    lastEmail: 0,
-                    "followUpBy.password": 0,
-                    "followUpBy.refreshToken": 0,
                 },
             },
         ];
@@ -249,43 +242,6 @@ exports.getAllQuoteForms = async (req, res) => {
         });
     }
 };
-
-// exports.getAllQuoteForms = async (req, res) => {
-//     try {
-//         const page = parseInt(req.query.page) || 1;
-//         const limit = parseInt(req.query.limit) || 10;
-//         const skip = (page - 1) * limit;
-//         const { type } = req.query;
-//         const filter = {};
-
-//         if (type) {
-//             filter.type = type;
-//         }
-
-//         const quoteForms = await QuoteForm.find(filter)
-//         .sort({ createdAt: -1 })
-//         .populate("followUpBy", "name")
-//         .skip(skip).limit(limit);
-
-//         res.status(200).json({
-//             success: true,
-//             message: "Quote forms retrieved successfully.",
-//             data: quoteForms,
-//             pagination: {
-//                 total: await QuoteForm.countDocuments(filter),
-//                 page,
-//                 limit
-//             }
-//         });
-//     } catch (error) {
-//         console.error(error);
-//         res.status(500).json({
-//             success: false,
-//             message: "Internal Server Error.",
-//             error
-//         });
-//     }
-// };
 
 exports.getQuoteFormById = async (req, res) => {
     try {
@@ -337,173 +293,166 @@ exports.updateQuoteForm = async (req, res) => {
 };
 
 exports.filterQuoteForms = async (req, res) => {
-  try {
-    const page = req.query.page ? parseInt(req.query.page) : null;
-    const limit = req.query.limit ? parseInt(req.query.limit) : null;
+    try {
+        const page = req.query.page ? parseInt(req.query.page) : null;
+        const limit = req.query.limit ? parseInt(req.query.limit) : null;
 
-    const { name, status, type } = req.query;
+        const { name, status, type } = req.query;
 
-    const filter = {};
+        const filter = {};
 
-    if (name) {
-      filter.$or = [
-        {
-          name: {
-            $regex: name,
-            $options: "i",
-          },
-        },
-        {
-          email: {
-            $regex: name,
-            $options: "i",
-          },
-        },
-        {
-          company: {
-            $regex: name,
-            $options: "i",
-          },
-        },
-      ];
-    }
-
-    if (status) {
-      filter.status = status;
-    }
-
-    if (type) {
-      filter.type = type;
-    }
-
-    const pipeline = [
-      {
-        $match: filter,
-      },
-      {
-        $lookup: {
-          from: "emailmessages",
-          let: {
-            quoteId: "$_id",
-          },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $eq: ["$contextId", "$$quoteId"],
+        if (name) {
+            filter.$or = [
+                {
+                    name: {
+                        $regex: name,
+                        $options: "i",
+                    },
                 },
-              },
-            },
-            {
-              $sort: {
-                createdAt: -1,
-              },
-            },
-            {
-              $limit: 1,
-            },
-            {
-              $project: {
-                direction: 1,
-                createdAt: 1,
-              },
-            },
-          ],
-          as: "lastEmail",
-        },
-      },
-      {
-        $addFields: {
-          needsAttention: {
-            $eq: [
-              {
-                $arrayElemAt: [
-                  "$lastEmail.direction",
-                  0,
-                ],
-              },
-              "inbound",
-            ],
-          },
-          lastEmailDirection: {
-            $arrayElemAt: [
-              "$lastEmail.direction",
-              0,
-            ],
-          },
-          lastEmailAt: {
-            $arrayElemAt: [
-              "$lastEmail.createdAt",
-              0,
-            ],
-          },
-        },
-      },
-      {
-        $sort: {
-          needsAttention: -1,
-          createdAt: -1,
-        },
-      },
-      {
-        $lookup: {
-          from: "users",
-          localField: "followUpBy",
-          foreignField: "_id",
-          as: "followUpBy",
-        },
-      },
-      {
-        $unwind: {
-          path: "$followUpBy",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-      {
-        $project: {
-          lastEmail: 0,
-          "followUpBy.password": 0,
-          "followUpBy.refreshToken": 0,
-        },
-      },
-    ];
-
-    if (page && limit) {
-      pipeline.push(
-        {
-          $skip: (page - 1) * limit,
-        },
-        {
-          $limit: limit,
+                {
+                    email: {
+                        $regex: name,
+                        $options: "i",
+                    },
+                },
+                {
+                    company: {
+                        $regex: name,
+                        $options: "i",
+                    },
+                },
+            ];
         }
-      );
+
+        if (status) {
+            filter.status = status;
+        }
+
+        if (type) {
+            filter.type = type;
+        }
+
+        const pipeline = [
+            {
+                $match: filter,
+            },
+            {
+                $lookup: {
+                    from: "emailmessages",
+                    let: {
+                        quoteId: "$_id",
+                    },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $eq: ["$contextId", "$$quoteId"],
+                                },
+                            },
+                        },
+                        {
+                            $sort: {
+                                createdAt: -1,
+                            },
+                        },
+                        {
+                            $limit: 1,
+                        },
+                        {
+                            $project: {
+                                direction: 1,
+                                createdAt: 1,
+                            },
+                        },
+                    ],
+                    as: "lastEmail",
+                },
+            },
+            {
+                $addFields: {
+                    needsAttention: {
+                        $eq: [
+                            {
+                                $arrayElemAt: [
+                                    "$lastEmail.direction",
+                                    0,
+                                ],
+                            },
+                            "inbound",
+                        ],
+                    },
+                    lastEmailDirection: {
+                        $arrayElemAt: [
+                            "$lastEmail.direction",
+                            0,
+                        ],
+                    },
+                    lastEmailAt: {
+                        $arrayElemAt: [
+                            "$lastEmail.createdAt",
+                            0,
+                        ],
+                    },
+                },
+            },
+            {
+                $sort: {
+                    needsAttention: -1,
+                    createdAt: -1,
+                },
+            },
+            {
+                $lookup: {
+                    from: "followupnames",
+                    localField: "followUpBy",
+                    foreignField: "_id",
+                    as: "followUpBy",
+                },
+            },
+            {
+                $unwind: {
+                    path: "$followUpBy",
+                    preserveNullAndEmptyArrays: true,
+                },
+            },
+        ];
+
+        if (page && limit) {
+            pipeline.push(
+                {
+                    $skip: (page - 1) * limit,
+                },
+                {
+                    $limit: limit,
+                }
+            );
+        }
+
+        const quoteForms = await QuoteForm.aggregate(pipeline);
+
+        const total = await QuoteForm.countDocuments(filter);
+
+        return res.status(200).json({
+            success: true,
+            message: "Quote forms filtered successfully.",
+            data: quoteForms,
+            pagination:
+                page && limit
+                    ? {
+                        total,
+                        page,
+                        limit,
+                        totalPages: Math.ceil(total / limit),
+                    }
+                    : null,
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
+            error: error.message,
+        });
     }
-
-    const quoteForms = await QuoteForm.aggregate(pipeline);
-
-    const total = await QuoteForm.countDocuments(filter);
-
-    return res.status(200).json({
-      success: true,
-      message: "Quote forms filtered successfully.",
-      data: quoteForms,
-      pagination:
-        page && limit
-          ? {
-              total,
-              page,
-              limit,
-              totalPages: Math.ceil(total / limit),
-            }
-          : null,
-    });
-  } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error.",
-      error: error.message,
-    });
-  }
 };
 
 exports.deleteQuoteForm = async (req, res) => {

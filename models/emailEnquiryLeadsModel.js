@@ -32,6 +32,9 @@ const emailEnquiryLeadSchema = new mongoose.Schema({
         type: mongoose.Schema.ObjectId,
         ref: "FollowUpNames",
     },
+    followUpOthersText: {
+        type: String,
+    },
     followUpType: {
         type: String,
         enum: ["call", "email"],

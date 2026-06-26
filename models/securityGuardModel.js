@@ -126,6 +126,9 @@ const securityGuardSchema = new mongoose.Schema({
     type: String,
     enum: ["call", "email"],
   },
+  followUpOthersText: {
+    type: String,
+  },
   followUpStatus: {
     type: String,
     enum: ["followUpNeeded", "followUpAdded"],

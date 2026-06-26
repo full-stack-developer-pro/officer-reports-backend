@@ -52,9 +52,15 @@ exports.getEmailEnquiryLeads = async (req, res) => {
                 }
             },
             { $sort: { needsAttention: -1, createdAt: -1 } },
-            { $lookup: { from: "users", localField: "followUpBy", foreignField: "_id", as: "followUpBy" } },
+            {
+                $lookup: {
+                    from: "followupnames",
+                    localField: "followUpBy",
+                    foreignField: "_id",
+                    as: "followUpBy",
+                },
+            },
             { $unwind: { path: "$followUpBy", preserveNullAndEmptyArrays: true } },
-            { $project: { lastEmail: 0, "followUpBy.password": 0, "followUpBy.refreshToken": 0 } }
         ];
 
         if (page && limit) pipeline.push({ $skip: (page - 1) * limit }, { $limit: limit });
@@ -84,7 +90,7 @@ exports.getEmailEnquiryLeadById = async (req, res) => {
     try {
         const { id } = req.params;
         const emailEnquiryLead = await EmailEnquiryLead.findById(id)
-        .populate("followUpBy", "name");
+            .populate("followUpBy", "name");
 
         if (!emailEnquiryLead) {
             return res.status(404).json({
@@ -210,9 +216,15 @@ exports.filterEmailEnquiryLeads = async (req, res) => {
                 }
             },
             { $sort: { needsAttention: -1, createdAt: -1 } },
-            { $lookup: { from: "users", localField: "followUpBy", foreignField: "_id", as: "followUpBy" } },
+            {
+                $lookup: {
+                    from: "followupnames",
+                    localField: "followUpBy",
+                    foreignField: "_id",
+                    as: "followUpBy",
+                },
+            },
             { $unwind: { path: "$followUpBy", preserveNullAndEmptyArrays: true } },
-            { $project: { lastEmail: 0, "followUpBy.password": 0, "followUpBy.refreshToken": 0 } }
         ];
 
         pipeline.push({ $skip: skip }, { $limit: limit });
