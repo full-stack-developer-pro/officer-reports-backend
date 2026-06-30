@@ -832,6 +832,7 @@ module.exports.getSchedulesByVacationId = async (req, res) => {
         const schedules = await Schedule.find({
             vacationId: vacationId,
         })
+            .sort({ "dates.date": 1 })
             .populate("siteId", "siteName")
             .populate("officerId", "firstName lastName emailAddress phoneNumber");
 
