@@ -120,6 +120,7 @@ module.exports.createSchedule = async (req, res) => {
             clientId,
             siteId,
             officerId,
+            vacationId,
             absentOfficerId,
             callOff,
             from: fromDate,
@@ -819,6 +820,34 @@ module.exports.getCallOffSchedules = async (req, res) => {
         res.status(500).json({
             success: false,
             message: "Internal server error",
+            error: error.message,
+        });
+    }
+};
+
+module.exports.getSchedulesByVacationId = async (req, res) => {
+    try {
+        const { vacationId } = req.params;
+
+        const schedules = await Schedule.find({
+            vacationId: vacationId,
+        })
+            .populate("siteId", "siteName")
+            .populate("officerId", "firstName lastName emailAddress phoneNumber")
+            .populate("absentOfficerId", "firstName lastName emailAddress phoneNumber")
+            .populate("vacationId");
+
+        return res.status(200).json({
+            success: true,
+            message: "Schedule Fetched Successfully.",
+            count: schedules.length,
+            data: schedules,
+        });
+    } catch (error) {
+        console.error("Error fetching schedules by vacationId:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error.",
             error: error.message,
         });
     }

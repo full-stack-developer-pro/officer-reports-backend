@@ -16,5 +16,6 @@ app.get("/filter", checkUserAuth, auth.superadmin, Controller.filter);
 app.put("/update/:scheduleId", checkUserAuth, auth.superadmin, Controller.updateSchedule);
 app.post("/filter-dates", checkUserAuth, Controller.filterSchedules);
 app.get("/call-off", checkUserAuth, Controller.getCallOffSchedules);
+app.get("/getByVacationId/:vacationId", checkUserAuth, Controller.getSchedulesByVacationId);
 
 module.exports = (app);

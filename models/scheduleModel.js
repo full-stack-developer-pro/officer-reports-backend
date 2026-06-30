@@ -24,6 +24,10 @@ const scheduleSchema = new mongoose.Schema({
         ref: "Officer",
         default: null
     },
+    vacationId: {
+        type: mongoose.Schema.ObjectId,
+        ref: "Vacation",
+    },
     callOff: {
         type: Boolean,
         default: false
