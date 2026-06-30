@@ -3,7 +3,7 @@ const mongoose = require("mongoose");
 const AutomatedEmailSchema = new mongoose.Schema({
     type: {
         type: String,
-        enum: ["lunch", "break"],
+        enum: ["lunch", "break", "hourly-report", "dar-report"],
         required: true,
         unique: true,
     },
