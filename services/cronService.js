@@ -1592,19 +1592,19 @@ async function checkDARReportNotSubmitted() {
           const shiftStartFakeUTC = moment.utc(shiftStartPT.format("YYYY-MM-DDTHH:mm:ss"));
           const shiftEndFakeUTC = moment.utc(shiftEndPT.format("YYYY-MM-DDTHH:mm:ss"));
 
-          console.log("========== SHIFT TIME ==========");
-          console.log("Stored UTC Start :", moment.utc(dateObj.startDateTime).format());
-          console.log("Stored UTC End   :", moment.utc(dateObj.endDateTime).format());
+          // console.log("========== SHIFT TIME ==========");
+          // console.log("Stored UTC Start :", moment.utc(dateObj.startDateTime).format());
+          // console.log("Stored UTC End   :", moment.utc(dateObj.endDateTime).format());
 
-          console.log("LA Start         :", shiftStartPT.format("YYYY-MM-DD HH:mm:ss z"));
-          console.log("LA End           :", shiftEndPT.format("YYYY-MM-DD HH:mm:ss z"));
+          // console.log("LA Start         :", shiftStartPT.format("YYYY-MM-DD HH:mm:ss z"));
+          // console.log("LA End           :", shiftEndPT.format("YYYY-MM-DD HH:mm:ss z"));
 
-          console.log("Fake UTC Start   :", shiftStartFakeUTC.format());
-          console.log("Fake UTC End     :", shiftEndFakeUTC.format());
+          // console.log("Fake UTC Start   :", shiftStartFakeUTC.format());
+          // console.log("Fake UTC End     :", shiftEndFakeUTC.format());
 
-          console.log("Mongo Start Date :", shiftStartFakeUTC.toDate());
-          console.log("Mongo End Date   :", shiftEndFakeUTC.toDate());
-          console.log("===============================");
+          // console.log("Mongo Start Date :", shiftStartFakeUTC.toDate());
+          // console.log("Mongo End Date   :", shiftEndFakeUTC.toDate());
+          // console.log("===============================");
 
           const reportExists = await DARReport.exists({
             userId: session.userId,
@@ -1680,8 +1680,8 @@ cron.schedule("* * * * *", async () => {
     checkClockOutMissed(),
     autoEndOutgoingOfficerShift(),
     checkBreakNotTaken(),
-    checkDARReportNotSubmitted(),
-    checkHourlyReportNotSubmitted()
+    // checkDARReportNotSubmitted(),
+    // checkHourlyReportNotSubmitted()
     //checkClockOutReminderToOfficer()
   ]);
 });
