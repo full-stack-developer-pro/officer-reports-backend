@@ -833,9 +833,7 @@ module.exports.getSchedulesByVacationId = async (req, res) => {
             vacationId: vacationId,
         })
             .populate("siteId", "siteName")
-            .populate("officerId", "firstName lastName emailAddress phoneNumber")
-            .populate("absentOfficerId", "firstName lastName emailAddress phoneNumber")
-            .populate("vacationId");
+            .populate("officerId", "firstName lastName emailAddress phoneNumber");
 
         return res.status(200).json({
             success: true,
