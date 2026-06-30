@@ -13,6 +13,7 @@ const Subscription = require("../models/subscriptionModel");
 const Insurance = require("../models/insuranceModel");
 const License = require("../models/licenseModel");
 const HourlyReport = require("../models/hourlyReportModel");
+const DARReport = require("../models/dailyActivityReportModel");
 const OfficerPhotos = require("../models/officerPhotosModel");
 const DisciplinaryAction = require("../models/disciplinaryActionReport");
 const AutomatedEmailModel = require("../models/automationEmailModel");
@@ -1396,6 +1397,282 @@ async function autoEndOutgoingOfficerShift() {
   }
 }
 
+let isHourlyReportNotificationRunning = false;
+
+async function checkHourlyReportNotSubmitted() {
+  if (isHourlyReportNotificationRunning) {
+    return;
+  }
+
+  isHourlyReportNotificationRunning = true;
+
+  try {
+    const automatedEmail = await AutomatedEmailModel.findOne({
+      type: "hourly-report",
+    });
+
+    if (!automatedEmail) {
+      return;
+    }
+
+    const nowPT = moment().tz("America/Los_Angeles");
+    const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
+
+    const activeSessions = await ActiveSession.find({
+      isActive: true,
+    });
+
+    for (const session of activeSessions) {
+
+      const schedule = await Schedule.findOne({
+        officerId: session.userId,
+        siteId: session.clientSiteId,
+      })
+        .populate("officerId")
+        .populate("siteId");
+
+      if (!schedule || !schedule.officerId) {
+        continue;
+      }
+
+      for (const dateObj of schedule.dates) {
+
+        try {
+
+          if (dateObj.hourlyReportNotified) {
+            continue;
+          }
+
+          const shiftEnd = moment.utc(dateObj.endDateTime);
+
+          const notifyAt = shiftEnd.clone().subtract(1, "hour");
+
+          if (
+            notifyAt.isBefore(nowFakeUTC) ||
+            notifyAt.isSameOrAfter(nowFakeUTC.clone().add(1, "minute"))
+          ) {
+            continue;
+          }
+
+          const shiftStartPT = moment.utc(dateObj.startDateTime).tz("America/Los_Angeles");
+          const shiftEndPT = moment.utc(dateObj.endDateTime).tz("America/Los_Angeles");
+
+          const shiftStartFakeUTC = moment.utc(shiftStartPT.format("YYYY-MM-DDTHH:mm:ss"));
+          const shiftEndFakeUTC = moment.utc(shiftEndPT.format("YYYY-MM-DDTHH:mm:ss"));
+
+          const reportExists = await HourlyReport.exists({
+            userId: session.userId,
+            createdAt: {
+              $gte: shiftStartFakeUTC.toDate(),
+              $lte: shiftEndFakeUTC.toDate(),
+            },
+          });
+
+          if (reportExists) {
+            continue;
+          }
+
+          if (!schedule.officerId.emailAddress?.trim()) {
+
+            await Schedule.updateOne(
+              {
+                _id: schedule._id,
+                "dates._id": dateObj._id,
+              },
+              {
+                $set: {
+                  "dates.$.hourlyReportNotified": true,
+                },
+              }
+            );
+
+            continue;
+          }
+
+          const officerName = `${schedule.officerId.firstName} ${schedule.officerId.lastName}`;
+
+          let content = automatedEmail.emailContent || "";
+          content = content.replace("{officerName}", officerName);
+
+          await emailService.sendEmail(
+            schedule.officerId.emailAddress,
+            automatedEmail.subject,
+            content
+          );
+
+          await Schedule.updateOne(
+            {
+              _id: schedule._id,
+              "dates._id": dateObj._id,
+            },
+            {
+              $set: {
+                "dates.$.hourlyReportNotified": true,
+              },
+            }
+          );
+
+          console.log(`Hourly Report reminder sent to ${officerName}`);
+
+        } catch (err) {
+          console.log("Hourly report notification error", err);
+        }
+      }
+    }
+
+  } catch (err) {
+    console.log(err);
+  } finally {
+    isHourlyReportNotificationRunning = false;
+  }
+}
+
+let isDarReportNotificationRunning = false;
+
+async function checkDARReportNotSubmitted() {
+
+  if (isDarReportNotificationRunning) {
+    return;
+  }
+
+  isDarReportNotificationRunning = true;
+
+  try {
+
+    const automatedEmail = await AutomatedEmailModel.findOne({
+      type: "dar-report",
+    });
+
+    if (!automatedEmail) {
+      return;
+    }
+
+    const nowPT = moment().tz("America/Los_Angeles");
+    const nowFakeUTC = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss"));
+
+    const activeSessions = await ActiveSession.find({
+      isActive: true,
+    });
+
+    for (const session of activeSessions) {
+
+      const schedule = await Schedule.findOne({
+        officerId: session.userId,
+        siteId: session.clientSiteId,
+      })
+        .populate("officerId")
+        .populate("siteId");
+
+      if (!schedule || !schedule.officerId) {
+        continue;
+      }
+
+      for (const dateObj of schedule.dates) {
+
+        try {
+
+          if (dateObj.darReportNotified) {
+            continue;
+          }
+
+          const shiftEnd = moment.utc(dateObj.endDateTime);
+
+          const notifyAt = shiftEnd.clone().subtract(1, "hour");
+
+          if (
+            notifyAt.isBefore(nowFakeUTC) ||
+            notifyAt.isSameOrAfter(nowFakeUTC.clone().add(1, "minute"))
+          ) {
+            continue;
+          }
+
+          const shiftStartPT = moment.utc(dateObj.startDateTime).tz("America/Los_Angeles");
+          const shiftEndPT = moment.utc(dateObj.endDateTime).tz("America/Los_Angeles");
+
+          const shiftStartFakeUTC = moment.utc(shiftStartPT.format("YYYY-MM-DDTHH:mm:ss"));
+          const shiftEndFakeUTC = moment.utc(shiftEndPT.format("YYYY-MM-DDTHH:mm:ss"));
+
+          console.log("========== SHIFT TIME ==========");
+          console.log("Stored UTC Start :", moment.utc(dateObj.startDateTime).format());
+          console.log("Stored UTC End   :", moment.utc(dateObj.endDateTime).format());
+
+          console.log("LA Start         :", shiftStartPT.format("YYYY-MM-DD HH:mm:ss z"));
+          console.log("LA End           :", shiftEndPT.format("YYYY-MM-DD HH:mm:ss z"));
+
+          console.log("Fake UTC Start   :", shiftStartFakeUTC.format());
+          console.log("Fake UTC End     :", shiftEndFakeUTC.format());
+
+          console.log("Mongo Start Date :", shiftStartFakeUTC.toDate());
+          console.log("Mongo End Date   :", shiftEndFakeUTC.toDate());
+          console.log("===============================");
+
+          const reportExists = await DARReport.exists({
+            userId: session.userId,
+            createdAt: {
+              $gte: shiftStartFakeUTC,
+              $lte: shiftEndFakeUTC,
+            },
+          });
+
+          if (reportExists) {
+            continue;
+          }
+
+          if (!schedule.officerId.emailAddress?.trim()) {
+
+            await Schedule.updateOne(
+              {
+                _id: schedule._id,
+                "dates._id": dateObj._id,
+              },
+              {
+                $set: {
+                  "dates.$.darReportNotified": true,
+                },
+              }
+            );
+
+            continue;
+          }
+
+          const officerName = `${schedule.officerId.firstName} ${schedule.officerId.lastName}`;
+
+          let content = automatedEmail.emailContent || "";
+          content = content.replace("{officerName}", officerName);
+
+          await emailService.sendEmail(
+            schedule.officerId.emailAddress,
+            automatedEmail.subject,
+            content
+          );
+
+          await Schedule.updateOne(
+            {
+              _id: schedule._id,
+              "dates._id": dateObj._id,
+            },
+            {
+              $set: {
+                "dates.$.darReportNotified": true,
+              },
+            }
+          );
+
+          console.log(`DAR Report reminder sent to ${officerName}`);
+
+        } catch (err) {
+          console.log("DAR report notification error", err);
+        }
+      }
+    }
+
+  } catch (err) {
+    console.log(err);
+  } finally {
+    isDarReportNotificationRunning = false;
+  }
+}
+
 cron.schedule("* * * * *", async () => {
   await Promise.all([
     checkLateOfficers(),
@@ -1403,6 +1680,8 @@ cron.schedule("* * * * *", async () => {
     checkClockOutMissed(),
     autoEndOutgoingOfficerShift(),
     checkBreakNotTaken(),
+    checkDARReportNotSubmitted(),
+    checkHourlyReportNotSubmitted()
     //checkClockOutReminderToOfficer()
   ]);
 });
