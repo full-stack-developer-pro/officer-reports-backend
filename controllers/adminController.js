@@ -1189,6 +1189,32 @@ module.exports.getStatistics = async (req, res) => {
               }
             ]
           },
+          absentOfficerEmail: {
+            $cond: [
+              { $eq: ["$status", "Absent"] },
+              "$officer.emailAddress",
+              {
+                $cond: [
+                  { $ifNull: ["$absentOfficer._id", false] },
+                  "$absentOfficer.emailAddress",
+                  null
+                ]
+              }
+            ]
+          },
+          absentOfficerPhone: {
+            $cond: [
+              { $eq: ["$status", "Absent"] },
+              "$officer.phoneNumber",
+              {
+                $cond: [
+                  { $ifNull: ["$absentOfficer._id", false] },
+                  "$absentOfficer.phoneNumber",
+                  null
+                ]
+              }
+            ]
+          },
           callOff: 1,
           status: 1,
           activeSessionId: "$activeSession._id"
