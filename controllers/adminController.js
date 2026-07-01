@@ -483,9 +483,8 @@ module.exports.downloadSiteActivityReport = async (req, res) => {
 module.exports.getStatistics = async (req, res) => {
   try {
     const timezone = 'America/Los_Angeles';
-
-    const todayStart = moment().utc().startOf("day").toDate();
-    const todayEnd = moment().utc().endOf("day").toDate();
+    const todayStart = moment.tz(timezone).startOf("day").utc().toDate();
+    const todayEnd = moment.tz(timezone).endOf("day").utc().toDate();
 
     const nowPT = moment().tz(timezone);
 
@@ -1014,7 +1013,8 @@ module.exports.getStatistics = async (req, res) => {
       { $unwind: "$dates" },
       {
         $match: {
-          "dates.startDateTime": { $gte: todayStart, $lte: todayEnd }
+          "dates.startDateTime": { $lte: now },
+          "dates.endDateTime": { $gt: now }
         }
       },
       {
@@ -1038,6 +1038,172 @@ module.exports.getStatistics = async (req, res) => {
     ]);
 
     const openShiftCount = openShiftList.length;
+
+    const currentShiftList = await Schedule.aggregate([
+      {
+        $unwind: "$dates"
+      },
+      {
+        $match: {
+          "dates.startDateTime": { $lte: now },
+          "dates.endDateTime": { $gt: now }
+        }
+      },
+      {
+        $lookup: {
+          from: "sites",
+          localField: "siteId",
+          foreignField: "_id",
+          as: "site"
+        }
+      },
+      {
+        $unwind: "$site"
+      },
+      {
+        $lookup: {
+          from: "officers",
+          localField: "officerId",
+          foreignField: "_id",
+          as: "officer"
+        }
+      },
+      {
+        $unwind: {
+          path: "$officer",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      {
+        $lookup: {
+          from: "officers",
+          localField: "absentOfficerId",
+          foreignField: "_id",
+          as: "absentOfficer"
+        }
+      },
+      {
+        $unwind: {
+          path: "$absentOfficer",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      {
+        $lookup: {
+          from: "activesessions",
+          let: {
+            officerId: "$officerId",
+            siteId: "$siteId"
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$userId", "$$officerId"] },
+                    { $eq: ["$clientSiteId", "$$siteId"] },
+                    { $eq: ["$isActive", true] }
+                  ]
+                }
+              }
+            }
+          ],
+          as: "activeSession"
+        }
+      },
+      {
+        $addFields: {
+          activeSession: {
+            $arrayElemAt: [
+              "$activeSession",
+              0
+            ]
+          }
+        }
+      },
+      {
+        $addFields: {
+          hasActiveSession: {
+            $ifNull: ["$activeSession._id", false]
+          }
+        }
+      },
+      {
+        $addFields: {
+          status: {
+            $switch: {
+              branches: [
+                {
+                  case: { $eq: ["$callOff", true] },
+                  then: "Call Off"
+                },
+                {
+                  case: "$hasActiveSession",
+                  then: "On Duty"
+                }
+              ],
+              default: "Absent"
+            }
+          }
+        }
+      },
+      {
+        $project: {
+          _id: 1,
+          siteId: 1,
+          siteName: "$site.siteName",
+          siteAddress: "$site.address1",
+          shiftStart: "$dates.startDateTime",
+          shiftEnd: "$dates.endDateTime",
+          officerId: "$officer._id",
+          officerName: {
+            $concat: [
+              "$officer.firstName",
+              " ",
+              "$officer.lastName"
+            ]
+          },
+          absentOfficerId: "$absentOfficer._id",
+          absentOfficerName: {
+            $cond: [
+              { $eq: ["$status", "Absent"] },
+              {
+                $concat: [
+                  "$officer.firstName",
+                  " ",
+                  "$officer.lastName"
+                ]
+              },
+              {
+                $cond: [
+                  { $ifNull: ["$absentOfficer._id", false] },
+                  {
+                    $concat: [
+                      "$absentOfficer.firstName",
+                      " ",
+                      "$absentOfficer.lastName"
+                    ]
+                  },
+                  null
+                ]
+              }
+            ]
+          },
+          callOff: 1,
+          status: 1,
+          activeSessionId: "$activeSession._id"
+        }
+      },
+      {
+        $sort: {
+          shiftStart: 1,
+          siteName: 1
+        }
+      }
+
+    ]);
+
+    const currentShiftListCount = currentShiftList.length;
 
     return res.status(200).json({
       success: true,
@@ -1065,7 +1231,10 @@ module.exports.getStatistics = async (req, res) => {
         hourlyReportList,
 
         openShiftCount,
-        openShiftList
+        openShiftList,
+
+        currentShiftList,
+        currentShiftListCount
       }
     });
   } catch (error) {
