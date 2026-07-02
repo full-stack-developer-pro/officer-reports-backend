@@ -1454,18 +1454,21 @@ async function checkHourlyReportNotSubmitted() {
             continue;
           }
 
-          const shiftStartPT = moment.utc(dateObj.startDateTime).tz("America/Los_Angeles");
-          const shiftEndPT = moment.utc(dateObj.endDateTime).tz("America/Los_Angeles");
-
-          const shiftStartFakeUTC = moment.utc(shiftStartPT.format("YYYY-MM-DDTHH:mm:ss"));
-          const shiftEndFakeUTC = moment.utc(shiftEndPT.format("YYYY-MM-DDTHH:mm:ss"));
-
-          const reportExists = await HourlyReport.exists({
+          const reports = await HourlyReport.find({
             userId: session.userId,
-            createdAt: {
-              $gte: shiftStartFakeUTC.toDate(),
-              $lte: shiftEndFakeUTC.toDate(),
-            },
+          }).select("createdAt").sort({ createdAt: -1 });
+
+          const reportExists = reports.some(report => {
+
+            const reportLA = moment(report.createdAt).tz("America/Los_Angeles");
+            const reportFakeUTC = moment.utc(reportLA.format("YYYY-MM-DDTHH:mm:ss"));
+
+            return reportFakeUTC.isBetween(
+              moment.utc(dateObj.startDateTime),
+              moment.utc(dateObj.endDateTime),
+              undefined,
+              "[]"
+            );
           });
 
           if (reportExists) {
@@ -1511,15 +1514,11 @@ async function checkHourlyReportNotSubmitted() {
               },
             }
           );
-
-          console.log(`Hourly Report reminder sent to ${officerName}`);
-
         } catch (err) {
           console.log("Hourly report notification error", err);
         }
       }
     }
-
   } catch (err) {
     console.log(err);
   } finally {
@@ -1530,13 +1529,10 @@ async function checkHourlyReportNotSubmitted() {
 let isDarReportNotificationRunning = false;
 
 async function checkDARReportNotSubmitted() {
-
   if (isDarReportNotificationRunning) {
     return;
   }
-
   isDarReportNotificationRunning = true;
-
   try {
 
     const automatedEmail = await AutomatedEmailModel.findOne({
@@ -1568,9 +1564,7 @@ async function checkDARReportNotSubmitted() {
       }
 
       for (const dateObj of schedule.dates) {
-
         try {
-
           if (dateObj.darReportNotified) {
             continue;
           }
@@ -1586,32 +1580,21 @@ async function checkDARReportNotSubmitted() {
             continue;
           }
 
-          const shiftStartPT = moment.utc(dateObj.startDateTime).tz("America/Los_Angeles");
-          const shiftEndPT = moment.utc(dateObj.endDateTime).tz("America/Los_Angeles");
-
-          const shiftStartFakeUTC = moment.utc(shiftStartPT.format("YYYY-MM-DDTHH:mm:ss"));
-          const shiftEndFakeUTC = moment.utc(shiftEndPT.format("YYYY-MM-DDTHH:mm:ss"));
-
-          // console.log("========== SHIFT TIME ==========");
-          // console.log("Stored UTC Start :", moment.utc(dateObj.startDateTime).format());
-          // console.log("Stored UTC End   :", moment.utc(dateObj.endDateTime).format());
-
-          // console.log("LA Start         :", shiftStartPT.format("YYYY-MM-DD HH:mm:ss z"));
-          // console.log("LA End           :", shiftEndPT.format("YYYY-MM-DD HH:mm:ss z"));
-
-          // console.log("Fake UTC Start   :", shiftStartFakeUTC.format());
-          // console.log("Fake UTC End     :", shiftEndFakeUTC.format());
-
-          // console.log("Mongo Start Date :", shiftStartFakeUTC.toDate());
-          // console.log("Mongo End Date   :", shiftEndFakeUTC.toDate());
-          // console.log("===============================");
-
-          const reportExists = await DARReport.exists({
+          const reports = await DARReport.find({
             userId: session.userId,
-            createdAt: {
-              $gte: shiftStartFakeUTC,
-              $lte: shiftEndFakeUTC,
-            },
+          }).select("createdAt").sort({ createdAt: -1 });
+
+          const reportExists = reports.some(report => {
+
+            const reportLA = moment(report.createdAt).tz("America/Los_Angeles");
+            const reportFakeUTC = moment.utc(reportLA.format("YYYY-MM-DDTHH:mm:ss"));
+
+            return reportFakeUTC.isBetween(
+              moment.utc(dateObj.startDateTime),
+              moment.utc(dateObj.endDateTime),
+              undefined,
+              "[]"
+            );
           });
 
           if (reportExists) {
@@ -1619,7 +1602,6 @@ async function checkDARReportNotSubmitted() {
           }
 
           if (!schedule.officerId.emailAddress?.trim()) {
-
             await Schedule.updateOne(
               {
                 _id: schedule._id,
@@ -1631,7 +1613,6 @@ async function checkDARReportNotSubmitted() {
                 },
               }
             );
-
             continue;
           }
 
@@ -1657,15 +1638,11 @@ async function checkDARReportNotSubmitted() {
               },
             }
           );
-
-          console.log(`DAR Report reminder sent to ${officerName}`);
-
         } catch (err) {
           console.log("DAR report notification error", err);
         }
       }
     }
-
   } catch (err) {
     console.log(err);
   } finally {
@@ -1680,8 +1657,8 @@ cron.schedule("* * * * *", async () => {
     checkClockOutMissed(),
     autoEndOutgoingOfficerShift(),
     checkBreakNotTaken(),
-    // checkDARReportNotSubmitted(),
-    // checkHourlyReportNotSubmitted()
+    checkDARReportNotSubmitted(),
+    checkHourlyReportNotSubmitted()
     //checkClockOutReminderToOfficer()
   ]);
 });
