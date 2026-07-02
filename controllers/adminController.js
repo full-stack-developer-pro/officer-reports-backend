@@ -566,10 +566,14 @@ module.exports.getStatistics = async (req, res) => {
                     {
                       $eq: [
                         {
+                          // $dateToString: {
+                          //   format: "%Y-%m-%d",
+                          //   date: "$dates.startDateTime",
+                          //   timezone: "America/Los_Angeles"
+                          // }
                           $dateToString: {
                             format: "%Y-%m-%d",
-                            date: "$dates.startDateTime",
-                            timezone: "America/Los_Angeles"
+                            date: "$dates.startDateTime"
                           }
                         },
                         {
