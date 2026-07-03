@@ -24,7 +24,7 @@ module.exports.createDisciplinaryAction = async (req, res) => {
 module.exports.getAllDisciplinaryActions = async (req, res) => {
     try {
         const disciplinaryActions = await DosciplinaryAction.find()
-            .populate('officerId', 'firstName lastName')
+            .populate('officerId', 'firstName lastName isActive isPermanent')
             .populate('siteId', 'siteName')
             .sort({ createdAt: -1 });
 
@@ -37,7 +37,7 @@ module.exports.getAllDisciplinaryActions = async (req, res) => {
 module.exports.getDisciplinaryActionById = async (req, res) => {
     try {
         const disciplinaryAction = await DosciplinaryAction.findById(req.params.id)
-            .populate('officerId', 'firstName lastName')
+            .populate('officerId', 'firstName lastName isActive isPermanent')
             .populate('siteId', 'siteName');
 
         if (!disciplinaryAction) {
