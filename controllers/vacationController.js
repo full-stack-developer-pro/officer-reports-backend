@@ -164,15 +164,26 @@ module.exports.updateStatus = async (req, res) => {
       const schedules = await Schedule.find({ officerId: userId });
 
       for (const schedule of schedules) {
-        const filteredDates = schedule.dates.filter(d => {
+        const filteredDates = schedule.dates.filter((d) => {
           const currentDate = new Date(d.date);
           return currentDate < start || currentDate > end;
         });
 
-        if (filteredDates.length !== schedule.dates.length) {
-          schedule.dates = filteredDates;
-          await schedule.save();
+        if (filteredDates.length === schedule.dates.length) {
+          continue;
         }
+
+        if (filteredDates.length === 0) {
+          await Schedule.findByIdAndDelete(schedule._id);
+          continue;
+        }
+
+        schedule.dates = filteredDates;
+
+        schedule.from = filteredDates[0].date;
+        schedule.to = filteredDates[filteredDates.length - 1].date;
+
+        await schedule.save();
       }
     }
 

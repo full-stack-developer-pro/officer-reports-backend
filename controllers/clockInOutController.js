@@ -262,41 +262,45 @@ module.exports.startShift = async (req, res) => {
         }
       }
 
-      const schedule = await Schedule.findOne({
+      const schedules = await Schedule.find({
         officerId: userId,
         siteId: clientSiteId,
-      });
+      }).sort({ createdAt: -1 });
 
-      if (!schedule) {
-        return res.status(400).json({
-          success: false,
-          message: "No schedule found for this site.",
-          data: null,
+      let schedule = null;
+      let dateObj = null;
+
+      for (const sch of schedules) {
+        if (!sch.dates || sch.dates.length === 0) {
+          continue;
+        }
+
+        dateObj = sch.dates.find((d) => {
+          const start = moment.utc(d.startDateTime);
+          const end = moment.utc(d.endDateTime);
+
+          return nowFakeUTC.isBetween(start, end, null, "[)");
         });
-      }
 
-      dateObj = schedule.dates.find((d) => {
-        const start = moment.utc(d.startDateTime);
-        const end = moment.utc(d.endDateTime);
-        return nowFakeUTC.isBetween(start, end, null, "[)");
-      });
+        if (dateObj) {
+          schedule = sch;
+          break;
+        }
 
-      if (!dateObj) {
-        const upcomingShift = schedule.dates.filter((d) =>
-          moment.utc(d.startDateTime).isAfter(nowFakeUTC)
-        ).sort((a, b) =>
-          moment.utc(a.startDateTime).valueOf() -
-          moment.utc(b.startDateTime).valueOf()
-        )[0];
+        const upcomingShift = sch.dates
+          .filter((d) => moment.utc(d.startDateTime).isAfter(nowFakeUTC))
+          .sort(
+            (a, b) =>
+              moment.utc(a.startDateTime).valueOf() -
+              moment.utc(b.startDateTime).valueOf()
+          )[0];
 
         if (upcomingShift) {
           const shiftStart = moment.utc(upcomingShift.startDateTime);
           const allowedStartTime = shiftStart.clone().subtract(5, "minutes");
 
           if (nowFakeUTC.isBefore(allowedStartTime)) {
-
-            const allowedStartDisplay =
-              formatFakeTime(allowedStartTime);
+            const allowedStartDisplay = formatFakeTime(allowedStartTime);
 
             return res.status(400).json({
               success: false,
@@ -305,11 +309,13 @@ module.exports.startShift = async (req, res) => {
             });
           }
 
+          schedule = sch;
           dateObj = upcomingShift;
+          break;
         }
       }
 
-      if (!dateObj) {
+      if (!schedule || !dateObj) {
         return res.status(400).json({
           success: false,
           message: "You do not have any shift for today.",
