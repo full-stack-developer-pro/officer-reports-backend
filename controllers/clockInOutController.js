@@ -1459,6 +1459,8 @@ module.exports.updateClock = async (req, res) => {
       });
     }
 
+    const wasEndShift = clock.clockOutType === 1 && !!clock.outDate;
+
     if (outDateLocal && (clockOutType === undefined || clockOutType === null)) {
       return res.status(400).json({
         success: false,
@@ -1515,6 +1517,8 @@ module.exports.updateClock = async (req, res) => {
 
     await clock.save();
 
+    const isEndShift = clock.clockOutType === 1 && !!clock.outDate;
+
     const activeSession = await ActiveSession.findOne({
       userId: clock.userId,
       clientSiteId: clock.clientSiteId,
@@ -1529,31 +1533,72 @@ module.exports.updateClock = async (req, res) => {
 
       activeSession.lastActivity = new Date();
 
-      if (clock.clockOutType === 1 && clock.outDate) {
+      if (isEndShift) {
         await createOrUpdateTimeSheet({
           userId: clock.userId,
           clientSiteId: clock.clientSiteId,
           endClock: clock,
-          activeSession,
         });
 
-        activeSession.isActive = false;
-        activeSession.lastClockType = "end-shift";
+        if (!wasEndShift) {
+          activeSession.isActive = false;
+          activeSession.lastClockType = "end-shift";
+        }
       }
 
       await activeSession.save();
-    } else if (clock.clockOutType === 1 && clock.outDate) {
-      await createTimeSheetFromSessionClockIds({
+    } else if (isEndShift) {
+      await createOrUpdateTimeSheet({
         userId: clock.userId,
         clientSiteId: clock.clientSiteId,
         endClock: clock,
       });
     }
 
-    if (clock.clockOutType === 1 && clock.outDate && socket) {
+    if (!wasEndShift && isEndShift && socket) {
       socket.getInstance().activeOfficers.delete(clock.userId.toString());
       socket.getInstance().sendActiveOfficersToAdmin();
     }
+
+    // const activeSession = await ActiveSession.findOne({
+    //   userId: clock.userId,
+    //   clientSiteId: clock.clientSiteId,
+    //   isActive: true,
+    //   clockIds: clock._id,
+    // });
+
+    // if (activeSession) {
+    //   if (!activeSession.clockIds.some((id) => id.equals(clock._id))) {
+    //     activeSession.clockIds.push(clock._id);
+    //   }
+
+    //   activeSession.lastActivity = new Date();
+
+    //   if (clock.clockOutType === 1 && clock.outDate) {
+    //     await createOrUpdateTimeSheet({
+    //       userId: clock.userId,
+    //       clientSiteId: clock.clientSiteId,
+    //       endClock: clock,
+    //       activeSession,
+    //     });
+
+    //     activeSession.isActive = false;
+    //     activeSession.lastClockType = "end-shift";
+    //   }
+
+    //   await activeSession.save();
+    // } else if (clock.clockOutType === 1 && clock.outDate) {
+    //   await createTimeSheetFromSessionClockIds({
+    //     userId: clock.userId,
+    //     clientSiteId: clock.clientSiteId,
+    //     endClock: clock,
+    //   });
+    // }
+
+    // if (clock.clockOutType === 1 && clock.outDate && socket) {
+    //   socket.getInstance().activeOfficers.delete(clock.userId.toString());
+    //   socket.getInstance().sendActiveOfficersToAdmin();
+    // }
 
     return res.status(200).json({
       success: true,
