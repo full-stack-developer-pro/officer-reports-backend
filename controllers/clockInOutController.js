@@ -1363,37 +1363,6 @@ module.exports.clockAdd = async (req, res) => {
       newClockIn.sessionToken = sessionToken;
     }
 
-    // if (!outDateLocal) {
-    //   const existingSession = await ActiveSession.findOne({
-    //     userId,
-    //     isActive: true,
-    //   });
-
-    //   if (existingSession) {
-    //     await ActiveSession.updateOne(
-    //       { _id: existingSession._id },
-    //       { isActive: false },
-    //     );
-    //   }
-
-    //   const sessionToken = generateSessionToken();
-
-    //   const newSession = new ActiveSession({
-    //     userId,
-    //     clockInOutId: newClockIn._id,
-    //     clientSiteId,
-    //     sessionToken,
-    //     isActive: true,
-    //     lastClockType: "start-shift",
-    //     lastActivity: new Date(),
-    //     clockIds: [newClockIn._id],
-    //   });
-
-    //   await newSession.save();
-
-    //   newClockIn.sessionToken = sessionToken;
-    // }
-
     if (clockOutType === 1 && outDateUtc) {
       await createOrUpdateTimeSheet({
         userId,
@@ -1565,46 +1534,6 @@ module.exports.updateClock = async (req, res) => {
       socket.getInstance().activeOfficers.delete(clock.userId.toString());
       socket.getInstance().sendActiveOfficersToAdmin();
     }
-
-    // const activeSession = await ActiveSession.findOne({
-    //   userId: clock.userId,
-    //   clientSiteId: clock.clientSiteId,
-    //   isActive: true,
-    //   clockIds: clock._id,
-    // });
-
-    // if (activeSession) {
-    //   if (!activeSession.clockIds.some((id) => id.equals(clock._id))) {
-    //     activeSession.clockIds.push(clock._id);
-    //   }
-
-    //   activeSession.lastActivity = new Date();
-
-    //   if (clock.clockOutType === 1 && clock.outDate) {
-    //     await createOrUpdateTimeSheet({
-    //       userId: clock.userId,
-    //       clientSiteId: clock.clientSiteId,
-    //       endClock: clock,
-    //       activeSession,
-    //     });
-
-    //     activeSession.isActive = false;
-    //     activeSession.lastClockType = "end-shift";
-    //   }
-
-    //   await activeSession.save();
-    // } else if (clock.clockOutType === 1 && clock.outDate) {
-    //   await createTimeSheetFromSessionClockIds({
-    //     userId: clock.userId,
-    //     clientSiteId: clock.clientSiteId,
-    //     endClock: clock,
-    //   });
-    // }
-
-    // if (clock.clockOutType === 1 && clock.outDate && socket) {
-    //   socket.getInstance().activeOfficers.delete(clock.userId.toString());
-    //   socket.getInstance().sendActiveOfficersToAdmin();
-    // }
 
     return res.status(200).json({
       success: true,
