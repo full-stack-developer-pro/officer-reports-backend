@@ -218,7 +218,8 @@ module.exports.updateSchedule = async (req, res) => {
             officerId,
             from,
             to,
-            times
+            times,
+            status
         } = req.body;
 
         const schedule = await Schedule.findById(scheduleId);
@@ -382,6 +383,7 @@ module.exports.updateSchedule = async (req, res) => {
             schedule.from = fromDate;
             schedule.to = toDate;
             schedule.dates = dates;
+            schedule.status = status !== undefined ? status : schedule.status;
 
             await schedule.save();
 

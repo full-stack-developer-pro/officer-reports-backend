@@ -323,6 +323,14 @@ module.exports.startShift = async (req, res) => {
         });
       }
 
+      if (schedule.status === false) {
+        return res.status(400).json({
+          success: false,
+          message: "Your scheduled shift is currently inactive. Please contact your supervisor for assistance.",
+          data: null,
+        });
+      }
+
       const newClockIn = new ClockInOut({
         userId,
         clientSiteId,
