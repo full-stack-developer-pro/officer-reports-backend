@@ -17,9 +17,18 @@ const DARReport = require("../models/dailyActivityReportModel");
 const OfficerPhotos = require("../models/officerPhotosModel");
 const DisciplinaryAction = require("../models/disciplinaryActionReport");
 const AutomatedEmailModel = require("../models/automationEmailModel");
+const AutomationEmailLogModel = require("../models/automationEmailLogModel");
 const { deleteCloudinaryFiles } = require("./multerService");
 const { formatHoursAndMinutesByMinutes } = require("./helper");
 const TimeSheet = require("../models/timesheetModel");
+
+const logAutomationEmail = async (emailData) => {
+  try {
+    await AutomationEmailLogModel.create(emailData);
+  } catch (err) {
+    console.error("Error logging automation email:", err);
+  }
+};
 
 const sendExpiryReminders = async (silent = false) => {
   try {
@@ -965,11 +974,32 @@ async function checkLunchBreakNotTaken() {
           let content = automatedEmail.emailContent || "";
           content = content.replace("{officerName}", officerName)
 
-          await emailService.sendEmail(
-            schedule.officerId.emailAddress,
-            subject,
-            content
-          );
+          try {
+            await emailService.sendEmail(
+              schedule.officerId.emailAddress,
+              subject,
+              content
+            );
+
+            await logAutomationEmail({
+              type: "lunch",
+              recipient: schedule.officerId.emailAddress,
+              officerId: schedule.officerId._id,
+              siteId: schedule.siteId._id,
+              subject: subject,
+              status: "success",
+            });
+          } catch (emailErr) {
+            await logAutomationEmail({
+              type: "lunch",
+              recipient: schedule.officerId.emailAddress,
+              officerId: schedule.officerId._id,
+              siteId: schedule.siteId._id,
+              subject: subject,
+              status: "failed",
+              errorMessage: emailErr.message,
+            });
+          }
 
           await Schedule.updateOne(
             {
@@ -983,8 +1013,6 @@ async function checkLunchBreakNotTaken() {
               }
             }
           );
-
-          console.log(`Lunch email prepared for ${officerName}`);
         }
         catch (err) {
           console.log("Lunch notification date error", err);
@@ -1081,11 +1109,36 @@ async function checkBreakNotTaken() {
           let content = automatedEmail.emailContent || "";
           content = content.replace("{officerName}", officerName);
 
-          await emailService.sendEmail(
-            schedule.officerId.emailAddress,
-            subject,
-            content
-          );
+          try {
+            await emailService.sendEmail(
+              schedule.officerId.emailAddress,
+              subject,
+              content
+            );
+
+            await logAutomationEmail({
+              type: "break",
+              recipient: schedule.officerId.emailAddress,
+              officerId: schedule.officerId._id,
+              siteId: schedule.siteId._id,
+              subject: subject,
+              status: "success",
+            });
+
+            console.log(`Break email sent to ${officerName}`);
+          } catch (emailErr) {
+            await logAutomationEmail({
+              type: "break",
+              recipient: schedule.officerId.emailAddress,
+              officerId: schedule.officerId._id,
+              siteId: schedule.siteId._id,
+              subject: subject,
+              status: "failed",
+              errorMessage: emailErr.message,
+            });
+
+            console.error(`Failed to send break email to ${officerName}:`, emailErr.message);
+          }
 
           await Schedule.updateOne(
             {
@@ -1497,11 +1550,32 @@ async function checkHourlyReportNotSubmitted() {
           let content = automatedEmail.emailContent || "";
           content = content.replace("{officerName}", officerName);
 
-          await emailService.sendEmail(
-            schedule.officerId.emailAddress,
-            automatedEmail.subject,
-            content
-          );
+          try {
+            await emailService.sendEmail(
+              schedule.officerId.emailAddress,
+              automatedEmail.subject,
+              content
+            );
+
+            await logAutomationEmail({
+              type: "hourly-report",
+              recipient: schedule.officerId.emailAddress,
+              officerId: schedule.officerId._id,
+              siteId: schedule.siteId._id,
+              subject: automatedEmail.subject,
+              status: "success",
+            });
+          } catch (emailErr) {
+            await logAutomationEmail({
+              type: "hourly-report",
+              recipient: schedule.officerId.emailAddress,
+              officerId: schedule.officerId._id,
+              siteId: schedule.siteId._id,
+              subject: automatedEmail.subject,
+              status: "failed",
+              errorMessage: emailErr.message,
+            });
+          }
 
           await Schedule.updateOne(
             {
@@ -1621,11 +1695,32 @@ async function checkDARReportNotSubmitted() {
           let content = automatedEmail.emailContent || "";
           content = content.replace("{officerName}", officerName);
 
-          await emailService.sendEmail(
-            schedule.officerId.emailAddress,
-            automatedEmail.subject,
-            content
-          );
+          try {
+            await emailService.sendEmail(
+              schedule.officerId.emailAddress,
+              automatedEmail.subject,
+              content
+            );
+
+            await logAutomationEmail({
+              type: "dar-report",
+              recipient: schedule.officerId.emailAddress,
+              officerId: schedule.officerId._id,
+              siteId: schedule.siteId._id,
+              subject: automatedEmail.subject,
+              status: "success",
+            });
+          } catch (emailErr) {
+            await logAutomationEmail({
+              type: "dar-report",
+              recipient: schedule.officerId.emailAddress,
+              officerId: schedule.officerId._id,
+              siteId: schedule.siteId._id,
+              subject: automatedEmail.subject,
+              status: "failed",
+              errorMessage: emailErr.message,
+            });
+          }
 
           await Schedule.updateOne(
             {
