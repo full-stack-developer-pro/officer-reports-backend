@@ -381,6 +381,13 @@ module.exports.officerUpdate = async (req, res) => {
       new: true,
     });
 
+    if (updatedData.isActive === false) {
+      await Schedule.updateMany(
+        { officerId: _id },
+        { $set: { status: false } }
+      );
+    }
+
     return res.status(200).json({
       success: true,
       message: "Data updated successfully",
@@ -388,9 +395,7 @@ module.exports.officerUpdate = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    return res
-      .status(500)
-      .json({ success: false, message: "Internal Server Error", data: null });
+    return res.status(500).json({ success: false, message: "Internal Server Error", data: null });
   }
 };
 

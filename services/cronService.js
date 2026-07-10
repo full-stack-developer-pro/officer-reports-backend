@@ -987,6 +987,7 @@ async function checkLunchBreakNotTaken() {
               officerId: schedule.officerId._id,
               siteId: schedule.siteId._id,
               subject: subject,
+              content: content,
               status: "success",
             });
           } catch (emailErr) {
@@ -996,6 +997,7 @@ async function checkLunchBreakNotTaken() {
               officerId: schedule.officerId._id,
               siteId: schedule.siteId._id,
               subject: subject,
+              content: content,
               status: "failed",
               errorMessage: emailErr.message,
             });
@@ -1122,10 +1124,9 @@ async function checkBreakNotTaken() {
               officerId: schedule.officerId._id,
               siteId: schedule.siteId._id,
               subject: subject,
+              content: content,
               status: "success",
             });
-
-            console.log(`Break email sent to ${officerName}`);
           } catch (emailErr) {
             await logAutomationEmail({
               type: "break",
@@ -1133,11 +1134,10 @@ async function checkBreakNotTaken() {
               officerId: schedule.officerId._id,
               siteId: schedule.siteId._id,
               subject: subject,
+              content: content,
               status: "failed",
               errorMessage: emailErr.message,
             });
-
-            console.error(`Failed to send break email to ${officerName}:`, emailErr.message);
           }
 
           await Schedule.updateOne(
@@ -1563,6 +1563,7 @@ async function checkHourlyReportNotSubmitted() {
               officerId: schedule.officerId._id,
               siteId: schedule.siteId._id,
               subject: automatedEmail.subject,
+              content: content,
               status: "success",
             });
           } catch (emailErr) {
@@ -1572,6 +1573,7 @@ async function checkHourlyReportNotSubmitted() {
               officerId: schedule.officerId._id,
               siteId: schedule.siteId._id,
               subject: automatedEmail.subject,
+              content: content,
               status: "failed",
               errorMessage: emailErr.message,
             });
@@ -1708,6 +1710,7 @@ async function checkDARReportNotSubmitted() {
               officerId: schedule.officerId._id,
               siteId: schedule.siteId._id,
               subject: automatedEmail.subject,
+              content: content,
               status: "success",
             });
           } catch (emailErr) {
@@ -1717,6 +1720,7 @@ async function checkDARReportNotSubmitted() {
               officerId: schedule.officerId._id,
               siteId: schedule.siteId._id,
               subject: automatedEmail.subject,
+              content: content,
               status: "failed",
               errorMessage: emailErr.message,
             });

@@ -23,6 +23,9 @@ const AutomationEmailLogSchema = new mongoose.Schema({
     subject: {
         type: String,
     },
+    content: {
+        type: String,
+    },
     status: {
         type: String,
         enum: ["success", "failed"],
