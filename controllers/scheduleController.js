@@ -329,11 +329,18 @@ module.exports.updateSchedule = async (req, res) => {
 
             const fromDate = new Date(from);
             const toDate = new Date(to);
+            const now = new Date();
+
+            // Preserve existing past slots
+            const pastSlots = schedule.dates.filter(slot =>
+                new Date(slot.endDateTime) <= now
+            );
 
             const dates = [];
             let currentDate = moment(fromDate);
 
             while (currentDate.isSameOrBefore(toDate, "day")) {
+
                 const currentDay = currentDate.format("dddd");
 
                 const matchingTime = times.find(
@@ -341,39 +348,59 @@ module.exports.updateSchedule = async (req, res) => {
                 );
 
                 if (matchingTime) {
-                    const [startH, startM] = matchingTime.startTime.split(":").map(Number);
-                    const [endH, endM] = matchingTime.endTime.split(":").map(Number);
+
+                    const [startH, startM] = matchingTime.startTime
+                        .split(":")
+                        .map(Number);
+
+                    const [endH, endM] = matchingTime.endTime
+                        .split(":")
+                        .map(Number);
 
                     const startDT = moment.utc(currentDate)
                         .hours(startH)
                         .minutes(startM)
-                        .seconds(0);
+                        .seconds(0)
+                        .milliseconds(0);
 
                     let endDT = moment.utc(currentDate)
                         .hours(endH)
                         .minutes(endM)
-                        .seconds(0);
+                        .seconds(0)
+                        .milliseconds(0);
 
                     if (endDT.isSameOrBefore(startDT)) {
                         endDT.add(1, "day");
                     }
 
-                    dates.push({
-                        date: currentDate.toDate(),
-                        day: currentDay,
-                        startDateTime: startDT.toDate(),
-                        endDateTime: endDT.toDate()
-                    });
+                    if (endDT.toDate() > now) {
+                        dates.push({
+                            date: currentDate.toDate(),
+                            day: currentDay,
+                            startDateTime: startDT.toDate(),
+                            endDateTime: endDT.toDate()
+                        });
+                    }
                 }
 
                 currentDate.add(1, "day");
             }
 
             if (dates.length === 0) {
-                return res.status(400).json({
-                    success: false,
-                    message: "No matching days found.",
-                    data: null
+                schedule.postItem = postItem || schedule.postItem;
+                schedule.instruction = instruction || schedule.instruction;
+                schedule.siteId = siteId || schedule.siteId;
+                schedule.officerId = officerId || schedule.officerId;
+                schedule.from = fromDate;
+                schedule.to = toDate;
+                schedule.status = status !== undefined ? status : schedule.status;
+
+                await schedule.save();
+
+                return res.status(200).json({
+                    success: true,
+                    message: "Past schedule updated successfully.",
+                    data: schedule
                 });
             }
 
@@ -385,8 +412,14 @@ module.exports.updateSchedule = async (req, res) => {
             const conflicts = [];
 
             for (const newSlot of dates) {
+
                 for (const otherSchedule of otherSchedules) {
+
                     for (const existingSlot of otherSchedule.dates) {
+
+                        if (new Date(existingSlot.endDateTime) <= now) {
+                            continue;
+                        }
 
                         if (
                             existingSlot.startDateTime < newSlot.endDateTime &&
@@ -417,17 +450,33 @@ module.exports.updateSchedule = async (req, res) => {
             schedule.officerId = officerId || schedule.officerId;
             schedule.from = fromDate;
             schedule.to = toDate;
-            schedule.dates = dates;
+
+            schedule.dates = [
+                ...pastSlots,
+                ...dates
+            ].sort((a, b) =>
+                new Date(a.startDateTime) - new Date(b.startDateTime)
+            );
+
             schedule.status = status !== undefined ? status : schedule.status;
 
             await schedule.save();
 
             await Officer.findByIdAndUpdate(
                 schedule.officerId,
-                { $addToSet: { assignSiteIds: schedule.siteId } }
+                {
+                    $addToSet: {
+                        assignSiteIds: schedule.siteId
+                    }
+                }
             );
 
-            sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "range");
+            sendScheduleUpdateEmail(
+                schedule,
+                schedule.officerId,
+                schedule.siteId,
+                "range"
+            );
 
             return res.status(200).json({
                 success: true,
@@ -451,6 +500,134 @@ module.exports.updateSchedule = async (req, res) => {
         });
     }
 };
+
+
+//         if (from && to && Array.isArray(times)) {
+
+//             const fromDate = new Date(from);
+//             const toDate = new Date(to);
+
+//             const dates = [];
+//             let currentDate = moment(fromDate);
+
+//             while (currentDate.isSameOrBefore(toDate, "day")) {
+//                 const currentDay = currentDate.format("dddd");
+
+//                 const matchingTime = times.find(
+//                     t => t.day.toLowerCase() === currentDay.toLowerCase()
+//                 );
+
+//                 if (matchingTime) {
+//                     const [startH, startM] = matchingTime.startTime.split(":").map(Number);
+//                     const [endH, endM] = matchingTime.endTime.split(":").map(Number);
+
+//                     const startDT = moment.utc(currentDate)
+//                         .hours(startH)
+//                         .minutes(startM)
+//                         .seconds(0);
+
+//                     let endDT = moment.utc(currentDate)
+//                         .hours(endH)
+//                         .minutes(endM)
+//                         .seconds(0);
+
+//                     if (endDT.isSameOrBefore(startDT)) {
+//                         endDT.add(1, "day");
+//                     }
+
+//                     dates.push({
+//                         date: currentDate.toDate(),
+//                         day: currentDay,
+//                         startDateTime: startDT.toDate(),
+//                         endDateTime: endDT.toDate()
+//                     });
+//                 }
+
+//                 currentDate.add(1, "day");
+//             }
+
+//             if (dates.length === 0) {
+//                 return res.status(400).json({
+//                     success: false,
+//                     message: "No matching days found.",
+//                     data: null
+//                 });
+//             }
+
+//             const otherSchedules = await Schedule.find({
+//                 _id: { $ne: scheduleId },
+//                 officerId: officerId || schedule.officerId
+//             });
+
+//             const conflicts = [];
+
+//             for (const newSlot of dates) {
+//                 for (const otherSchedule of otherSchedules) {
+//                     for (const existingSlot of otherSchedule.dates) {
+
+//                         if (
+//                             existingSlot.startDateTime < newSlot.endDateTime &&
+//                             existingSlot.endDateTime > newSlot.startDateTime
+//                         ) {
+//                             conflicts.push(existingSlot);
+//                         }
+//                     }
+//                 }
+//             }
+
+//             if (conflicts.length > 0) {
+
+//                 const formatted = conflicts.map(slot =>
+//                     `${moment(slot.startDateTime).format("DD MMM YYYY, hh:mm A")} → ${moment(slot.endDateTime).format("DD MMM YYYY, hh:mm A")}`
+//                 );
+
+//                 return res.status(400).json({
+//                     success: false,
+//                     message: `Officer already scheduled during: ${formatted.join(" | ")}`,
+//                     data: null
+//                 });
+//             }
+
+//             schedule.postItem = postItem || schedule.postItem;
+//             schedule.instruction = instruction || schedule.instruction;
+//             schedule.siteId = siteId || schedule.siteId;
+//             schedule.officerId = officerId || schedule.officerId;
+//             schedule.from = fromDate;
+//             schedule.to = toDate;
+//             schedule.dates = dates;
+//             schedule.status = status !== undefined ? status : schedule.status;
+
+//             await schedule.save();
+
+//             await Officer.findByIdAndUpdate(
+//                 schedule.officerId,
+//                 { $addToSet: { assignSiteIds: schedule.siteId } }
+//             );
+
+//             sendScheduleUpdateEmail(schedule, schedule.officerId, schedule.siteId, "range");
+
+//             return res.status(200).json({
+//                 success: true,
+//                 message: "Schedule updated successfully",
+//                 data: schedule
+//             });
+//         }
+
+//         return res.status(400).json({
+//             success: false,
+//             message: "Invalid request payload.",
+//             data: null
+//         });
+
+//     } catch (error) {
+//         console.error(error);
+//         return res.status(500).json({
+//             success: false,
+//             message: "Internal Server Error",
+//             error: error.message
+//         });
+//     }
+// };
 
 module.exports.scheduleGetById = async (req, res) => {
     try {
