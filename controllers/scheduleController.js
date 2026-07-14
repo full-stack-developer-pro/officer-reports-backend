@@ -249,8 +249,16 @@ module.exports.updateSchedule = async (req, res) => {
                 const newStart = new Date(startDateTime);
                 const newEnd = new Date(endDateTime);
 
+                if (newEnd <= new Date()) {
+                    continue;
+                }
+
                 for (const otherSchedule of otherSchedules) {
                     for (const existingSlot of otherSchedule.dates) {
+
+                        if (existingSlot.endDateTime <= new Date()) {
+                            continue;
+                        }
 
                         if (
                             existingSlot.startDateTime < newEnd &&
@@ -272,6 +280,33 @@ module.exports.updateSchedule = async (req, res) => {
                     startDateTime: newStart,
                     endDateTime: newEnd
                 };
+
+                // const newStart = new Date(startDateTime);
+                // const newEnd = new Date(endDateTime);
+
+                // for (const otherSchedule of otherSchedules) {
+                //     for (const existingSlot of otherSchedule.dates) {
+
+                //         if (
+                //             existingSlot.startDateTime < newEnd &&
+                //             existingSlot.endDateTime > newStart
+                //         ) {
+                //             return res.status(400).json({
+                //                 success: false,
+                //                 message: `Conflict with existing schedule: ${moment(existingSlot.startDateTime).format("DD MMM YYYY, hh:mm A")} → ${moment(existingSlot.endDateTime).format("DD MMM YYYY, hh:mm A")}`,
+                //                 data: null
+                //             });
+                //         }
+                //     }
+                // }
+
+                // schedule.dates[slotIndex] = {
+                //     ...schedule.dates[slotIndex]._doc,
+                //     date: date ? new Date(date) : schedule.dates[slotIndex].date,
+                //     day: day || schedule.dates[slotIndex].day,
+                //     startDateTime: newStart,
+                //     endDateTime: newEnd
+                // };
             }
 
             await schedule.save();
