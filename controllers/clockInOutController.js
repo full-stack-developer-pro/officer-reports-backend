@@ -563,10 +563,9 @@ module.exports.endShift = async (req, res) => {
 
     await currentShift.save();
 
-    await ActiveSession.updateOne(
-      { _id: activeSession._id },
-      { $addToSet: { clockIds: currentShift._id } },
-    );
+    if (!activeSession.clockIds.some((id) => id.toString() === currentShift._id.toString())) {
+      activeSession.clockIds.push(currentShift._id);
+    }
 
     if (clockOutType === 2 || clockOutType === 3) {
       try {
@@ -628,13 +627,20 @@ module.exports.endShift = async (req, res) => {
     }
 
     if (clockOutType === 1) {
-      const shiftStart = await ClockInOut.findOne({
-        userId,
-        clientSiteId,
-        clockInType: 1,
-        isComplete: true,
-        inDate: { $lte: currentShift.outDate },
-      }).sort({ inDate: -1 });
+      let shiftStart = null;
+      if (activeSession.clockIds && activeSession.clockIds.length > 0) {
+        shiftStart = await ClockInOut.findById(activeSession.clockIds[0]);
+      }
+
+      if (!shiftStart) {
+        shiftStart = await ClockInOut.findOne({
+          userId,
+          clientSiteId,
+          clockInType: 1,
+          isComplete: true,
+          inDate: { $lte: currentShift.outDate },
+        }).sort({ inDate: -1 });
+      }
 
       if (!shiftStart) {
         return res.status(400).json({
@@ -651,15 +657,24 @@ module.exports.endShift = async (req, res) => {
         Math.max(0, totalMinutes),
       );
 
-      await TimeSheet.create({
-        userId,
-        clientSiteId,
-        clockInOutId: currentShift._id,
-        startDateTime: shiftStart.inDateLocal,
-        endDateTime: currentShift.outDateLocal,
-        totalHours,
-        clockIds: activeSession.clockIds,
-      });
+      const timesheetClockIds = [...activeSession.clockIds];
+      if (!timesheetClockIds.some((id) => id.toString() === currentShift._id.toString())) {
+        timesheetClockIds.push(currentShift._id);
+      }
+
+      await TimeSheet.findOneAndUpdate(
+        { clockInOutId: currentShift._id },
+        {
+          userId,
+          clientSiteId,
+          clockInOutId: currentShift._id,
+          startDateTime: shiftStart.inDateLocal, 
+          endDateTime: currentShift.outDateLocal,
+          totalHours,
+          clockIds: timesheetClockIds,
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      );
 
       sendClockOutEmail(userId, clientSiteId, outLocal, totalHours);
     }
