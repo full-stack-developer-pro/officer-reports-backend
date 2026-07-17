@@ -907,59 +907,152 @@ module.exports.scheduleDelete = async (req, res) => {
 
 module.exports.filter = async (req, res) => {
     try {
-        const { siteId, officerId, shiftType } = req.query;
+        const { siteId, officerId, shiftType, start, end } = req.query;
 
         const matchCondition = {};
         if (siteId) matchCondition.siteId = new mongoose.Types.ObjectId(siteId);
         if (officerId) matchCondition.officerId = new mongoose.Types.ObjectId(officerId);
 
-        let shiftMatch = {};
+        // let shiftMatch = {};
+
+        // if (shiftType) {
+        //     let condition;
+
+        //     if (shiftType === "day") {
+        //         condition = { $lt: [{ $hour: "$dates.startDateTime" }, 10] };
+        //     } else if (shiftType === "swing") {
+        //         condition = {
+        //             $and: [
+        //                 { $gte: [{ $hour: "$dates.startDateTime" }, 10] },
+        //                 { $lt: [{ $hour: "$dates.startDateTime" }, 18] }
+        //             ]
+        //         };
+        //     } else if (shiftType === "graveyard") {
+        //         condition = { $gte: [{ $hour: "$dates.startDateTime" }, 18] };
+        //     }
+
+        //     if (condition) {
+        //         shiftMatch = {
+        //             $match: {
+        //                 $expr: condition
+        //             }
+        //         };
+        //     }
+        // }
+
+        // const schedules = await Schedule.aggregate([
+        //     { $match: matchCondition },
+
+        //     { $unwind: "$dates" },
+
+        //     ...(shiftType ? [shiftMatch] : []),
+
+        //     {
+        //         $group: {
+        //             _id: "$_id",
+        //             siteId: { $first: "$siteId" },
+        //             officerId: { $first: "$officerId" },
+        //             from: { $first: "$from" },
+        //             to: { $first: "$to" },
+        //             dates: { $push: "$dates" }
+        //         }
+        //     },
+
+        //     { $sort: { createdAt: -1 } }
+        // ]);
+
+        const pipeline = [
+            { $match: matchCondition },
+
+            { $unwind: "$dates" }
+        ];
+
+        if (start && end) {
+            const startDate = new Date(start);
+            const endDate = new Date(end);
+
+            pipeline.push({
+                $match: {
+                    "dates.startDateTime": { $lt: endDate },
+                    "dates.endDateTime": { $gt: startDate }
+                }
+            });
+        }
 
         if (shiftType) {
             let condition;
 
             if (shiftType === "day") {
-                condition = { $lt: [{ $hour: "$dates.startDateTime" }, 10] };
+                condition = {
+                    $lt: [
+                        { $hour: "$dates.startDateTime" },
+                        10
+                    ]
+                };
             } else if (shiftType === "swing") {
                 condition = {
                     $and: [
-                        { $gte: [{ $hour: "$dates.startDateTime" }, 10] },
-                        { $lt: [{ $hour: "$dates.startDateTime" }, 18] }
+                        {
+                            $gte: [
+                                { $hour: "$dates.startDateTime" },
+                                10
+                            ]
+                        },
+                        {
+                            $lt: [
+                                { $hour: "$dates.startDateTime" },
+                                18
+                            ]
+                        }
                     ]
                 };
             } else if (shiftType === "graveyard") {
-                condition = { $gte: [{ $hour: "$dates.startDateTime" }, 18] };
+                condition = {
+                    $gte: [
+                        { $hour: "$dates.startDateTime" },
+                        18
+                    ]
+                };
             }
 
             if (condition) {
-                shiftMatch = {
+                pipeline.push({
                     $match: {
                         $expr: condition
                     }
-                };
+                });
             }
         }
 
-        const schedules = await Schedule.aggregate([
-            { $match: matchCondition },
-
-            { $unwind: "$dates" },
-
-            ...(shiftType ? [shiftMatch] : []),
-
+        pipeline.push(
             {
                 $group: {
                     _id: "$_id",
+                    postItem: { $first: "$postItem" },
+                    instruction: { $first: "$instruction" },
+                    clientId: { $first: "$clientId" },
                     siteId: { $first: "$siteId" },
                     officerId: { $first: "$officerId" },
+                    absentOfficerId: { $first: "$absentOfficerId" },
+                    vacationId: { $first: "$vacationId" },
+                    callOff: { $first: "$callOff" },
+                    isOfficerDeleted: { $first: "$isOfficerDeleted" },
                     from: { $first: "$from" },
                     to: { $first: "$to" },
+                    status: { $first: "$status" },
+                    createdAt: { $first: "$createdAt" },
+                    updatedAt: { $first: "$updatedAt" },
                     dates: { $push: "$dates" }
                 }
             },
+            {
+                $sort: {
+                    createdAt: -1
+                }
+            }
+        );
 
-            { $sort: { createdAt: -1 } }
-        ]);
+        const schedules = await Schedule.aggregate(pipeline);
 
         await Schedule.populate(schedules, [
             {
