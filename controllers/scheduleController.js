@@ -654,35 +654,107 @@ module.exports.scheduleGetById = async (req, res) => {
     }
 }
 
+// module.exports.getAllSchedule = async (req, res) => {
+//     try {
+//         let getData = await Schedule.find().sort({ createdAt: -1 }).lean();
+//         await Schedule.populate(getData, [
+//             {
+//                 path: "siteId",
+//                 select: "siteName address1 city state postalCode clientId",
+//                 populate: {
+//                     path: "clientId",
+//                     select: "companyName emailAddress phoneNumber"
+//                 }
+//             },
+//             {
+//                 path: "officerId",
+//                 //match: { isActive: true },
+//                 select: "firstName lastName emailAddress userName phoneNumber address1 city state postalCode country isActive"
+//             }
+//         ]);
+
+//         response.success = true;
+//         response.message = "Schedule Get Successfully.";
+//         response.data = getData;
+//         res.status(200).json(response);
+//     } catch (error) {
+//         console.error("getAllSchedule error:", error);
+//         response.success = false;
+//         response.message = "Internal Server Error";
+//         response.data = null;
+//         res.status(500).json(response);
+//     }
+// };
+
 module.exports.getAllSchedule = async (req, res) => {
     try {
-        let getData = await Schedule.find().sort({ createdAt: -1 }).lean();
-        await Schedule.populate(getData, [
-            {
+        const { start, end } = req.query;
+
+        let query = {};
+
+        if (start && end) {
+            const startDate = new Date(start);
+            const endDate = new Date(end);
+
+            query = {
+                dates: {
+                    $elemMatch: {
+                        startDateTime: { $lt: endDate },
+                        endDateTime: { $gt: startDate }
+                    }
+                }
+            };
+        }
+
+        let getData = await Schedule.find(query)
+            .select(
+                "postItem instruction clientId siteId officerId absentOfficerId vacationId callOff isOfficerDeleted from to dates status createdAt updatedAt"
+            )
+            .populate({
                 path: "siteId",
                 select: "siteName address1 city state postalCode clientId",
                 populate: {
                     path: "clientId",
                     select: "companyName emailAddress phoneNumber"
                 }
-            },
-            {
+            })
+            .populate({
                 path: "officerId",
-                //match: { isActive: true },
                 select: "firstName lastName emailAddress userName phoneNumber address1 city state postalCode country isActive"
-            }
-        ]);
+            })
+            .sort({ createdAt: -1 })
+            .lean();
 
-        response.success = true;
-        response.message = "Schedule Get Successfully.";
-        response.data = getData;
-        res.status(200).json(response);
+        if (start && end) {
+            const startDate = new Date(start);
+            const endDate = new Date(end);
+
+            getData = getData
+                .map(schedule => {
+                    schedule.dates = schedule.dates.filter(date =>
+                        date.startDateTime < endDate &&
+                        date.endDateTime > startDate
+                    );
+
+                    return schedule;
+                })
+                .filter(schedule => schedule.dates.length > 0);
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Schedule Get Successfully.",
+            data: getData
+        });
+
     } catch (error) {
         console.error("getAllSchedule error:", error);
-        response.success = false;
-        response.message = "Internal Server Error";
-        response.data = null;
-        res.status(500).json(response);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            data: null
+        });
     }
 };
 
