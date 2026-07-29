@@ -19,7 +19,7 @@ const DisciplinaryAction = require("../models/disciplinaryActionReport");
 const AutomatedEmailModel = require("../models/automationEmailModel");
 const AutomationEmailLogModel = require("../models/automationEmailLogModel");
 const { deleteCloudinaryFiles } = require("./multerService");
-const { formatHoursAndMinutesByMinutes } = require("./helper");
+const { formatHoursAndMinutesByMinutes, calculateTotalMinutes } = require("./helper");
 const TimeSheet = require("../models/timesheetModel");
 
 const logAutomationEmail = async (emailData) => {
@@ -1460,8 +1460,19 @@ async function autoEndOutgoingOfficerShift() {
         firstClockEntry = outgoingShift;
       }
 
-      const totalMinutes = Math.floor((outgoingShift.outDate - firstClockEntry.inDate) / 60000);
-      const totalHours = formatHoursAndMinutesByMinutes(Math.max(0, totalMinutes));
+      const timesheetClockIds = [...outgoingSession.clockIds];
+      if (!timesheetClockIds.some((id) => id.toString() === outgoingShift._id.toString())) {
+        timesheetClockIds.push(outgoingShift._id);
+      }
+
+      const totalMinutes = await calculateTotalMinutes(
+        outgoingShift.clientSiteId,
+        firstClockEntry,
+        outgoingShift,
+        timesheetClockIds
+      );
+
+      const totalHours = formatHoursAndMinutesByMinutes(totalMinutes);
 
       await TimeSheet.create({
         userId: outgoingShift.userId,
@@ -1470,7 +1481,7 @@ async function autoEndOutgoingOfficerShift() {
         startDateTime: firstClockEntry.inDateLocal,
         endDateTime: outgoingShift.outDateLocal,
         totalHours,
-        clockIds: outgoingSession.clockIds,
+        clockIds: timesheetClockIds,
       });
 
       console.log(

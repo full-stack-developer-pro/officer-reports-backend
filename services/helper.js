@@ -1,6 +1,7 @@
 const ActiveSession = require('../models/activeStatusModel');
 const ClockInOut = require("../models/clockInOutModel");
 const TimeSheet = require("../models/timesheetModel");
+const Site = require("../models/sitesModel");
 
 function formatHoursAndMinutes(start, end) {
   const diffMs = end - start;
@@ -43,6 +44,31 @@ const getActiveShift = async (userId) => {
     isActive: true
   }).populate('clockInOutId');
 };
+
+async function calculateTotalMinutes(clientSiteId, firstClockEntry, lastClockEntry, clockIds) {
+  const site = await Site.findById(clientSiteId);
+
+  const defaultTotalMinutes = (!firstClockEntry || !lastClockEntry || !firstClockEntry.inDate || !lastClockEntry.outDate)
+    ? 0
+    : Math.floor((lastClockEntry.outDate - firstClockEntry.inDate) / 60000);
+
+  if (site && site.excludeLunchBreakFromTimesheet) {
+    const clocks = await ClockInOut.find({ _id: { $in: clockIds } });
+
+    const hasLunchOrBreak = clocks.length > 1 || clocks.some(clock =>
+      [2, 3].includes(clock.clockInType) || [2, 3].includes(clock.clockOutType)
+    );
+
+    if (hasLunchOrBreak) {
+      const sumWorkMinutes = clocks.reduce((sum, clock) => sum + (clock.minutesBetween || 0), 0);
+      return Math.max(0, sumWorkMinutes);
+    } else {
+      return Math.max(0, defaultTotalMinutes - 30);
+    }
+  } else {
+    return Math.max(0, defaultTotalMinutes);
+  }
+}
 
 async function createOrUpdateTimeSheet({ userId, clientSiteId, endClock }) {
   let shiftStart = null;
@@ -87,8 +113,7 @@ async function createOrUpdateTimeSheet({ userId, clientSiteId, endClock }) {
     return null;
   }
 
-  const totalMinutes = Math.max(0, Math.floor((endClock.outDate - shiftStart.inDate) / 60000)
-  );
+  const totalMinutes = await calculateTotalMinutes(clientSiteId, shiftStart, endClock, clockIds);
 
   const totalHours = formatHoursAndMinutesByMinutes(totalMinutes);
 
@@ -137,13 +162,9 @@ async function createTimeSheetFromSessionClockIds({ userId, clientSiteId, endClo
   const shiftStart = clocks.find(c => c.clockInType === 1);
   if (!shiftStart || !endClock.outDate) return null;
 
-  const totalMinutes = Math.floor(
-    (endClock.outDate - shiftStart.inDate) / 60000
-  );
+  const totalMinutes = await calculateTotalMinutes(clientSiteId, shiftStart, endClock, session.clockIds);
 
-  const totalHours = formatHoursAndMinutesByMinutes(
-    Math.max(0, totalMinutes)
-  );
+  const totalHours = formatHoursAndMinutesByMinutes(totalMinutes);
 
   return TimeSheet.findOneAndUpdate(
     { clockInOutId: endClock._id },
@@ -166,6 +187,7 @@ module.exports = {
   generateSessionToken,
   generateDeviceId,
   getActiveShift,
+  calculateTotalMinutes,
   createOrUpdateTimeSheet,
   createTimeSheetFromSessionClockIds
 };

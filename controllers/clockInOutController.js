@@ -23,6 +23,7 @@ const {
   createTimeSheetFromSessionClockIds,
   formatHoursAndMinutesByMinutes,
   generateSessionToken,
+  calculateTotalMinutes,
 } = require("../services/helper");
 const SiteMemo = require("../models/siteMemoModel");
 
@@ -649,18 +650,19 @@ module.exports.endShift = async (req, res) => {
         });
       }
 
-      const totalMinutes = Math.floor(
-        (currentShift.outDate - shiftStart.inDate) / 60000,
-      );
-
-      const totalHours = formatHoursAndMinutesByMinutes(
-        Math.max(0, totalMinutes),
-      );
-
       const timesheetClockIds = [...activeSession.clockIds];
       if (!timesheetClockIds.some((id) => id.toString() === currentShift._id.toString())) {
         timesheetClockIds.push(currentShift._id);
       }
+
+      const totalMinutes = await calculateTotalMinutes(
+        clientSiteId,
+        shiftStart,
+        currentShift,
+        timesheetClockIds
+      );
+
+      const totalHours = formatHoursAndMinutesByMinutes(totalMinutes);
 
       await TimeSheet.findOneAndUpdate(
         { clockInOutId: currentShift._id },
@@ -668,7 +670,7 @@ module.exports.endShift = async (req, res) => {
           userId,
           clientSiteId,
           clockInOutId: currentShift._id,
-          startDateTime: shiftStart.inDateLocal, 
+          startDateTime: shiftStart.inDateLocal,
           endDateTime: currentShift.outDateLocal,
           totalHours,
           clockIds: timesheetClockIds,
@@ -1653,15 +1655,20 @@ module.exports.clockRecordDelete = async (req, res) => {
       _id: { $in: timeSheet.clockIds },
     });
 
-    let totalMinutes = 0;
-    const remainingClockIds = [];
+    const remainingClocks = allClockEntries
+      .filter((entry) => entry._id.toString() !== clockId)
+      .sort((a, b) => new Date(a.inDate) - new Date(b.inDate));
 
-    for (const entry of allClockEntries) {
-      if (entry._id.toString() !== clockId) {
-        totalMinutes += entry.minutesBetween || 0;
-        remainingClockIds.push(entry._id);
-      }
-    }
+    const remainingClockIds = remainingClocks.map((c) => c._id);
+    const firstClockEntry = remainingClocks[0];
+    const lastClockEntry = remainingClocks[remainingClocks.length - 1];
+
+    const totalMinutes = await calculateTotalMinutes(
+      timeSheet.clientSiteId,
+      firstClockEntry,
+      lastClockEntry,
+      remainingClockIds
+    );
 
     timeSheet.clockIds = remainingClockIds;
     timeSheet.totalMinutes = totalMinutes;
