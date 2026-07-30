@@ -53,18 +53,7 @@ async function calculateTotalMinutes(clientSiteId, firstClockEntry, lastClockEnt
     : Math.floor((lastClockEntry.outDate - firstClockEntry.inDate) / 60000);
 
   if (site && site.excludeLunchBreakFromTimesheet) {
-    const clocks = await ClockInOut.find({ _id: { $in: clockIds } });
-
-    const hasLunchOrBreak = clocks.length > 1 || clocks.some(clock =>
-      [2, 3].includes(clock.clockInType) || [2, 3].includes(clock.clockOutType)
-    );
-
-    if (hasLunchOrBreak) {
-      const sumWorkMinutes = clocks.reduce((sum, clock) => sum + (clock.minutesBetween || 0), 0);
-      return Math.max(0, sumWorkMinutes);
-    } else {
-      return Math.max(0, defaultTotalMinutes - 30);
-    }
+    return Math.max(0, defaultTotalMinutes - 30);
   } else {
     return Math.max(0, defaultTotalMinutes);
   }
@@ -89,14 +78,17 @@ async function createOrUpdateTimeSheet({ userId, clientSiteId, endClock }) {
     }).sort({ inDate: 1 });
   }
 
-  if (!shiftStart) {
-    const existingTimeSheet = await TimeSheet.findOne({
-      clockInOutId: endClock._id,
-    });
+  const existingTimeSheet = await TimeSheet.findOne({
+    $or: [
+      { clockInOutId: endClock._id },
+      { clockIds: endClock._id }
+    ]
+  });
 
-    if (existingTimeSheet?.clockIds?.length) {
-      clockIds = existingTimeSheet.clockIds;
+  if (existingTimeSheet?.clockIds?.length) {
+    clockIds = existingTimeSheet.clockIds;
 
+    if (!shiftStart) {
       shiftStart = await ClockInOut.findOne({
         _id: { $in: existingTimeSheet.clockIds },
         clockInType: 1,
@@ -117,10 +109,12 @@ async function createOrUpdateTimeSheet({ userId, clientSiteId, endClock }) {
 
   const totalHours = formatHoursAndMinutesByMinutes(totalMinutes);
 
+  const query = existingTimeSheet
+    ? { _id: existingTimeSheet._id }
+    : { clockInOutId: endClock._id };
+
   const timeSheet = await TimeSheet.findOneAndUpdate(
-    {
-      clockInOutId: endClock._id,
-    },
+    query,
     {
       userId,
       clientSiteId,

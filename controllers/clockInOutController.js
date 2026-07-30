@@ -1519,6 +1519,33 @@ module.exports.updateClock = async (req, res) => {
 
     const isEndShift = clock.clockOutType === 1 && !!clock.outDate;
 
+    const existingTimeSheet = await TimeSheet.findOne({
+      $or: [
+        { clockInOutId: clock._id },
+        { clockIds: clock._id }
+      ]
+    });
+
+    if (existingTimeSheet) {
+      const clocks = await ClockInOut.find({ _id: { $in: existingTimeSheet.clockIds } }).sort({ inDate: 1 });
+      if (clocks.length > 0) {
+        const shiftStart = clocks.find(c => c.clockInType === 1) || clocks[0];
+        const endClock = clocks.find(c => c.clockOutType === 1) || clocks[clocks.length - 1];
+
+        const totalMinutes = await calculateTotalMinutes(clock.clientSiteId, shiftStart, endClock, existingTimeSheet.clockIds);
+        const totalHours = formatHoursAndMinutesByMinutes(totalMinutes);
+
+        existingTimeSheet.startDateTime = shiftStart.inDateLocal;
+        existingTimeSheet.endDateTime = endClock.outDateLocal;
+        existingTimeSheet.totalMinutes = totalMinutes;
+        existingTimeSheet.totalHours = totalHours;
+        existingTimeSheet.clientSiteId = clock.clientSiteId;
+        existingTimeSheet.userId = clock.userId;
+        existingTimeSheet.clockInOutId = endClock._id;
+        await existingTimeSheet.save();
+      }
+    }
+
     const activeSession = await ActiveSession.findOne({
       userId: clock.userId,
       clientSiteId: clock.clientSiteId,
@@ -1533,7 +1560,7 @@ module.exports.updateClock = async (req, res) => {
 
       activeSession.lastActivity = new Date();
 
-      if (isEndShift) {
+      if (isEndShift && !existingTimeSheet) {
         await createOrUpdateTimeSheet({
           userId: clock.userId,
           clientSiteId: clock.clientSiteId,
@@ -1547,7 +1574,7 @@ module.exports.updateClock = async (req, res) => {
       }
 
       await activeSession.save();
-    } else if (isEndShift) {
+    } else if (isEndShift && !existingTimeSheet) {
       await createOrUpdateTimeSheet({
         userId: clock.userId,
         clientSiteId: clock.clientSiteId,
@@ -1675,12 +1702,13 @@ module.exports.clockRecordDelete = async (req, res) => {
     timeSheet.totalHours = formatHoursAndMinutesByMinutes(totalMinutes);
 
     if (remainingClockIds.length > 0) {
-      const latestClock = await ClockInOut.findById(
-        remainingClockIds[remainingClockIds.length - 1]
-      );
+      const latestClock = lastClockEntry;
 
-      if (latestClock && latestClock.outDateLocal) {
-        timeSheet.endDateTime = latestClock.outDateLocal;
+      if (latestClock) {
+        if (latestClock.outDateLocal) {
+          timeSheet.endDateTime = latestClock.outDateLocal;
+        }
+        timeSheet.clockInOutId = latestClock._id;
       }
     }
 
