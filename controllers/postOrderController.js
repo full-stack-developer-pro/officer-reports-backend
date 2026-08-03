@@ -3,15 +3,43 @@ const response = require("../services/response");
 
 module.exports.postOrder = async (req, res) => {
     try {
-    const { siteId } = req.params;
+        const { siteId } = req.params;
+        const image = req.file;
 
-    const { 
-        address1, address2, city, state, postalCode, clientContact, clientPhone, maintenance, 
-        maintenancePhone, phoneNo, policeContact, policePhone, postOrderComments, towingContact, towingPhone } = req.body;
+        const {
+            address1, address2, city, state, postalCode, clientContact, clientPhone, maintenance,
+            maintenancePhone, phoneNo, policeContact, policePhone, postOrderComments, towingContact, towingPhone
+        } = req.body;
 
-        const updatedSite = await Sites.findByIdAndUpdate(siteId, { 
-            address1, address2, city, state, postalCode, clientContact, clientPhone, maintenance, 
-            maintenancePhone, phoneNo, policeContact, policePhone, postOrderComments, towingContact, towingPhone} , { new: true });
+        const updatePayload = {
+            address1,
+            address2,
+            city,
+            state,
+            postalCode,
+            clientContact,
+            clientPhone,
+            maintenance,
+            maintenancePhone,
+            phoneNo,
+            policeContact,
+            policePhone,
+            postOrderComments,
+            towingContact,
+            towingPhone,
+        };
+
+        if (image) {
+            updatePayload.image = {
+                path: image.path,
+                url: image.path,
+                filename: image.filename,
+                public_id: image.public_id,
+                resource_type: image.resource_type,
+            };
+        }
+
+        const updatedSite = await Sites.findByIdAndUpdate(siteId, updatePayload, { new: true });
 
         if (!updatedSite) {
             return res.status(404).json({

@@ -215,6 +215,10 @@ const sitesSchema = new Schema({
         type: String,
         default: null
     },
+    image: {
+        type: Object,
+        default: null
+    },
     excludeLunchBreakFromTimesheet: {
         type: Boolean,
         default: false
