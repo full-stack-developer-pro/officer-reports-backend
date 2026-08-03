@@ -242,6 +242,8 @@ module.exports.getOfficersWithSiteMemo = async (req, res) => {
           officerEmail: "$officer.emailAddress",
           siteId: "$site._id",
           siteName: "$site.siteName",
+          memoContent: "$site.memoContent",
+          signature: "$siteMemo.signature",
           isSigned: "$finalIsSigned",
           createdAt: "$siteMemo.createdAt",
         },
