@@ -85,21 +85,30 @@ exports.getSiteMemoBySiteId = async (req, res) => {
 
 module.exports.getOfficersWithSiteMemo = async (req, res) => {
   try {
-    const { siteId } = req.params;
-    const { isSigned } = req.query;
+    const routeSiteId = req.params.siteId;
+    const querySiteId = req.query.siteId;
+    const effectiveSiteId = routeSiteId || querySiteId;
+    const { isSigned, officerName, siteId } = req.query;
+    const page = parseInt(req.query.page, 10);
+    const limit = parseInt(req.query.limit, 10);
+
+    const hasPagination = Number.isInteger(page) && Number.isInteger(limit) && page > 0 && limit > 0;
+    const skip = hasPagination ? (page - 1) * limit : 0;
 
     const signedFilter =
-      isSigned !== undefined && isSigned !== "" ? isSigned === "true" : null;
+      isSigned !== undefined && isSigned !== "" && isSigned !== "all"
+        ? isSigned === "true"
+        : null;
 
     const matchStage = {};
+    if (effectiveSiteId && effectiveSiteId !== "all") {
+      matchStage.siteId = new mongoose.Types.ObjectId(effectiveSiteId);
+    }
     if (siteId && siteId !== "all") {
       matchStage.siteId = new mongoose.Types.ObjectId(siteId);
     }
-    if (req.query.officerId) {
-      matchStage.officerId = new mongoose.Types.ObjectId(req.query.officerId);
-    }
 
-    const schedules = await Schedule.aggregate([
+    const basePipeline = [
       ...(Object.keys(matchStage).length > 0 ? [{ $match: matchStage }] : []),
       {
         $lookup: {
@@ -131,6 +140,43 @@ module.exports.getOfficersWithSiteMemo = async (req, res) => {
       {
         $unwind: "$officer",
       },
+      ...(officerName && officerName.trim()
+        ? [
+            {
+              $match: {
+                $or: [
+                  {
+                    "officer.firstName": {
+                      $regex: officerName.trim(),
+                      $options: "i",
+                    },
+                  },
+                  {
+                    "officer.lastName": {
+                      $regex: officerName.trim(),
+                      $options: "i",
+                    },
+                  },
+                  {
+                    $expr: {
+                      $regexMatch: {
+                        input: {
+                          $concat: [
+                            "$officer.firstName",
+                            " ",
+                            "$officer.lastName",
+                          ],
+                        },
+                        regex: officerName.trim(),
+                        options: "i",
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+          ]
+        : []),
       {
         $lookup: {
           from: "sitememos",
@@ -190,7 +236,6 @@ module.exports.getOfficersWithSiteMemo = async (req, res) => {
       {
         $project: {
           _id: 0,
-
           officerId: "$officer._id",
           officerFirstName: "$officer.firstName",
           officerLastName: "$officer.lastName",
@@ -201,12 +246,36 @@ module.exports.getOfficersWithSiteMemo = async (req, res) => {
           createdAt: "$siteMemo.createdAt",
         },
       },
+    ];
+
+    const paginatedPipeline = hasPagination
+      ? [
+          ...basePipeline,
+          { $sort: { createdAt: -1, officerFirstName: 1, officerLastName: 1 } },
+          { $skip: skip },
+          { $limit: limit },
+        ]
+      : [...basePipeline, { $sort: { createdAt: -1, officerFirstName: 1, officerLastName: 1 } }];
+
+    const [schedules, totalResult] = await Promise.all([
+      Schedule.aggregate(paginatedPipeline),
+      Schedule.aggregate([...basePipeline, { $count: "total" }]),
     ]);
+
+    const total = totalResult[0]?.total || 0;
 
     return res.status(200).json({
       success: true,
       message: "Officers with site memo fetched successfully.",
       data: schedules,
+      pagination: hasPagination
+        ? {
+            page,
+            limit,
+            total,
+            totalPages: Math.ceil(total / limit),
+          }
+        : null,
     });
   } catch (error) {
     console.log("getOfficersWithSiteMemo Error:", error);

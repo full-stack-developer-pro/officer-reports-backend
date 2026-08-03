@@ -227,4 +227,3 @@ const Sites = mongoose.model('Site', sitesSchema);
 
 module.exports = Sites;
 
-
