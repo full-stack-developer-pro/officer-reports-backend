@@ -21,12 +21,103 @@ const AutomationEmailLogModel = require("../models/automationEmailLogModel");
 const { deleteCloudinaryFiles } = require("./multerService");
 const { formatHoursAndMinutesByMinutes, calculateTotalMinutes } = require("./helper");
 const TimeSheet = require("../models/timesheetModel");
+const Client = require("../models/clientModel");
 
 const logAutomationEmail = async (emailData) => {
   try {
     await AutomationEmailLogModel.create(emailData);
   } catch (err) {
     console.error("Error logging automation email:", err);
+  }
+};
+
+const getClientReminderRecipients = () => {
+  const recipientCsv = ("sales@securitybasegroup.com");
+
+  return recipientCsv.split(",").map((email) => email.trim()).filter(Boolean);
+};
+
+const sendClientStartDateReminderEmails = async () => {
+  try {
+    const recipientEmails = getClientReminderRecipients();
+    if (!recipientEmails.length) {
+      return;
+    }
+
+    const nowLa = moment().tz("America/Los_Angeles");
+    const nowLaMinute = nowLa.clone().startOf("minute");
+
+    const clients = await Client.find({
+      startDateTime: { $ne: null },
+      isDeleted: false,
+    }).select("clientName companyName emailAddress startDateTime");
+
+    for (const client of clients) {
+      if (!client.startDateTime) {
+        continue;
+      }
+
+      const startUtc = moment.utc(client.startDateTime);
+      if (!startUtc.isValid()) {
+        continue;
+      }
+
+      const startLa = startUtc.clone().tz("America/Los_Angeles");
+      const reminderLa = startLa.clone().subtract(1, "day");
+      const reminderTimeLa = reminderLa.clone().startOf("minute");
+
+      if (!nowLaMinute.isSame(reminderTimeLa, "minute")) {
+        continue;
+      }
+
+      const clientName = client.clientName || client.companyName || "Client";
+      const formattedStart = startUtc.format("YYYY-MM-DD HH:mm [UTC]");
+      const formattedReminder = reminderLa.format("YYYY-MM-DD HH:mm [LA Time]");
+
+      const subject = `Action Required: Create schedule for ${clientName}`;
+      const html = `
+        <div style="font-family: Arial, sans-serif; padding: 16px; color: #333;">
+          <h3 style="color: #1f5f8b;">Client Schedule Reminder</h3>
+          <p>Hi Admin,</p>
+          <p>This client <strong>${clientName}</strong> is scheduled to start on <strong>${formattedStart}</strong>.</p>
+          <p>Please create a schedule for this client before the start date. This reminder is sent one day before the client start time.</p>
+          <p><strong>Reminder time:</strong> ${formattedReminder}</p>
+          <p>If a schedule has already been created for this client, please ignore this email.</p>
+          <hr />
+          <p style="font-size: 12px; color: #666;">This is an automated email from Security Base Group.</p>
+        </div>
+      `;
+
+      try {
+        await emailService.sendEmail(recipientEmails, subject, html);
+
+        await Client.updateOne(
+          { _id: client._id },
+          { $set: { startDateTime: null } }
+        );
+
+        await logAutomationEmail({
+          type: "client-start-date-reminder",
+          recipient: recipientEmails.join(","),
+          subject,
+          content: html,
+          status: "success",
+        });
+      } catch (error) {
+        console.error("Error sending client start reminder email:", error.message);
+
+        await logAutomationEmail({
+          type: "client-start-date-reminder",
+          recipient: recipientEmails.join(","),
+          subject,
+          content: html,
+          status: "failed",
+          errorMessage: error.message,
+        });
+      }
+    }
+  } catch (error) {
+    console.error("Error in client start reminder cron:", error.message);
   }
 };
 
@@ -1817,7 +1908,8 @@ cron.schedule("* * * * *", async () => {
     autoEndOutgoingOfficerShift(),
     checkBreakNotTaken(),
     checkDARReportNotSubmitted(),
-    checkHourlyReportNotSubmitted()
+    checkHourlyReportNotSubmitted(),
+    sendClientStartDateReminderEmails()
     //checkClockOutReminderToOfficer()
   ]);
 });

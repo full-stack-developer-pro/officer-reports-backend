@@ -120,7 +120,8 @@ module.exports.getAllClients = async (req, res) => {
                     emailAddress: 1,
                     phoneNumber: 1,
                     isTemporary: 1,
-                    isActive: 1
+                    isActive: 1,
+                    startDateTime: 1,
                 }
             }
         ]);
