@@ -30,4 +30,5 @@ module.exports.clientAddSchema = Joi.object({
     emailIncidentsToUsers: Joi.boolean().required(),
     useCleryReport: Joi.boolean().default(false),
     isActive: Joi.boolean().optional(),
+    startDateTime: Joi.date().allow(null).optional(),
 });

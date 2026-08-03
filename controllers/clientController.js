@@ -3,7 +3,7 @@ const response = require("../services/response");
 
 module.exports.clientAdd = async (req, res) => {
     try {
-        const { clientName,companyName, emailAddress, phoneNumber, adminId, emailIncidentsToUsers, isTemporary, isActive } = req.body;
+        const { clientName,companyName, emailAddress, phoneNumber, adminId, emailIncidentsToUsers, isTemporary, isActive, startDateTime } = req.body;
 
         const newUser = new Client({
             clientName: clientName,
@@ -13,7 +13,8 @@ module.exports.clientAdd = async (req, res) => {
             phoneNumber: phoneNumber,
             emailIncidentsToUsers: emailIncidentsToUsers,
             isTemporary: isTemporary,
-            isActive: isActive
+            isActive: isActive,
+            startDateTime: startDateTime
         });
         
         const savedUser = await newUser.save();
@@ -28,7 +29,7 @@ module.exports.clientAdd = async (req, res) => {
 module.exports.clientUpdate = async (req, res) => {
     try {
         const { _id } = req.params;
-        const { clientName, companyName, emailAddress, phoneNumber, emailIncidentsToUsers, isTemporary, isActive } = req.body;
+        const { clientName, companyName, emailAddress, phoneNumber, emailIncidentsToUsers, isTemporary, isActive, startDateTime } = req.body;
 
         const updateddata = await Client.findByIdAndUpdate(_id, {
             clientName: clientName,
@@ -37,7 +38,8 @@ module.exports.clientUpdate = async (req, res) => {
             phoneNumber: phoneNumber,
             emailIncidentsToUsers: emailIncidentsToUsers,
             isTemporary: isTemporary,
-            isActive: isActive
+            isActive: isActive,
+            startDateTime: startDateTime
         },
             { new: true });
 
