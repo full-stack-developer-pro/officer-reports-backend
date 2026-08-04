@@ -155,8 +155,11 @@ module.exports.createSchedule = async (req, res) => {
             const officer = await Officer.findById(officerId).populate("clientId");
             const site = await Site.findById(siteId);
 
-            const officerEmail = officer.emailAddress;
-            const clientEmail = officer.clientId.emailAddress;
+            const officerEmail = officer?.emailAddress?.trim();
+            const clientEmail = officer?.clientId?.emailAddress?.trim();
+
+            const siteName = site?.siteName || "N/A";
+            const officerName = `${officer?.firstName || ""} ${officer?.lastName || ""}`.trim();
 
             const formattedFrom = moment(schedule.from).format('DD/MM/YYYY');
             const formattedTo = moment(schedule.to).format('DD/MM/YYYY');
@@ -165,34 +168,47 @@ module.exports.createSchedule = async (req, res) => {
                 <li>${moment(d.startDateTime).format('DD/MM/YYYY HH:mm')} to ${moment(d.endDateTime).format('DD/MM/YYYY HH:mm')} (${d.day})</li>
             `).join('');
 
-            const officerEmailContent = `
-                <h3>Hello ${officer.firstName}</h3>
-                <p>You have been assigned a new schedule at <strong>${site.siteName}</strong>.</p>
-                <ul>
-                    <li><strong>Start Date:</strong> ${formattedFrom}</li>
-                    <li><strong>End Date:</strong> ${formattedTo}</li>
-                </ul>
-                <p><strong>Schedule Breakdown:</strong></p>
-                <ul>${scheduleBreakdown}</ul>
-            `;
+            const emailTasks = [];
 
-            const clientEmailContent = `
-                <h3>New Officer Schedule Assigned</h3>
-                <p>An officer has been scheduled for the following details:</p>
-                <ul>
-                    <li><strong>Officer Name:</strong> ${officer.firstName} ${officer.lastName}</li>
-                    <li><strong>Site Name:</strong> ${site.siteName}</li>
-                    <li><strong>Start Date:</strong> ${formattedFrom}</li>
-                    <li><strong>End Date:</strong> ${formattedTo}</li>
-                </ul>
-                <p><strong>Schedule Breakdown:</strong></p>
-                <ul>${scheduleBreakdown}</ul>
-            `;
+            if (officerEmail) {
+                const officerEmailContent = `
+                    <h3>Hello ${officer?.firstName || "Officer"}</h3>
+                    <p>You have been assigned a new schedule at <strong>${siteName}</strong>.</p>
+                    <ul>
+                        <li><strong>Start Date:</strong> ${formattedFrom}</li>
+                        <li><strong>End Date:</strong> ${formattedTo}</li>
+                    </ul>
+                    <p><strong>Schedule Breakdown:</strong></p>
+                    <ul>${scheduleBreakdown}</ul>
+                `;
 
-            await Promise.all([
-                sendEmail(officerEmail, 'New Schedule Assigned', officerEmailContent),
-                sendEmail(clientEmail, 'New Officer Schedule', clientEmailContent)
-            ]);
+                emailTasks.push(
+                    sendEmail(officerEmail, 'New Schedule Assigned', officerEmailContent)
+                );
+            }
+
+            if (clientEmail) {
+                const clientEmailContent = `
+                    <h3>New Officer Schedule Assigned</h3>
+                    <p>An officer has been scheduled for the following details:</p>
+                    <ul>
+                        <li><strong>Officer Name:</strong> ${officerName || "N/A"}</li>
+                        <li><strong>Site Name:</strong> ${siteName}</li>
+                        <li><strong>Start Date:</strong> ${formattedFrom}</li>
+                        <li><strong>End Date:</strong> ${formattedTo}</li>
+                    </ul>
+                    <p><strong>Schedule Breakdown:</strong></p>
+                    <ul>${scheduleBreakdown}</ul>
+                `;
+
+                emailTasks.push(
+                    sendEmail(clientEmail, 'New Officer Schedule', clientEmailContent)
+                );
+            }
+
+            if (emailTasks.length > 0) {
+                await Promise.all(emailTasks);
+            }
 
         } catch (emailErr) {
             console.error("Error sending emails:", emailErr);
@@ -654,102 +670,156 @@ module.exports.scheduleGetById = async (req, res) => {
     }
 }
 
-// module.exports.getAllSchedule = async (req, res) => {
-//     try {
-//         let getData = await Schedule.find().sort({ createdAt: -1 }).lean();
-//         await Schedule.populate(getData, [
-//             {
-//                 path: "siteId",
-//                 select: "siteName address1 city state postalCode clientId",
-//                 populate: {
-//                     path: "clientId",
-//                     select: "companyName emailAddress phoneNumber"
-//                 }
-//             },
-//             {
-//                 path: "officerId",
-//                 //match: { isActive: true },
-//                 select: "firstName lastName emailAddress userName phoneNumber address1 city state postalCode country isActive"
-//             }
-//         ]);
-
-//         response.success = true;
-//         response.message = "Schedule Get Successfully.";
-//         response.data = getData;
-//         res.status(200).json(response);
-//     } catch (error) {
-//         console.error("getAllSchedule error:", error);
-//         response.success = false;
-//         response.message = "Internal Server Error";
-//         response.data = null;
-//         res.status(500).json(response);
-//     }
-// };
-
 module.exports.getAllSchedule = async (req, res) => {
     try {
         const { start, end } = req.query;
 
-        let query = {};
+        const pipeline = [];
 
         if (start && end) {
             const startDate = new Date(start);
             const endDate = new Date(end);
 
-            query = {
-                dates: {
-                    $elemMatch: {
-                        startDateTime: { $lt: endDate },
-                        endDateTime: { $gt: startDate }
+            pipeline.push({
+                $match: {
+                    dates: {
+                        $elemMatch: {
+                            startDateTime: { $lt: endDate },
+                            endDateTime: { $gt: startDate }
+                        }
                     }
                 }
-            };
-        }
+            });
 
-        let getData = await Schedule.find(query)
-            .select(
-                "postItem instruction clientId siteId officerId absentOfficerId vacationId callOff isOfficerDeleted from to dates status createdAt updatedAt"
-            )
-            .populate({
-                path: "siteId",
-                select: "siteName address1 city state postalCode clientId",
-                populate: {
-                    path: "clientId",
-                    select: "companyName emailAddress phoneNumber"
+            pipeline.push({
+                $addFields: {
+                    dates: {
+                        $filter: {
+                            input: "$dates",
+                            as: "d",
+                            cond: {
+                                $and: [
+                                    { $lt: ["$$d.startDateTime", endDate] },
+                                    { $gt: ["$$d.endDateTime", startDate] }
+                                ]
+                            }
+                        }
+                    }
                 }
-            })
-            .populate({
-                path: "officerId",
-                select: "firstName lastName emailAddress userName phoneNumber address1 city state postalCode country isActive"
-            })
-            .sort({ createdAt: -1 })
-            .lean();
-
-        if (start && end) {
-            const startDate = new Date(start);
-            const endDate = new Date(end);
-
-            getData = getData
-                .map(schedule => {
-                    schedule.dates = schedule.dates.filter(date =>
-                        date.startDateTime < endDate &&
-                        date.endDateTime > startDate
-                    );
-
-                    return schedule;
-                })
-                .filter(schedule => schedule.dates.length > 0);
+            });
         }
+
+        pipeline.push(
+            {
+                $lookup: {
+                    from: "sites",
+                    localField: "siteId",
+                    foreignField: "_id",
+                    as: "siteId"
+                }
+            },
+            {
+                $unwind: {
+                    path: "$siteId",
+                    preserveNullAndEmptyArrays: true
+                }
+            },
+            {
+                $lookup: {
+                    from: "clients",
+                    localField: "siteId.clientId",
+                    foreignField: "_id",
+                    as: "client"
+                }
+            },
+            {
+                $unwind: {
+                    path: "$client",
+                    preserveNullAndEmptyArrays: true
+                }
+            },
+            {
+                $lookup: {
+                    from: "officers",
+                    localField: "officerId",
+                    foreignField: "_id",
+                    as: "officer"
+                }
+            },
+            {
+                $unwind: {
+                    path: "$officer",
+                    preserveNullAndEmptyArrays: true
+                }
+            },
+            {
+                $project: {
+                    postItem: 1,
+                    instruction: 1,
+                    clientId: 1,
+                    absentOfficerId: 1,
+                    vacationId: 1,
+                    callOff: 1,
+                    isOfficerDeleted: 1,
+                    from: 1,
+                    to: 1,
+                    dates: 1,
+                    status: 1,
+                    createdAt: 1,
+                    updatedAt: 1,
+
+                    siteId: {
+                        _id: "$siteId._id",
+                        siteName: "$siteId.siteName",
+                        address1: "$siteId.address1",
+                        city: "$siteId.city",
+                        state: "$siteId.state",
+                        postalCode: "$siteId.postalCode",
+                        clientId: {
+                            _id: "$client._id",
+                            companyName: "$client.companyName",
+                            emailAddress: "$client.emailAddress",
+                            phoneNumber: "$client.phoneNumber",
+                            address1: "$client.address1",
+                            city: "$client.city",
+                            state: "$client.state",
+                            postalCode: "$client.postalCode"
+                        }
+                    },
+
+                    officerId: {
+                        _id: "$officer._id",
+                        firstName: "$officer.firstName",
+                        lastName: "$officer.lastName",
+                        emailAddress: "$officer.emailAddress",
+                        userName: "$officer.userName",
+                        phoneNumber: "$officer.phoneNumber",
+                        address1: "$officer.address1",
+                        city: "$officer.city",
+                        state: "$officer.state",
+                        postalCode: "$officer.postalCode",
+                        country: "$officer.country",
+                        isActive: "$officer.isActive"
+                    }
+                }
+            },
+            {
+                $sort: {
+                    createdAt: -1
+                }
+            }
+        );
+
+        const schedules = await Schedule.aggregate(pipeline);
 
         return res.status(200).json({
             success: true,
             message: "Schedule Get Successfully.",
-            data: getData
+            data: schedules
         });
 
     } catch (error) {
-        console.error("getAllSchedule error:", error);
-
+        console.error("getAllSchedule:", error);
         return res.status(500).json({
             success: false,
             message: "Internal Server Error",
@@ -757,6 +827,78 @@ module.exports.getAllSchedule = async (req, res) => {
         });
     }
 };
+
+// module.exports.getAllSchedule = async (req, res) => {
+//     try {
+//         const { start, end } = req.query;
+
+//         let query = {};
+
+//         if (start && end) {
+//             const startDate = new Date(start);
+//             const endDate = new Date(end);
+
+//             query = {
+//                 dates: {
+//                     $elemMatch: {
+//                         startDateTime: { $lt: endDate },
+//                         endDateTime: { $gt: startDate }
+//                     }
+//                 }
+//             };
+//         }
+
+//         let getData = await Schedule.find(query)
+//             .select(
+//                 "postItem instruction clientId siteId officerId absentOfficerId vacationId callOff isOfficerDeleted from to dates status createdAt updatedAt"
+//             )
+//             .populate({
+//                 path: "siteId",
+//                 select: "siteName address1 city state postalCode clientId",
+//                 populate: {
+//                     path: "clientId",
+//                     select: "companyName emailAddress phoneNumber"
+//                 }
+//             })
+//             .populate({
+//                 path: "officerId",
+//                 select: "firstName lastName emailAddress userName phoneNumber address1 city state postalCode country isActive"
+//             })
+//             .sort({ createdAt: -1 })
+//             .lean();
+
+//         if (start && end) {
+//             const startDate = new Date(start);
+//             const endDate = new Date(end);
+
+//             getData = getData
+//                 .map(schedule => {
+//                     schedule.dates = schedule.dates.filter(date =>
+//                         date.startDateTime < endDate &&
+//                         date.endDateTime > startDate
+//                     );
+
+//                     return schedule;
+//                 })
+//                 .filter(schedule => schedule.dates.length > 0);
+//         }
+
+//         return res.status(200).json({
+//             success: true,
+//             message: "Schedule Get Successfully.",
+//             data: getData
+//         });
+
+//     } catch (error) {
+//         console.error("getAllSchedule error:", error);
+
+//         return res.status(500).json({
+//             success: false,
+//             message: "Internal Server Error",
+//             data: null
+//         });
+//     }
+// };
 
 module.exports.getAllScheduleByUserId = async (req, res) => {
     try {
@@ -912,54 +1054,6 @@ module.exports.filter = async (req, res) => {
         const matchCondition = {};
         if (siteId) matchCondition.siteId = new mongoose.Types.ObjectId(siteId);
         if (officerId) matchCondition.officerId = new mongoose.Types.ObjectId(officerId);
-
-        // let shiftMatch = {};
-
-        // if (shiftType) {
-        //     let condition;
-
-        //     if (shiftType === "day") {
-        //         condition = { $lt: [{ $hour: "$dates.startDateTime" }, 10] };
-        //     } else if (shiftType === "swing") {
-        //         condition = {
-        //             $and: [
-        //                 { $gte: [{ $hour: "$dates.startDateTime" }, 10] },
-        //                 { $lt: [{ $hour: "$dates.startDateTime" }, 18] }
-        //             ]
-        //         };
-        //     } else if (shiftType === "graveyard") {
-        //         condition = { $gte: [{ $hour: "$dates.startDateTime" }, 18] };
-        //     }
-
-        //     if (condition) {
-        //         shiftMatch = {
-        //             $match: {
-        //                 $expr: condition
-        //             }
-        //         };
-        //     }
-        // }
-
-        // const schedules = await Schedule.aggregate([
-        //     { $match: matchCondition },
-
-        //     { $unwind: "$dates" },
-
-        //     ...(shiftType ? [shiftMatch] : []),
-
-        //     {
-        //         $group: {
-        //             _id: "$_id",
-        //             siteId: { $first: "$siteId" },
-        //             officerId: { $first: "$officerId" },
-        //             from: { $first: "$from" },
-        //             to: { $first: "$to" },
-        //             dates: { $push: "$dates" }
-        //         }
-        //     },
-
-        //     { $sort: { createdAt: -1 } }
-        // ]);
 
         const pipeline = [
             { $match: matchCondition },

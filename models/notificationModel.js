@@ -20,7 +20,8 @@ const notificationSchema = new mongoose.Schema(
                 "clockout_missed",
                 "break_alert",
                 "hourly_report",
-                "daily_activity_report"
+                "daily_activity_report",
+                "insurance_expiry"
             ],
             required: true
         },

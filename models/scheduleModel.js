@@ -66,6 +66,36 @@ const scheduleSchema = new mongoose.Schema({
     { timestamps: true },
 );
 
+scheduleSchema.index({
+    "dates.startDateTime": 1,
+    "dates.endDateTime": 1,
+});
+
+scheduleSchema.index({
+    createdAt: -1
+});
+
+scheduleSchema.index({
+    siteId: 1
+});
+
+scheduleSchema.index({
+    officerId: 1
+});
+
+scheduleSchema.index({
+    clientId: 1
+});
+
+scheduleSchema.index({
+    status: 1
+});
+
+scheduleSchema.index({
+    officerId: 1,
+    status: 1
+});
+
 const Schedule = mongoose.model('Schedule', scheduleSchema);
 
 module.exports = Schedule;

@@ -3,7 +3,7 @@ const mongoose = require("mongoose");
 const AutomationEmailLogSchema = new mongoose.Schema({
     type: {
         type: String,
-        enum: ["lunch", "break", "hourly-report", "dar-report"],
+        enum: ["lunch", "break", "hourly-report", "dar-report", "client-start-date-reminder"],
         required: true,
     },
     recipient: {
