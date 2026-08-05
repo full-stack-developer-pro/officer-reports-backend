@@ -129,10 +129,11 @@ module.exports.updateSite = async (req, res) => {
             });
         }
 
+        const hasMemoContentInPayload = Object.prototype.hasOwnProperty.call(req.body, 'memoContent');
         const oldMemo = existingSite.memoContent?.trim() || "";
         const newMemo = req.body.memoContent?.trim() || "";
 
-        const isMemoChanged = oldMemo !== newMemo;
+        const isMemoChanged = hasMemoContentInPayload && oldMemo !== newMemo;
 
         if (geofenceCenter?.latitude && geofenceCenter?.longitude) {
             const apiKey = GOOGLE_API_KEY;

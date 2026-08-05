@@ -303,10 +303,11 @@ module.exports.startShift = async (req, res) => {
 
           if (nowFakeUTC.isBefore(allowedStartTime)) {
             const allowedStartDisplay = formatFakeTime(allowedStartTime);
+            const allowedStartDate = shiftStart.clone().format("YYYY-MM-DD");
 
             return res.status(400).json({
               success: false,
-              message: `You can start shift after ${allowedStartDisplay}. Please wait until then to clock in.`,
+              message: `You can start shift after ${allowedStartDisplay} on ${allowedStartDate}. Please wait until then to clock in.`,
               data: null,
             });
           }
@@ -822,6 +823,15 @@ module.exports.getAll = async (req, res) => {
       { $unwind: { path: "$user", preserveNullAndEmptyArrays: true } },
       {
         $lookup: {
+          from: "officers",
+          localField: "outgoingOfficerId",
+          foreignField: "_id",
+          as: "outgoingOfficer",
+        },
+      },
+      { $unwind: { path: "$outgoingOfficer", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
           from: "clients",
           localField: "user.clientId",
           foreignField: "_id",
@@ -847,6 +857,13 @@ module.exports.getAll = async (req, res) => {
             _id: "$clientSite._id",
             siteName: "$clientSite.siteName",
           },
+          outgoingOfficerId: {
+            _id: "$outgoingOfficer._id",
+            firstName: "$outgoingOfficer.firstName",
+            lastName: "$outgoingOfficer.lastName",
+            userName: "$outgoingOfficer.userName",
+            employeeNumber: "$outgoingOfficer.employeeNumber",
+          },
           inDateLocal: 1,
           outDateLocal: 1,
           inDate: 1,
@@ -867,6 +884,7 @@ module.exports.getAll = async (req, res) => {
           clockInType: 1,
           clockOutType: 1,
           addBy: 1,
+          post: 1,
           is_updated: 1,
           createdAt: 1,
           updatedAt: 1,
