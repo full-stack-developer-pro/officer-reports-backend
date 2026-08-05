@@ -1261,12 +1261,19 @@ module.exports.getWorkOrderSignature = async (req, res) => {
 module.exports.getOfficersBySite = async (req, res) => {
   try {
     const { siteId } = req.params;
-    const { dateTime } = req.body;
+    const { dateTime, post } = req.body;
 
     if (!dateTime) {
       return res.status(400).json({
         success: false,
         message: "dateTime is required",
+      });
+    }
+
+    if (post === undefined || post === null || post === "") {
+      return res.status(400).json({
+        success: false,
+        message: "post is required",
       });
     }
 
@@ -1321,7 +1328,6 @@ module.exports.getOfficersBySite = async (req, res) => {
     const matchedOfficerIds = [];
 
     for (const endingShift of endingShifts) {
-
       const endingTime = new Date(
         endingShift.dates.endDateTime
       ).getTime();
@@ -1331,11 +1337,23 @@ module.exports.getOfficersBySite = async (req, res) => {
           new Date(s.dates.startDateTime).getTime() === endingTime);
       });
 
-      if (hasNextShift) {
-        matchedOfficerIds.push(
-          endingShift.officerId.toString()
-        );
+      if (!hasNextShift) {
+        continue;
       }
+
+      const matchingShift = await ClockInOut.findOne({
+        userId: endingShift.officerId,
+        clientSiteId: siteId,
+        // clockOutType: 1,
+        // outDate: endingShift.dates.endDateTime,
+        post,
+      });
+
+      if (!matchingShift) {
+        continue;
+      }
+
+      matchedOfficerIds.push(endingShift.officerId.toString());
     }
 
     if (!matchedOfficerIds.length) {
