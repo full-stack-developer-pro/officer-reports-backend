@@ -1344,8 +1344,6 @@ module.exports.getOfficersBySite = async (req, res) => {
       const matchingShift = await ClockInOut.findOne({
         userId: endingShift.officerId,
         clientSiteId: siteId,
-        // clockOutType: 1,
-        // outDate: endingShift.dates.endDateTime,
         post,
       });
 
@@ -1368,8 +1366,15 @@ module.exports.getOfficersBySite = async (req, res) => {
       ...new Set(matchedOfficerIds),
     ];
 
+    const activeSessions = await require("../models/activeStatusModel").find({
+      userId: { $in: uniqueOfficerIds },
+      isActive: true,
+    }).select("userId");
+
+    const activeOfficerIds = [...new Set(activeSessions.map((entry) => entry.userId.toString()))];
+
     const officers = await Officer.find({
-      _id: { $in: uniqueOfficerIds },
+      _id: { $in: activeOfficerIds },
     })
       .select(
         "firstName lastName employeeNumber emailAddress phoneNumber isActive"
