@@ -199,8 +199,12 @@ module.exports.dailyActivityReportGetById = async (req, res) => {
 
 module.exports.getAllDailyActivityReports = async (req, res) => {
     try {
-        const count = await DailyActivityReport.countDocuments();
-        const getData = await DailyActivityReport.find()
+        const page = req.query.page ? parseInt(req.query.page, 10) : null;
+        const limit = req.query.limit ? parseInt(req.query.limit, 10) : null;
+        const hasPagination = Number.isInteger(page) && Number.isInteger(limit) && page > 0 && limit > 0;
+
+        const baseQuery = DailyActivityReport.find()
+            .sort({ createdAt: -1 })
             .populate({
                 path: "userId",
                 select: "firstName lastName"
@@ -218,21 +222,30 @@ module.exports.getAllDailyActivityReports = async (req, res) => {
                 select: "typeName"
             });
 
+        const getDataQuery = hasPagination ? baseQuery.skip((page - 1) * limit).limit(limit) : baseQuery;
+
+        const [getData, totalRecords] = await Promise.all([
+            getDataQuery.exec(),
+            DailyActivityReport.countDocuments()
+        ]);
+
         if (!getData || getData.length === 0) {
             return res.status(200).json({
                 success: true,
                 message: "Data Not Found.",
-                data: null,
-                count: 0
-            });
-        } else {
-            return res.status(200).json({
-                success: true,
-                message: "Daily Activity Report retrieved successfully.",
-                data: getData,
-                count: count
+                data: [],
+                totalRecords,
+                ...(hasPagination ? { page, limit, totalPages: Math.ceil(totalRecords / limit) } : {})
             });
         }
+
+        return res.status(200).json({
+            success: true,
+            message: "Daily Activity Report retrieved successfully.",
+            data: getData,
+            totalRecords,
+            ...(hasPagination ? { page, limit, totalPages: Math.ceil(totalRecords / limit) } : {})
+        });
     } catch (error) {
         return res.status(500).json({
             success: false,

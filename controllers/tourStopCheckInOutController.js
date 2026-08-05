@@ -103,7 +103,11 @@ module.exports.checkInScan = async (req, res) => {
 
 module.exports.getAllTourCheckIn = async (req, res) => {
     try {
-        const getData = await TourStopScan.find()
+        const page = req.query.page ? parseInt(req.query.page, 10) : null;
+        const limit = req.query.limit ? parseInt(req.query.limit, 10) : null;
+        const hasPagination = Number.isInteger(page) && Number.isInteger(limit) && page > 0 && limit > 0;
+
+        const baseQuery = TourStopScan.find()
             .sort({ createdAt: -1 })
             .populate({
                 path: "userId",
@@ -122,22 +126,30 @@ module.exports.getAllTourCheckIn = async (req, res) => {
                 }
             });
 
-        const totalRecords = getData.length;
+        const getDataQuery = hasPagination ? baseQuery.skip((page - 1) * limit).limit(limit) : baseQuery;
+
+        const [getData, totalRecords] = await Promise.all([
+            getDataQuery.exec(),
+            TourStopScan.countDocuments()
+        ]);
 
         if (!getData || getData.length === 0) {
             return res.status(200).json({
                 success: true,
                 message: "Data Not Found.",
-                data: null,
-            });
-        } else {
-            return res.status(200).json({
-                success: true,
-                message: "Data retrieved successfully.",
-                data: getData,
-                totalRecords
+                data: [],
+                totalRecords,
+                ...(hasPagination ? { page, limit, totalPages: Math.ceil(totalRecords / limit) } : {})
             });
         }
+
+        return res.status(200).json({
+            success: true,
+            message: "Data retrieved successfully.",
+            data: getData,
+            totalRecords,
+            ...(hasPagination ? { page, limit, totalPages: Math.ceil(totalRecords / limit) } : {})
+        });
     } catch (error) {
         return res.status(500).json({
             success: false,
