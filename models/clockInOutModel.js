@@ -18,6 +18,10 @@ const clockInOutSchema = new mongoose.Schema(
     comment: {
       type: String,
     },
+    post: {
+      type: String,
+      default: null
+    },
     inDate: {
       type: Date,
     },

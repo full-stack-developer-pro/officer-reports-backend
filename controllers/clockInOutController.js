@@ -93,6 +93,7 @@ module.exports.startShift = async (req, res) => {
     deviceType,
     sessionToken,
     outgoingOfficerId,
+    post
   } = req.body;
   try {
     const nowUtc = new Date();
@@ -347,6 +348,7 @@ module.exports.startShift = async (req, res) => {
         distance: distance.toFixed(2),
         locationRatingIn,
         outgoingOfficerId: outgoingOfficerId || null,
+        post
       });
 
       await newClockIn.save();
@@ -1175,6 +1177,7 @@ module.exports.clockAdd = async (req, res) => {
     clockOutType,
     day,
     comment,
+    post
   } = req.body;
   try {
 
@@ -1330,6 +1333,7 @@ module.exports.clockAdd = async (req, res) => {
       day,
       comment,
       addBy: "admin",
+      post
     });
 
     await newClockIn.save();
@@ -1446,7 +1450,7 @@ module.exports.clockAdd = async (req, res) => {
 
 module.exports.updateClock = async (req, res) => {
   const { _id } = req.params;
-  const { inDateLocal, outDateLocal, clockInType, clockOutType, day, comment } =
+  const { inDateLocal, outDateLocal, clockInType, clockOutType, day, comment, post } =
     req.body;
 
   try {
@@ -1542,6 +1546,7 @@ module.exports.updateClock = async (req, res) => {
         existingTimeSheet.clientSiteId = clock.clientSiteId;
         existingTimeSheet.userId = clock.userId;
         existingTimeSheet.clockInOutId = endClock._id;
+        existingTimeSheet.post = clock.post;
         await existingTimeSheet.save();
       }
     }

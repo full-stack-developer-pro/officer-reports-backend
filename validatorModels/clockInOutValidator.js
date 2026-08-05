@@ -59,6 +59,7 @@ module.exports.clockAddSchema = Joi.object({
     comment: Joi.string().optional(),
     clockInType:  Joi.number().optional(), 
     clockOutType:  Joi.number().optional(),
+    post: Joi.string().optional(),
 });
 
 module.exports.officersAttendanceFilter = Joi.object({
