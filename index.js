@@ -24,7 +24,7 @@ const server = http.createServer(app);
 
 const limiter = rateLimit({
   windowMs: 1 * 60 * 1000,
-  max: 100,
+  max: 500,
   message: "Too many requests, please try again later.",
 });
 
