@@ -72,6 +72,7 @@ class SocketService {
           if (!activeSession) return;
 
           socket.join(`officer-${officerId}`);
+          socket.join(`room_${officerId}`);
           this.activeOfficers.set(officerId, socket.id);
 
           this.io.to('admin-room').emit('officer-clocked-in-live', {
@@ -88,6 +89,96 @@ class SocketService {
 
         } catch (error) {
           console.error('Error in officer-join:', error);
+        }
+      });
+
+      socket.on('request-shift-handover', (payload) => {
+        try {
+          const {
+            incomingOfficerId,
+            outgoingOfficerId,
+            siteId,
+            post,
+            clockInType,
+            startShiftData,
+            incomingOfficerName,
+            outgoingOfficerName
+          } = payload || {};
+
+          if (!incomingOfficerId || !outgoingOfficerId) {
+            socket.emit('shift-handover-error', {
+              success: false,
+              message: 'incomingOfficerId and outgoingOfficerId are required'
+            });
+            return;
+          }
+
+          const handoverPayload = {
+            incomingOfficerId,
+            incomingOfficerName,
+            outgoingOfficerId,
+            outgoingOfficerName,
+            siteId,
+            post,
+            clockInType,
+            startShiftData
+          };
+
+          this.io.to(`room_${outgoingOfficerId}`).emit('receive-shift-handover-request', handoverPayload);
+          this.io.to(`room_${incomingOfficerId}`).emit('shift-handover-request-sent', handoverPayload);
+        } catch (error) {
+          console.error('Error sending shift handover request:', error);
+          socket.emit('shift-handover-error', {
+            success: false,
+            message: 'Failed to send shift handover request'
+          });
+        }
+      });
+
+      socket.on('respond-shift-handover', (payload) => {
+        try {
+          const {
+            incomingOfficerId,
+            outgoingOfficerId,
+            accepted,
+            reason,
+            siteId,
+            post,
+            clockInType,
+            startShiftData,
+            incomingOfficerName,
+            outgoingOfficerName
+          } = payload || {};
+
+          if (!incomingOfficerId || !outgoingOfficerId) {
+            socket.emit('shift-handover-error', {
+              success: false,
+              message: 'incomingOfficerId and outgoingOfficerId are required'
+            });
+            return;
+          }
+
+          const responsePayload = {
+            incomingOfficerId,
+            incomingOfficerName,
+            outgoingOfficerId,
+            outgoingOfficerName,
+            siteId,
+            post,
+            clockInType,
+            accepted,
+            reason,
+            startShiftData
+          };
+
+          this.io.to(`room_${incomingOfficerId}`).emit('receive-shift-handover-response', responsePayload);
+          this.io.to(`room_${outgoingOfficerId}`).emit('shift-handover-response-sent', responsePayload);
+        } catch (error) {
+          console.error('Error sending shift handover response:', error);
+          socket.emit('shift-handover-error', {
+            success: false,
+            message: 'Failed to send shift handover response'
+          });
         }
       });
 
