@@ -730,7 +730,6 @@ const sendOfficerDocumentCheckReminder = async () => {
 };
 
 cron.schedule("0 9 * * *", async () => {
-  console.log("Running daily cron jobs...");
   try {
     await sendExpiryReminders(true);
     await sendHRExpiryReminders(true);
@@ -1276,8 +1275,6 @@ async function checkBreakNotTaken() {
                 }
               }
             );
-
-            console.log(`Break email sent to ${officerName}`);
           }
           catch (err) {
             console.log("Break notification date error", err);
@@ -1905,11 +1902,11 @@ cron.schedule("* * * * *", async () => {
     checkLateOfficers(),
     checkLunchBreakNotTaken(),
     checkClockOutMissed(),
-    autoEndOutgoingOfficerShift(),
     checkBreakNotTaken(),
     checkDARReportNotSubmitted(),
     checkHourlyReportNotSubmitted(),
     sendClientStartDateReminderEmails()
+    //autoEndOutgoingOfficerShift(),
     //checkClockOutReminderToOfficer()
   ]);
 });

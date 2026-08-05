@@ -880,7 +880,6 @@ async function sendApplicationConfirmationEmail(applicantEmail, applicantName) {
     `;
 
     await sendEmail(applicantEmail, subject, html);
-    console.log(`Application confirmation email sent to ${applicantEmail}`);
     return { success: true };
   } catch (error) {
     console.error(
@@ -1143,9 +1142,6 @@ async function sendNewApplicationNotificationEmail(applicationData) {
     `;
 
     await sendEmail(adminEmail, subject, html);
-    console.log(
-      `New application notification email sent to admin for ${applicantName}`
-    );
     return { success: true };
   } catch (error) {
     console.error(

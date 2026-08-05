@@ -60,6 +60,11 @@ class SocketService {
 
       socket.on('officer-join', async (officerId) => {
         try {
+          if (!officerId) return;
+
+          socket.join(`officer-${officerId}`);
+          socket.join(`room_${officerId}`);
+          this.activeOfficers.set(officerId, socket.id);
 
           const activeSession = await ActiveSession.findOne({
             userId: officerId,
@@ -70,10 +75,6 @@ class SocketService {
             .populate('clockInOutId');
 
           if (!activeSession) return;
-
-          socket.join(`officer-${officerId}`);
-          socket.join(`room_${officerId}`);
-          this.activeOfficers.set(officerId, socket.id);
 
           this.io.to('admin-room').emit('officer-clocked-in-live', {
             officerId,
