@@ -223,6 +223,9 @@ const sitesSchema = new Schema({
         type: Boolean,
         default: false
     },
+    sitePost: [{
+        type: String,
+    }]
 }, {
     timestamps: true
 });
