@@ -80,7 +80,7 @@ function getOutActionMessage(clockOutType) {
 }
 
 function formatFakeTime(m) {
-  return moment.utc(m.format("YYYY-MM-DDTHH:mm:ss")).format("HH:mm");
+  return moment.utc(m.format("YYYY-MM-DDTHH:mm:ss")).format("hh:mm A");
 }
 
 module.exports.startShift = async (req, res) => {
@@ -267,29 +267,33 @@ module.exports.startShift = async (req, res) => {
       const schedules = await Schedule.find({
         officerId: userId,
         siteId: clientSiteId,
-      }).sort({ createdAt: -1 });
+        from: { $lte: nowFakeUTC.toDate() },
+        to: { $gte: nowFakeUTC.toDate() },
+      });
 
       let schedule = null;
       let dateObj = null;
 
-      for (const sch of schedules) {
-        if (!sch.dates || sch.dates.length === 0) {
-          continue;
-        }
+      let nearestUpcomingSchedule = null;
+      let nearestUpcomingDate = null;
 
-        dateObj = sch.dates.find((d) => {
+      for (const sch of schedules) {
+        if (!sch.dates?.length) continue;
+
+        const activeDate = sch.dates.find((d) => {
           const start = moment.utc(d.startDateTime);
           const end = moment.utc(d.endDateTime);
 
           return nowFakeUTC.isBetween(start, end, null, "[)");
         });
 
-        if (dateObj) {
+        if (activeDate) {
           schedule = sch;
+          dateObj = activeDate;
           break;
         }
 
-        const upcomingShift = sch.dates
+        const upcoming = sch.dates
           .filter((d) => moment.utc(d.startDateTime).isAfter(nowFakeUTC))
           .sort(
             (a, b) =>
@@ -297,25 +301,39 @@ module.exports.startShift = async (req, res) => {
               moment.utc(b.startDateTime).valueOf()
           )[0];
 
-        if (upcomingShift) {
-          const shiftStart = moment.utc(upcomingShift.startDateTime);
-          const allowedStartTime = shiftStart.clone().subtract(5, "minutes");
-
-          if (nowFakeUTC.isBefore(allowedStartTime)) {
-            const allowedStartDisplay = formatFakeTime(allowedStartTime);
-            const allowedStartDate = shiftStart.clone().format("YYYY-MM-DD");
-
-            return res.status(400).json({
-              success: false,
-              message: `You can start shift after ${allowedStartDisplay} on ${allowedStartDate}. Please wait until then to clock in.`,
-              data: null,
-            });
+        if (upcoming) {
+          if (
+            !nearestUpcomingDate ||
+            moment.utc(upcoming.startDateTime).isBefore(
+              moment.utc(nearestUpcomingDate.startDateTime)
+            )
+          ) {
+            nearestUpcomingSchedule = sch;
+            nearestUpcomingDate = upcoming;
           }
-
-          schedule = sch;
-          dateObj = upcomingShift;
-          break;
         }
+      }
+
+      if (schedule && dateObj) {
+        // continue your existing code...
+      }
+
+      if (nearestUpcomingDate) {
+        const shiftStart = moment.utc(nearestUpcomingDate.startDateTime);
+        const allowedStartTime = shiftStart.clone().subtract(5, "minutes");
+
+        const allowedStartDisplay = formatFakeTime(allowedStartTime);
+
+        if (nowFakeUTC.isBefore(allowedStartTime)) {
+          return res.status(400).json({
+            success: false,
+            message: `You can start shift after ${allowedStartDisplay} on ${shiftStart.format("YYYY-MM-DD")}. Please wait until then to clock in.`,
+            data: null,
+          });
+        }
+
+        schedule = nearestUpcomingSchedule;
+        dateObj = nearestUpcomingDate;
       }
 
       if (!schedule || !dateObj) {
