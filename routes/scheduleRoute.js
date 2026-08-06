@@ -13,6 +13,7 @@ app.get("/getAll", checkUserAuth, auth.officer, Controller.getAllSchedule);
 app.get("/getByUserId/:userId", checkUserAuth,  Controller.getAllScheduleByUserId);
 app.delete("/delete/:_id", checkUserAuth, auth.superadmin, Controller.scheduleDelete);
 app.get("/filter", checkUserAuth, auth.superadmin, Controller.filter);
+app.put("/edit/:scheduleId", checkUserAuth, auth.superadmin, Controller.editSchedule);
 app.put("/update/:scheduleId", checkUserAuth, auth.superadmin, Controller.updateSchedule);
 app.post("/filter-dates", checkUserAuth, Controller.filterSchedules);
 app.get("/call-off", checkUserAuth, Controller.getCallOffSchedules);

@@ -645,6 +645,47 @@ module.exports.updateSchedule = async (req, res) => {
 //     }
 // };
 
+module.exports.editSchedule = async (req, res) => {
+    try {
+        const { scheduleId } = req.params;
+        const { officerId, siteId } = req.body;
+
+        const schedule = await Schedule.findById(scheduleId);
+        if (!schedule) {
+            return res.status(404).json({
+                success: false,
+                message: "Schedule not found",
+                data: null
+            });
+        }
+
+        const updatedSchedule = await Schedule.findByIdAndUpdate(
+            scheduleId,
+            { officerId, siteId },
+            { new: true }
+        );
+
+        await Officer.findByIdAndUpdate(
+            officerId,
+            { $addToSet: { assignSiteIds: siteId } },
+            { new: true }
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Schedule updated successfully",
+            data: updatedSchedule
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            error: error.message
+        });
+    }
+};
+
 module.exports.scheduleGetById = async (req, res) => {
     try {
         const { _id } = req.params;
