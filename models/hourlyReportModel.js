@@ -8,10 +8,16 @@ const hourlyReportSchema = new mongoose.Schema(
     attachments: [
       {
         url: { type: String },
+        path: { type: String },
+        name: { type: String },
         public_id: { type: String },
         resource_type: { type: String }
       }
     ],
+    emailSent: {
+      type: Boolean,
+      default: false
+    },
   },
   { timestamps: true }
 );

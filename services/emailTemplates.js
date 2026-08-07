@@ -1,8 +1,134 @@
+const fs = require("fs");
+const path = require("path");
+const axios = require("axios");
 const DailyActivityReport = require("../models/dailyActivityReportModel");
 const Site = require("../models/sitesModel");
 const Client = require("../models/clientModel");
 const Officer = require("../models/officersModel");
 const TourStop = require("../models/officerTourStopModel");
+const moment = require("moment-timezone");
+const Schedule = require("../models/scheduleModel");
+
+function getBaseUrl() {
+    const configuredBaseUrl = process.env.APP_URL || process.env.BASE_URL || process.env.CLIENT_URL || "";
+    if (configuredBaseUrl) {
+        return configuredBaseUrl.replace(/\/$/, "");
+    }
+
+    return "https://sbg.ingenioushitech.com";
+}
+
+function normalizeAttachmentUrl(attachment = {}) {
+    const candidate = attachment.url || attachment.path || attachment.filePath || "";
+
+    if (!candidate) {
+        return "";
+    }
+
+    if (/^https?:\/\//i.test(candidate)) {
+        return candidate;
+    }
+
+    if (candidate.startsWith("data:")) {
+        return candidate;
+    }
+
+    const normalizedPath = candidate.replace(/\\/g, "/");
+    const baseUrl = getBaseUrl();
+
+    if (normalizedPath.startsWith("/")) {
+        if (normalizedPath.startsWith("/uploads/")) {
+            return `${baseUrl}${normalizedPath}`;
+        }
+
+        return `${baseUrl}${normalizedPath}`;
+    }
+
+    if (normalizedPath.startsWith("uploads/")) {
+        return `${baseUrl}/${normalizedPath}`;
+    }
+
+    const fileName = path.basename(normalizedPath);
+    if (fileName && fileName !== normalizedPath) {
+        return `${baseUrl}/uploads/${fileName}`;
+    }
+
+    return `${baseUrl}/uploads/${fileName || "file"}`;
+}
+
+function getAttachmentHtml(attachments = []) {
+    if (!Array.isArray(attachments) || attachments.length === 0) {
+        return "<li>No attachments</li>";
+    }
+
+    return attachments
+        .map((attachment) => {
+            const label = attachment.name || attachment.description || attachment.filename || "Attachment";
+            const href = normalizeAttachmentUrl(attachment);
+
+            if (href) {
+                return `<li><a href="${href}" target="_blank">${label}</a></li>`;
+            }
+
+            return `<li>${label}</li>`;
+        })
+        .join("");
+}
+
+async function buildEmailAttachments(attachments = []) {
+    if (!Array.isArray(attachments) || attachments.length === 0) {
+        return [];
+    }
+
+    const attachmentResults = [];
+
+    for (const attachment of attachments) {
+        const source = attachment.url || attachment.path || attachment.filePath || "";
+        let fileBuffer = null;
+        let fileName = attachment.name || attachment.description || attachment.filename || "attachment";
+        let contentType = attachment.contentType || "application/octet-stream";
+
+        if (source && /^https?:\/\//i.test(source)) {
+            try {
+                const response = await axios.get(source, { responseType: "arraybuffer" });
+                fileBuffer = Buffer.from(response.data);
+                const parsedUrl = new URL(source);
+                fileName = attachment.name || path.basename(parsedUrl.pathname) || fileName;
+                contentType = attachment.contentType || response.headers["content-type"] || contentType;
+            } catch (error) {
+                console.error("Failed to download attachment from URL:", error.message);
+                continue;
+            }
+        } else if (source && fs.existsSync(source)) {
+            fileBuffer = fs.readFileSync(source);
+            const extension = path.extname(source).toLowerCase();
+            if (extension === ".pdf") {
+                contentType = "application/pdf";
+            } else if ([".png", ".jpg", ".jpeg", ".gif", ".webp"].includes(extension)) {
+                contentType = `image/${extension === ".jpg" || extension === ".jpeg" ? "jpeg" : extension.slice(1)}`;
+            } else if (extension === ".csv") {
+                contentType = "text/csv";
+            } else if (extension === ".txt") {
+                contentType = "text/plain";
+            } else if (extension === ".docx") {
+                contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            }
+            fileName = attachment.name || path.basename(source);
+        } else if (attachment.content) {
+            fileBuffer = Buffer.from(attachment.content, "base64");
+        }
+
+        if (fileBuffer) {
+            attachmentResults.push({
+                content: fileBuffer.toString("base64"),
+                name: fileName,
+                contentType,
+            });
+        }
+    }
+
+    return attachmentResults;
+}
 
 async function dailyActivityTemplate(report) {
     const populated = await DailyActivityReport.findById(report._id).populate(
@@ -11,7 +137,64 @@ async function dailyActivityTemplate(report) {
     );
 
     const clientSite = await Site.findById(report.clientSiteId);
-    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const client = clientSite ? await Client.findById(clientSite.clientId).populate("adminId") : null;
+
+    let shiftTime = "";
+    const timeZone = clientSite?.timeZoneName || "America/Los_Angeles";
+    const reportDateStr = moment(report.createdAt).tz(timeZone).format("YYYY-MM-DD");
+
+    const schedule = await Schedule.findOne({
+        officerId: report.userId,
+        siteId: report.clientSiteId
+    });
+
+    if (schedule && schedule.dates && schedule.dates.length > 0) {
+        const reportFakeUTC = moment.utc(moment(report.createdAt).tz(timeZone).format("YYYY-MM-DDTHH:mm:ss"));
+        let matchingSchedule = schedule.dates.find(d => {
+            const start = moment.utc(d.startDateTime).subtract(1, "hours");
+            const end = moment.utc(d.endDateTime).add(2, "hours");
+            return reportFakeUTC.isBetween(start, end, null, "[)");
+        });
+
+        if (!matchingSchedule) {
+            matchingSchedule = schedule.dates.find(d =>
+                moment.utc(d.date).format("YYYY-MM-DD") === reportDateStr
+            );
+        }
+
+        if (matchingSchedule && matchingSchedule.startDateTime && matchingSchedule.endDateTime) {
+            const startFormatted = moment.utc(matchingSchedule.startDateTime).format("YYYY-MM-DD hh:mm A");
+            const endFormatted = moment.utc(matchingSchedule.endDateTime).format("YYYY-MM-DD hh:mm A");
+            shiftTime = `${startFormatted} to ${endFormatted}`;
+        }
+    }
+
+    const officerName = `${populated.userId?.firstName || ""} ${populated.userId?.lastName || ""}`.trim();
+    const headerName = officerName || "Officer";
+
+    const htmlLines = [
+        `<h3>New Daily Activity Report Added By ${headerName}</h3>`
+    ];
+
+    if (officerName) {
+        htmlLines.push(`<p>Officer Name: ${officerName}</p>`);
+    }
+
+    if (shiftTime) {
+        htmlLines.push(`<p>Shift Time: ${shiftTime}</p>`);
+    }
+
+    if (report.additionalNotes && report.additionalNotes.trim()) {
+        htmlLines.push(`<p>Additional Notes: ${report.additionalNotes.trim()}</p>`);
+    }
+
+    if (report.postItemsReceived && report.postItemsReceived.trim()) {
+        htmlLines.push(`<p>Post Items Received: ${report.postItemsReceived.trim()}</p>`);
+    }
+
+    if (report.specialInstructions && report.specialInstructions.trim()) {
+        htmlLines.push(`<p>Special Instructions: ${report.specialInstructions.trim()}</p>`);
+    }
 
     const observationComments =
         populated.observations && populated.observations.length > 0
@@ -19,204 +202,393 @@ async function dailyActivityTemplate(report) {
                 .map((obs) => obs.comment || "")
                 .filter(Boolean)
                 .join(", ")
-            : "No observations provided.";
+            : "";
+    if (observationComments.trim()) {
+        htmlLines.push(`<p>Observations: ${observationComments.trim()}</p>`);
+    }
+
+    const relievingOfficerName = `${report.relievingOfficerFirstName || ""} ${report.relievingOfficerLastName || ""}`.trim();
+    if (relievingOfficerName) {
+        htmlLines.push(`<p>Relieving Officer: ${relievingOfficerName}</p>`);
+    }
 
     const clientEmail = client?.emailAddress || null;
-    // const adminEmail = "teamsupport@securitybasegroup.com";
     const adminEmail = "dar@securitybasegroup.com";
+    const reportAttachments = populated.attachments || report.attachments || [];
+    const emailAttachments = await buildEmailAttachments(reportAttachments);
+
+    if (reportAttachments.length > 0) {
+        const attachmentHtml = getAttachmentHtml(reportAttachments);
+        htmlLines.push(`<p><strong>Attachments:</strong></p><ul>${attachmentHtml}</ul>`);
+    }
 
     return {
-        to: [adminEmail], //[clientEmail, adminEmail].filter(e => !!e),
+        to: [clientEmail, adminEmail].filter(Boolean),
         subject: "New Daily Activity Report",
-        html: `
-            <h3>New Daily Activity Report Added By ${populated.userId.firstName}</h3>
-            <p>Officer Name: ${populated.userId.firstName} ${populated.userId.lastName}</p>
-            <p>Additional Notes: ${report.additionalNotes}</p>
-            <p>Post Items Received: ${report.postItemsReceived}</p>
-            <p>Post Shift: ${report.postShift}</p>
-            <p>Special Instructions: ${report.specialInstructions}</p>
-            <p>Observations: ${observationComments}</p>
-            <p>Relieving Officer: ${report.relievingOfficerFirstName} ${report.relievingOfficerLastName}</p>
-        `,
+        attachments: emailAttachments,
+        html: htmlLines.join("\n"),
     };
 }
 
 async function incidentReportTemplate(report) {
     const clientSite = await Site.findById(report.clientSiteId);
-    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const client = clientSite ? await Client.findById(clientSite.clientId).populate("adminId") : null;
     const officer = await Officer.findById(report.userId);
 
+    const officerName = officer ? `${officer.firstName || ""} ${officer.lastName || ""}`.trim() : "";
+    const headerName = officerName || "Officer";
+
+    const htmlLines = [
+        `<h3>New Incident Report Added By ${headerName}</h3>`
+    ];
+
+    if (officerName) {
+        htmlLines.push(`<p>Officer Name: ${officerName}</p>`);
+    }
+
+    if (clientSite?.siteName && clientSite.siteName.trim()) {
+        htmlLines.push(`<p>Site Name: ${clientSite.siteName.trim()}</p>`);
+    }
+
     const clientEmail = client?.emailAddress || null;
-    // const adminEmail = "teamsupport@securitybasegroup.com";
     const adminEmail = "dar@securitybasegroup.com";
 
     return {
-        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        to: [clientEmail, adminEmail].filter(Boolean),
         subject: "New Incident Report",
-        html: `
-        <h3>New Incident Report Added By ${officer.firstName}</h3>
-        <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
-        <p>Site Name: ${clientSite.siteName}</p>
-    `,
+        html: htmlLines.join("\n"),
     };
 }
 
 async function maintenanceReportTemplate(report) {
     const clientSite = await Site.findById(report.clientSiteId);
-    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const client = clientSite ? await Client.findById(clientSite.clientId).populate("adminId") : null;
     const officer = await Officer.findById(report.userId);
 
+    const officerName = officer ? `${officer.firstName || ""} ${officer.lastName || ""}`.trim() : "";
+    const headerName = officerName || "Officer";
+
+    const htmlLines = [
+        `<h3>New Maintenance Report Added By ${headerName}</h3>`
+    ];
+
+    if (officerName) {
+        htmlLines.push(`<p>Officer Name: ${officerName}</p>`);
+    }
+
+    if (clientSite?.siteName && clientSite.siteName.trim()) {
+        htmlLines.push(`<p>Site Name: ${clientSite.siteName.trim()}</p>`);
+    }
+
+    if (report.details && report.details.trim()) {
+        htmlLines.push(`<p>Details: ${report.details.trim()}</p>`);
+    }
+
+    if (report.notification && report.notification.trim()) {
+        htmlLines.push(`<p>Notification: ${report.notification.trim()}</p>`);
+    }
+
     const clientEmail = client?.emailAddress || null;
-    //   const adminEmail = "teamsupport@securitybasegroup.com";
     const adminEmail = "dar@securitybasegroup.com";
 
     return {
-        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        to: [clientEmail, adminEmail].filter(Boolean),
         subject: "New Maintenance Report",
-        html: `
-                <h3>New Maintenance Report Added By ${officer.firstName}</h3>
-                <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
-                <p>Site Name: ${clientSite.siteName}</p>
-                <p>Details: ${report.details}</p>
-                <p>Notification: ${report.notification}</p>
-            `,
+        html: htmlLines.join("\n"),
     };
 }
 
 async function parkingViolationReportTemplate(report) {
     const clientSite = await Site.findById(report.clientSiteId);
-    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const client = clientSite ? await Client.findById(clientSite.clientId).populate("adminId") : null;
     const officer = await Officer.findById(report.userId);
 
+    const officerName = officer ? `${officer.firstName || ""} ${officer.lastName || ""}`.trim() : "";
+    const headerName = officerName || "Officer";
+
+    const htmlLines = [
+        `<h3>New Parking Violation Report Added By ${headerName}</h3>`
+    ];
+
+    if (officerName) {
+        htmlLines.push(`<p>Officer Name: ${officerName}</p>`);
+    }
+
+    if (clientSite?.siteName && clientSite.siteName.trim()) {
+        htmlLines.push(`<p>Site Name: ${clientSite.siteName.trim()}</p>`);
+    }
+
+    const violatorName = `${report.violatorFirstName || ""} ${report.violatorLastName || ""}`.trim();
+    if (violatorName) {
+        htmlLines.push(`<p>Violator Name: ${violatorName}</p>`);
+    }
+
+    if (report.detail && report.detail.trim()) {
+        htmlLines.push(`<p>Detail: ${report.detail.trim()}</p>`);
+    }
+
+    if (report.location && report.location.trim()) {
+        htmlLines.push(`<p>Location: ${report.location.trim()}</p>`);
+    }
+
+    if (report.licensePlateNumber && report.licensePlateNumber.trim()) {
+        htmlLines.push(`<p>LP Number: ${report.licensePlateNumber.trim()}</p>`);
+    }
+
     const clientEmail = client?.emailAddress || null;
-    // const adminEmail = "teamsupport@securitybasegroup.com";
     const adminEmail = "dar@securitybasegroup.com";
 
     return {
-        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        to: [clientEmail, adminEmail].filter(Boolean),
         subject: "New Parking Violation Report",
-        html: `
-            <h3>New Parking Violation Report Added By ${officer.firstName}</h3>
-            <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
-            <p>Site Name: ${clientSite.siteName}</p>
-            <p>Violator Name: ${report.violatorFirstName} ${report.violatorLastName}</p>
-            <p>Detail: ${report.detail}</p>
-            <p>Location: ${report.location}</p>
-            <p>LP Number: ${report.licensePlateNumber}</p>
-        `,
+        html: htmlLines.join("\n"),
     };
 }
 
 async function passOnLogReportTemplate(report) {
     const clientSite = await Site.findById(report.clientSiteId);
-    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const client = clientSite ? await Client.findById(clientSite.clientId).populate("adminId") : null;
     const officer = await Officer.findById(report.userId);
 
+    const officerName = officer ? `${officer.firstName || ""} ${officer.lastName || ""}`.trim() : "";
+    const headerName = officerName || "Officer";
+
+    const htmlLines = [
+        `<h3>New Pass On Log Entry Report Added By ${headerName}</h3>`
+    ];
+
+    if (officerName) {
+        htmlLines.push(`<p>Officer Name: ${officerName}</p>`);
+    }
+
+    if (clientSite?.siteName && clientSite.siteName.trim()) {
+        htmlLines.push(`<p>Site Name: ${clientSite.siteName.trim()}</p>`);
+    }
+
+    if (report.note && report.note.trim()) {
+        htmlLines.push(`<p>Notes: ${report.note.trim()}</p>`);
+    }
+
     const clientEmail = client?.emailAddress || null;
-    //   const adminEmail = "teamsupport@securitybasegroup.com";
     const adminEmail = "dar@securitybasegroup.com";
 
     return {
-        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        to: [clientEmail, adminEmail].filter(Boolean),
         subject: "New Pass On Log Entry Report.",
-        html: `
-            <h3>New Pass On Log Entry Report Added By ${officer.firstName}</h3>
-            <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
-            <p>Site Name: ${clientSite.siteName}</p>
-            <p>PostShift: ${report.postShift}</p>
-            <p>Notes: ${report.note}</p>
-        `,
+        html: htmlLines.join("\n"),
     };
 }
 
 async function temperatureLogReportTemplate(report) {
     const clientSite = await Site.findById(report.clientSiteId);
-    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const client = clientSite ? await Client.findById(clientSite.clientId).populate("adminId") : null;
     const officer = await Officer.findById(report.userId);
 
+    const officerName = officer ? `${officer.firstName || ""} ${officer.lastName || ""}`.trim() : "";
+    const headerName = officerName || "Officer";
+
+    const htmlLines = [
+        `<h3>New Temperature Entry Report Added By ${headerName}</h3>`
+    ];
+
+    if (officerName) {
+        htmlLines.push(`<p>Officer Name: ${officerName}</p>`);
+    }
+
+    if (clientSite?.siteName && clientSite.siteName.trim()) {
+        htmlLines.push(`<p>Site Name: ${clientSite.siteName.trim()}</p>`);
+    }
+
+    if (report.temperature !== undefined && report.temperature !== null && String(report.temperature).trim()) {
+        htmlLines.push(`<p>Temperature: ${String(report.temperature).trim()}</p>`);
+    }
+
     const clientEmail = client?.emailAddress || null;
-    //   const adminEmail = "teamsupport@securitybasegroup.com";
     const adminEmail = "dar@securitybasegroup.com";
 
     return {
-        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        to: [clientEmail, adminEmail].filter(Boolean),
         subject: "New Temperature Log Entry Report.",
-        html: `
-            <h3>New Temperature Entry Report Added By ${officer.firstName}</h3>
-            <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
-            <p>Site Name: ${clientSite.siteName}</p>
-            <p>Temperature: ${report.temperature}</p>
-        `,
+        html: htmlLines.join("\n"),
     };
 }
 
 async function tourStopCheckInOutReportTemplate(report) {
     const clientSite = await Site.findById(report.clientSiteId);
     const tourStopId = await TourStop.findById(report.tourStopId);
-    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const client = clientSite ? await Client.findById(clientSite.clientId).populate("adminId") : null;
     const officer = await Officer.findById(report.userId);
 
+    const officerName = officer ? `${officer.firstName || ""} ${officer.lastName || ""}`.trim() : "";
+    const headerName = officerName || "Officer";
+
+    const htmlLines = [
+        `<h3>New Tour Stop Check In Out Report Added By ${headerName}</h3>`
+    ];
+
+    if (officerName) {
+        htmlLines.push(`<p>Officer Name: ${officerName}</p>`);
+    }
+
+    if (clientSite?.siteName && clientSite.siteName.trim()) {
+        htmlLines.push(`<p>Site Name: ${clientSite.siteName.trim()}</p>`);
+    }
+
+    if (tourStopId?.tourStopName && tourStopId.tourStopName.trim()) {
+        htmlLines.push(`<p>Tour Stop Name: ${tourStopId.tourStopName.trim()}</p>`);
+    }
+
     const clientEmail = client?.emailAddress || null;
-    //   const adminEmail = "teamsupport@securitybasegroup.com";
     const adminEmail = "dar@securitybasegroup.com";
 
     return {
-        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        to: [clientEmail, adminEmail].filter(Boolean),
         subject: "New Tour Stop Entry Report.",
-        html: `
-            <h3>New Tour Stop Check In Out Report Added By ${officer.firstName}</h3>
-            <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
-            <p>Site Name: ${clientSite.siteName}</p>
-            <p>Tour Stop Name: ${tourStopId.tourStopName}</p>
-        `,
+        html: htmlLines.join("\n"),
     };
 }
 
 async function truckCheckInOutReportTemplate(report) {
     const clientSite = await Site.findById(report.clientSiteId);
-    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const client = clientSite ? await Client.findById(clientSite.clientId).populate("adminId") : null;
     const officer = await Officer.findById(report.userId);
 
+    const officerName = officer ? `${officer.firstName || ""} ${officer.lastName || ""}`.trim() : "";
+    const headerName = officerName || "Officer";
+
+    const htmlLines = [
+        `<h3>New Truck Check In Report Added By ${headerName}</h3>`
+    ];
+
+    if (officerName) {
+        htmlLines.push(`<p>Officer Name: ${officerName}</p>`);
+    }
+
+    if (clientSite?.siteName && clientSite.siteName.trim()) {
+        htmlLines.push(`<p>Site Name: ${clientSite.siteName.trim()}</p>`);
+    }
+
+    if (report.LPNumber && report.LPNumber.trim()) {
+        htmlLines.push(`<p>LP Number: ${report.LPNumber.trim()}</p>`);
+    }
+
+    if (report.company && report.company.trim()) {
+        htmlLines.push(`<p>Company: ${report.company.trim()}</p>`);
+    }
+
+    if (report.inDriver && report.inDriver.trim()) {
+        htmlLines.push(`<p>Driver: ${report.inDriver.trim()}</p>`);
+    }
+
+    if (report.tractorNumber && report.tractorNumber.trim()) {
+        htmlLines.push(`<p>Tractor Number: ${report.tractorNumber.trim()}</p>`);
+    }
+
     const clientEmail = client?.emailAddress || null;
-    //   const adminEmail = "teamsupport@securitybasegroup.com";
     const adminEmail = "dar@securitybasegroup.com";
 
     return {
-        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        to: [clientEmail, adminEmail].filter(Boolean),
         subject: "New Truck Check In Report.",
-        html: `
-            <h3>New Truck Check In Report Added By ${officer.firstName}</h3>
-            <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
-            <p>Site Name: ${clientSite.siteName}</p>
-            <p>LP Number: ${report.LPNumber}</p>
-            <p>Company: ${report.company}</p>
-            <p>Driver: ${report.inDriver}</p>
-            <p>Tractor Number: ${report.tractorNumber}</p>
-        `,
+        html: htmlLines.join("\n"),
     };
 }
 
 async function visitorLogTemplate(report) {
     const clientSite = await Site.findById(report.clientSiteId);
-    const client = await Client.findById(clientSite.clientId).populate("adminId");
+    const client = clientSite ? await Client.findById(clientSite.clientId).populate("adminId") : null;
     const officer = await Officer.findById(report.userId);
 
+    const officerName = officer ? `${officer.firstName || ""} ${officer.lastName || ""}`.trim() : "";
+    const headerName = officerName || "Officer";
+
+    const htmlLines = [
+        `<h3>New Visitor Check In Report Added By ${headerName}</h3>`
+    ];
+
+    if (officerName) {
+        htmlLines.push(`<p>Officer Name: ${officerName}</p>`);
+    }
+
+    if (clientSite?.siteName && clientSite.siteName.trim()) {
+        htmlLines.push(`<p>Site Name: ${clientSite.siteName.trim()}</p>`);
+    }
+
+    if (report.visitorName && report.visitorName.trim()) {
+        htmlLines.push(`<p>Visitor Name: ${report.visitorName.trim()}</p>`);
+    }
+
+    if (report.destination && report.destination.trim()) {
+        htmlLines.push(`<p>Destination: ${report.destination.trim()}</p>`);
+    }
+
+    if (report.company && report.company.trim()) {
+        htmlLines.push(`<p>Company: ${report.company.trim()}</p>`);
+    }
+
+    if (report.inNotes && report.inNotes.trim()) {
+        htmlLines.push(`<p>Entry Notes: ${report.inNotes.trim()}</p>`);
+    }
+
     const clientEmail = client?.emailAddress || null;
-    //   const adminEmail = "teamsupport@securitybasegroup.com";
     const adminEmail = "dar@securitybasegroup.com";
 
     return {
-        to: [adminEmail], // [clientEmail, adminEmail].filter(e => !!e),
+        to: [clientEmail, adminEmail].filter(Boolean),
         subject: "New Visitor Check In Report.",
-        html: `
-            <h3>New Visitor Check In Report Added By ${officer.firstName}</h3>
-            <p>Officer Name: ${officer.firstName} ${officer.lastName}</p>
-            <p>Site Name: ${clientSite.siteName}</p>
-            <p>Visitor Name: ${report.visitorName}</p>
-            <p>Destination: ${report.destination}</p>
-            <p>Company: ${report.company}</p>
-            <p>Entry Notes: ${report.inNotes}</p>
-        `,
+        html: htmlLines.join("\n"),
+    };
+}
+
+async function hourlyReportTemplate(data) {
+    const clientSite = await Site.findById(data.clientSiteId);
+    const client = clientSite ? await Client.findById(clientSite.clientId).populate("adminId") : null;
+
+    const clientEmail = client?.emailAddress || null;
+    const adminEmail = "dar@securitybasegroup.com";
+    const shouldSendClientEmail = clientSite?.hourlyReportEmailEnabled === true;
+    const attachments = Array.isArray(data.attachments) ? data.attachments : [];
+    const emailAttachments = await buildEmailAttachments(attachments);
+
+    const htmlLines = [
+        `<div style="font-family: Arial, sans-serif; padding: 15px; color: #333;">`,
+        `<h2 style="color: #5bc0de;">New Hourly Report Submitted</h2>`
+    ];
+
+    if (data.officerName && data.officerName.trim()) {
+        htmlLines.push(`<p><strong>Officer:</strong> ${data.officerName.trim()}</p>`);
+    }
+
+    const siteName = (data.siteName || clientSite?.siteName || "").trim();
+    if (siteName) {
+        htmlLines.push(`<p><strong>Site:</strong> ${siteName}</p>`);
+    }
+
+    if (data.timestamp) {
+        const timeStr = new Date(data.timestamp).toLocaleString();
+        if (timeStr && timeStr !== "Invalid Date") {
+            htmlLines.push(`<p><strong>Time:</strong> ${timeStr}</p>`);
+        }
+    }
+
+    if (data.notes && data.notes.trim()) {
+        htmlLines.push(`<p><strong>Notes:</strong></p>`);
+        htmlLines.push(`<p>${data.notes.trim()}</p>`);
+    }
+
+    if (attachments.length > 0) {
+        const attachmentHtml = getAttachmentHtml(attachments);
+        htmlLines.push(`<p><strong>Attachments:</strong></p>`);
+        htmlLines.push(`<ul>${attachmentHtml}</ul>`);
+    }
+
+    htmlLines.push(`</div>`);
+
+    return {
+        to: [shouldSendClientEmail && clientEmail ? clientEmail : null, adminEmail].filter(Boolean),
+        subject: `📝 New Hourly Report - ${data.officerName}`,
+        attachments: emailAttachments,
+        html: htmlLines.join("\n"),
     };
 }
 
@@ -2200,6 +2572,7 @@ module.exports = {
     tourStopCheckInOutReportTemplate,
     truckCheckInOutReportTemplate,
     visitorLogTemplate,
+    hourlyReportTemplate,
 
     populateQuoteReminderTemplate,
     QUOTE_REMINDER_TEMPLATE,

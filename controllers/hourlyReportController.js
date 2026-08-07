@@ -10,7 +10,9 @@ module.exports.createHourlyReport = async (req, res) => {
 
         const attachments = req.files
             ? req.files.map(file => ({
-                url: file.path,
+                url: file.secure_url || file.url || file.path || `/uploads/${file.filename}`,
+                path: file.path || file.secure_url || file.url || "",
+                name: file.originalname || file.filename,
                 public_id: file.filename,
                 resource_type: file.resource_type || "auto"
             }))
@@ -28,7 +30,7 @@ module.exports.createHourlyReport = async (req, res) => {
             officerName,
             siteName,
             notes,
-            attachments: attachments.map(a => a.url),
+            attachments,
             timestamp: new Date()
         });
 

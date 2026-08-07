@@ -14,8 +14,8 @@ module.exports.addDailyActivityReport = async (req, res) => {
 
         const attachmentsPaths = attachments.map((image) => ({
             _id: new mongoose.Types.ObjectId(),
-            path: image.path,
-            url: `/uploads/${image.filename}`,
+            path: image.path || image.secure_url || image.url || "",
+            url: image.secure_url || image.url || image.path || `/uploads/${image.filename}`,
             userId: userId,
             uploadedDate: new Date().toLocaleString(),
         }));
@@ -126,8 +126,8 @@ module.exports.updateDailyActivityReport = async (req, res) => {
         if (attachments && attachments.length > 0) {
             const attachmentsPaths = attachments.map((file) => ({
                 _id: new mongoose.Types.ObjectId(),
-                path: file.path,
-                url: `/uploads/${file.filename}`,
+                path: file.path || file.secure_url || file.url || "",
+                url: file.secure_url || file.url || file.path || `/uploads/${file.filename}`,
                 description: description,
                 userId: userId,
                 uploadedDate: new Date().toLocaleString(),

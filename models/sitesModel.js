@@ -65,6 +65,9 @@ const sitesSchema = new Schema({
     DAREmailEnabled: { // Daily Activity Report
         type: Boolean,
     },
+    hourlyReportEmailEnabled: { // Hourly Report
+        type: Boolean,
+    },
     FIREmailEnabled: { // Field Inspection Report
         type: Boolean,
     },

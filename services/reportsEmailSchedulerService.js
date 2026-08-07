@@ -8,10 +8,11 @@ const { dailyActivityTemplate,
     parkingViolationReportTemplate,
     passOnLogReportTemplate,
     visitorLogTemplate,
+    hourlyReportTemplate,
     temperatureLogReportTemplate,
     tourStopCheckInOutReportTemplate,
     truckCheckInOutReportTemplate } = require('./emailTemplates');
-    
+
 const reportModels = [
     {
         name: 'DailyActivityReport',
@@ -67,16 +68,23 @@ const reportModels = [
         templateFn: visitorLogTemplate,
         emailField: 'VCREmailEnabled'
     },
+    {
+        name: 'HourlyReport',
+        model: require('../models/hourlyReportModel'),
+        templateFn: hourlyReportTemplate,
+        emailField: 'hourlyReportEmailEnabled'
+    },
 ];
 
 const sendgridService = require("./sendgridService");
 
-async function sendEmailAPI(to, subject, htmlContent) {
+async function sendEmailAPI(to, subject, htmlContent, attachments = []) {
     try {
         await sendgridService.sendEmail({
             to,
             subject,
             html: htmlContent,
+            attachments,
         });
         return true;
     } catch (error) {
@@ -86,7 +94,7 @@ async function sendEmailAPI(to, subject, htmlContent) {
 }
 
 async function sendEmail(emailData) {
-    return sendEmailAPI(emailData.to, emailData.subject, emailData.html);
+    return sendEmailAPI(emailData.to, emailData.subject, emailData.html, emailData.attachments || []);
 }
 
 async function processReports() {
@@ -101,7 +109,7 @@ async function processReports() {
             for (const report of unsentReports) {
                 try {
                     const clientSite = await Site.findById(report.clientSiteId)
-                        .select('emailSendingDuration IREmailEnabled DAREmailEnabled FIREmailEnabled MREmailEnabled TSREmailEnabled PVREmailEnabled TLREmailEnabled TCREmailEnabled VCREmailEnabled POLREmailEnabled').lean();
+                        .select('emailSendingDuration IREmailEnabled DAREmailEnabled FIREmailEnabled MREmailEnabled TSREmailEnabled PVREmailEnabled TLREmailEnabled TCREmailEnabled VCREmailEnabled POLREmailEnabled hourlyReportEmailEnabled').lean();
 
                     if (!clientSite) {
                         continue;
@@ -127,11 +135,12 @@ async function processReports() {
 
                     if (moment().isSameOrAfter(sendTime)) {
                         const emailData = await reportType.templateFn(report);
+                        const shouldSendClientEmail = clientSite[reportType.emailField] === true;
 
                         let adminSent = false;
                         let clientSent = true;
 
-                        if (emailData.to && emailData.to[1]) {
+                        if (emailData.to?.[1]) {
                             const adminEmail = {
                                 ...emailData,
                                 to: [emailData.to[1]]
@@ -141,8 +150,7 @@ async function processReports() {
                             adminSent = true;
                         }
 
-                        const isEmailEnabled = clientSite[reportType.emailField];
-                        if (isEmailEnabled === true && emailData.to && emailData.to[0]) {
+                        if (shouldSendClientEmail && emailData.to?.[0]) {
                             const clientEmail = {
                                 ...emailData,
                                 to: [emailData.to[0]]
@@ -169,6 +177,6 @@ async function processReports() {
     }
 };
 
-// cron.schedule('* * * * *', processReports);
+cron.schedule('* * * * *', processReports);
 
-// module.exports = processReports;
+module.exports = processReports;
