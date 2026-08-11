@@ -752,10 +752,10 @@ async function sendVacationRequestNotification(adminEmail, vacationData) {
       }</td></tr>
             <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Start Date:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${new Date(
         vacationData.startDate
-      ).toLocaleDateString()}</td></tr>
+      ).toLocaleDateString()}${vacationData.startTime ? ` (${vacationData.startTime})` : ""}</td></tr>
             <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">End Date:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${new Date(
         vacationData.endDate
-      ).toLocaleDateString()}</td></tr>
+      ).toLocaleDateString()}${vacationData.endTime ? ` (${vacationData.endTime})` : ""}</td></tr>
             <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Status:</td><td style="padding: 8px; border-bottom: 1px solid #ddd; color: #ff9800; font-weight: bold;">${vacationData.vacationRequestStatus || "Pending"
       }</td></tr>
             <tr><td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold;">Submitted On:</td><td style="padding: 8px; border-bottom: 1px solid #ddd;">${new Date(

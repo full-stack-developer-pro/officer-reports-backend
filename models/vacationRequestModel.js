@@ -20,6 +20,20 @@ const vacationSchema = new mongoose.Schema({
     endDate: {
         type: String,
     },
+    startTime: {
+        type: String,
+        default: null
+    },
+    endTime: {
+        type: String,
+        default: null
+    },
+    leaveType: {
+        type: String,
+    },
+    isHalfDay: {
+        type: Boolean
+    },
     isDeleted: {
         type: Boolean,
         default: false

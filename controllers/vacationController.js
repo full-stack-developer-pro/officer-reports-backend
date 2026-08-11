@@ -6,7 +6,7 @@ const { sendVacationRequestNotification } = require("../services/emailService");
 
 module.exports.vacationRequestCreate = async (req, res) => {
   try {
-    const { reason, emailAddress, phone, startDate, endDate, userId } = req.body;
+    const { reason, emailAddress, phone, startDate, endDate, startTime, endTime, userId, leaveType, isHalfDay } = req.body;
 
     const reportData = new Vacation({
       reason,
@@ -14,7 +14,11 @@ module.exports.vacationRequestCreate = async (req, res) => {
       phone,
       startDate,
       endDate,
-      userId
+      startTime,
+      endTime,
+      userId,
+      leaveType,
+      isHalfDay
     });
 
     const savedData = await reportData.save();
@@ -60,7 +64,7 @@ module.exports.vacationGetById = async (req, res) => {
     response.data = null;
     return res.status(500).json(response);
   }
-}
+};
 
 exports.getAllVacations = async (req, res) => {
   try {
@@ -136,6 +140,47 @@ module.exports.getAllVacationsByUserId = async (req, res) => {
   }
 };
 
+function subtractVacationFromSlot(slot, vacStartMoment, vacEndMoment) {
+  const shiftStart = moment.utc(slot.startDateTime);
+  const shiftEnd = moment.utc(slot.endDateTime);
+
+  if (vacEndMoment.isSameOrBefore(shiftStart) || vacStartMoment.isSameOrAfter(shiftEnd)) {
+    return [slot];
+  }
+
+  if (vacStartMoment.isSameOrBefore(shiftStart) && vacEndMoment.isSameOrAfter(shiftEnd)) {
+    return [];
+  }
+
+  if (vacStartMoment.isSameOrBefore(shiftStart) && vacEndMoment.isAfter(shiftStart) && vacEndMoment.isBefore(shiftEnd)) {
+    const updatedSlot = slot.toObject ? slot.toObject() : { ...slot };
+    updatedSlot.startDateTime = vacEndMoment.toDate();
+    return [updatedSlot];
+  }
+
+  if (vacStartMoment.isAfter(shiftStart) && vacStartMoment.isBefore(shiftEnd) && vacEndMoment.isSameOrAfter(shiftEnd)) {
+    const updatedSlot = slot.toObject ? slot.toObject() : { ...slot };
+    updatedSlot.endDateTime = vacStartMoment.toDate();
+    return [updatedSlot];
+  }
+
+  if (vacStartMoment.isAfter(shiftStart) && vacEndMoment.isBefore(shiftEnd)) {
+    const slot1 = slot.toObject ? slot.toObject() : { ...slot };
+    const slot2 = slot.toObject ? slot.toObject() : { ...slot };
+    delete slot2._id;
+
+    slot1.startDateTime = shiftStart.toDate();
+    slot1.endDateTime = vacStartMoment.toDate();
+
+    slot2.startDateTime = vacEndMoment.toDate();
+    slot2.endDateTime = shiftEnd.toDate();
+
+    return [slot1, slot2];
+  }
+
+  return [slot];
+}
+
 module.exports.updateStatus = async (req, res) => {
   try {
     const { _id } = req.params;
@@ -143,7 +188,7 @@ module.exports.updateStatus = async (req, res) => {
 
     const updatedVacation = await Vacation.findByIdAndUpdate(
       _id,
-      { vacationRequestStatus },
+      req.body,
       { new: true }
     );
 
@@ -155,33 +200,57 @@ module.exports.updateStatus = async (req, res) => {
       });
     }
 
-    if (vacationRequestStatus === "Approved") {
-      const { userId, startDate, endDate } = updatedVacation;
+    if (vacationRequestStatus === "Approved" || updatedVacation.vacationRequestStatus === "Approved") {
+      const { userId, startDate, endDate, startTime, endTime } = updatedVacation;
 
-      const start = new Date(startDate);
-      const end = new Date(endDate);
+      const vacationStart = moment.utc(startDate).startOf("day");
+      const vacationEnd = moment.utc(endDate).endOf("day");
 
       const schedules = await Schedule.find({ officerId: userId });
 
-      for (const schedule of schedules) {
-        const filteredDates = schedule.dates.filter((d) => {
-          const currentDate = new Date(d.date);
-          return currentDate < start || currentDate > end;
-        });
+      const hasTime = Boolean(startTime && endTime);
 
-        if (filteredDates.length === schedule.dates.length) {
-          continue;
+      for (const schedule of schedules) {
+        let updatedDates = [];
+
+        if (hasTime) {
+          const [startH, startM] = startTime.split(":").map(Number);
+          const [endH, endM] = endTime.split(":").map(Number);
+
+          for (const d of schedule.dates) {
+            const slotDate = moment.utc(d.date || d.startDateTime).startOf("day");
+
+            if (slotDate.isSameOrAfter(vacationStart, "day") && slotDate.isSameOrBefore(vacationEnd, "day")) {
+              const vacStartMoment = slotDate.clone().hours(startH).minutes(startM).seconds(0).milliseconds(0);
+              let vacEndMoment = slotDate.clone().hours(endH).minutes(endM).seconds(0).milliseconds(0);
+
+              if (vacEndMoment.isSameOrBefore(vacStartMoment)) {
+                vacEndMoment.add(1, "day");
+              }
+
+              const remainingSlots = subtractVacationFromSlot(d, vacStartMoment, vacEndMoment);
+              updatedDates.push(...remainingSlots);
+            } else {
+              updatedDates.push(d);
+            }
+          }
+        } else {
+          updatedDates = schedule.dates.filter((d) => {
+            const slotDate = moment.utc(d.date || d.startDateTime).startOf("day");
+            return slotDate.isBefore(vacationStart, "day") || slotDate.isAfter(vacationEnd, "day");
+          });
         }
 
-        if (filteredDates.length === 0) {
+        if (updatedDates.length === 0) {
           await Schedule.findByIdAndDelete(schedule._id);
           continue;
         }
 
-        schedule.dates = filteredDates;
+        updatedDates.sort((a, b) => new Date(a.startDateTime) - new Date(b.startDateTime));
 
-        schedule.from = filteredDates[0].date;
-        schedule.to = filteredDates[filteredDates.length - 1].date;
+        schedule.dates = updatedDates;
+        schedule.from = updatedDates[0].date || updatedDates[0].startDateTime;
+        schedule.to = updatedDates[updatedDates.length - 1].date || updatedDates[updatedDates.length - 1].startDateTime;
 
         await schedule.save();
       }
