@@ -719,7 +719,7 @@ const sendOfficerDocumentCheckReminder = async () => {
   try {
     await createNotification({
       title: "90-Day Officer Document Review Required",
-      message: `The following officers require document review:<br>${officerList}`,
+      message: `The following officers require document review`,
       type: "officer_document_cycle",
     });
 

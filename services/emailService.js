@@ -734,6 +734,25 @@ async function sendIncidentReportEmail(incidentReportId) {
 
 async function sendVacationRequestNotification(adminEmail, vacationData) {
   try {
+    let employeeName = "An officer";
+    if (vacationData.userId) {
+      if (typeof vacationData.userId === "object" && (vacationData.userId.firstName || vacationData.userId.lastName)) {
+        employeeName = `${vacationData.userId.firstName || ""} ${vacationData.userId.lastName || ""}`.trim();
+      } else {
+        const officer = await Officer.findById(vacationData.userId).select("firstName lastName");
+        if (officer) {
+          employeeName = `${officer.firstName || ""} ${officer.lastName || ""}`.trim();
+        }
+      }
+    }
+
+    const startDate = vacationData.startDate
+      ? new Date(vacationData.startDate).toLocaleDateString()
+      : "N/A";
+    const endDate = vacationData.endDate
+      ? new Date(vacationData.endDate).toLocaleDateString()
+      : "N/A";
+
     const subject = `New Vacation Request`;
 
     const htmlContent = `
@@ -791,13 +810,6 @@ async function sendVacationRequestNotification(adminEmail, vacationData) {
         .filter(Boolean);
 
       if (tokensList.length) {
-        const employeeName =
-          vacationData.employeeName ||
-          vacationData.emailAddress ||
-          "An employee";
-        const startDate = new Date(vacationData.startDate).toLocaleDateString();
-        const endDate = new Date(vacationData.endDate).toLocaleDateString();
-
         const title = `📋 Vacation Request - ${employeeName}`;
         const body = `New vacation request from ${startDate} to ${endDate}. Reason: ${vacationData.reason}`;
 
@@ -805,8 +817,8 @@ async function sendVacationRequestNotification(adminEmail, vacationData) {
           type: "vacation_request",
           officerId: vacationData.userId?.toString(),
           reason: vacationData.reason,
-          startDate: new Date(vacationData.startDate).toISOString(),
-          endDate: new Date(vacationData.endDate).toISOString(),
+          startDate: vacationData.startDate ? new Date(vacationData.startDate).toISOString() : null,
+          endDate: vacationData.endDate ? new Date(vacationData.endDate).toISOString() : null,
           employeeEmail: vacationData.emailAddress,
         };
 
@@ -826,7 +838,7 @@ async function sendVacationRequestNotification(adminEmail, vacationData) {
 
     await createNotification({
       title: "New Vacation Request",
-      message: `A new vacation request has been submitted.`,
+      message: `A new vacation request has been submitted by ${employeeName} from ${startDate} to ${endDate}.`,
       type: "vacation_request",
       officerId: vacationData.userId,
     });
