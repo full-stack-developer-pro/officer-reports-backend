@@ -1279,26 +1279,42 @@ module.exports.getStatistics = async (req, res) => {
 
 module.exports.getNotifications = async (req, res) => {
   try {
-    const notifications = await Notification.find({ isRead: false })
-      .populate('officerId', 'firstName lastName')
-      .populate('toolId', 'toolName')
-      .populate('siteId', 'siteName address1')
-      .sort({ createdAt: -1 });
+    const { page = 1, limit = 10 } = req.query;
+
+    const skip = (Number(page) - 1) * Number(limit);
+
+    const [notifications, total] = await Promise.all([
+      Notification.find({ isRead: false })
+        .populate("officerId", "firstName lastName")
+        .populate("toolId", "toolName")
+        .populate("siteId", "siteName address1")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(Number(limit)),
+
+      Notification.countDocuments({ isRead: false })
+    ]);
 
     return res.status(200).json({
       success: true,
       message: "Notifications fetched successfully",
-      data: notifications
+      data: notifications,
+      pagination: {
+        total,
+        limit: Number(limit),
+        totalPages: Math.ceil(total / Number(limit))
+      }
     });
   } catch (error) {
     console.error(error);
+
     return res.status(500).json({
       success: false,
       message: "Internal Server Error",
       error: error.message
     });
   }
-}
+};
 
 module.exports.markNotificationAsRead = async (req, res) => {
   try {
