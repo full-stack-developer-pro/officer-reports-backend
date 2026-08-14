@@ -535,6 +535,21 @@ module.exports.getStatistics = async (req, res) => {
       },
       {
         $lookup: {
+          from: "clockinouts",
+          localField: "clockInOutId",
+          foreignField: "_id",
+          as: "session"
+        }
+      },
+
+      {
+        $unwind: {
+          path: "$session",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      {
+        $lookup: {
           from: "schedules",
           let: {
             officerId: "$userId",
@@ -621,8 +636,10 @@ module.exports.getStatistics = async (req, res) => {
           siteAddress: "$site.address1",
           startDateTime: "$todaySchedule.startDateTime",
           endDateTime: "$todaySchedule.endDateTime",
-          clockInOutId: "$clock._id",
-          clockInTime: "$clock.inDateLocal",
+          //clockInOutId: "$clock._id",
+          //clockInTime: "$clock.inDateLocal",
+          clockInOutId: "$clockInOutId",
+          clockInTime: "$session.inDateLocal",
           clockStatus: "$clock.isComplete",
           clockInType: {
             $switch: {
