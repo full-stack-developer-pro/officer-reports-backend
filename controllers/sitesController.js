@@ -351,7 +351,7 @@ module.exports.siteAndUserLocationCheck = async (req, res) => {
 
 module.exports.getAssignedSites = async (req, res) => {
   try {
-    const officerId = req.params._id;
+    const officerId = req.params;
 
     const officer = await Officer.findById(officerId)
       .select("assignSiteIds");
