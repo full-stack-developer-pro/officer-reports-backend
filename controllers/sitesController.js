@@ -350,38 +350,38 @@ module.exports.siteAndUserLocationCheck = async (req, res) => {
 };
 
 module.exports.getAssignedSites = async (req, res) => {
-  try {
-    const officerId = req.params;
+    try {
+        const { officerId } = req.params;
 
-    const officer = await Officer.findById(officerId)
-      .select("assignSiteIds");
+        const officer = await Officer.findById(officerId)
+            .select("assignSiteIds");
 
-    if (!officer) {
-      return res.status(404).json({
-        success: false,
-        message: "Officer not found",
-      });
+        if (!officer) {
+            return res.status(404).json({
+                success: false,
+                message: "Officer not found",
+            });
+        }
+
+        const sites = await Sites.find({
+            _id: { $in: officer.assignSiteIds || [] },
+            isActive: true,
+        }).sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            message: "Assigned sites fetched successfully",
+            count: sites.length,
+            data: sites,
+        });
+
+    } catch (error) {
+        console.error("Error fetching assigned sites:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch assigned sites",
+            error: error.message,
+        });
     }
-
-    const sites = await Sites.find({
-      _id: { $in: officer.assignSiteIds || [] },
-      isActive: true,
-    }).sort({ createdAt: -1 });
-
-    return res.status(200).json({
-      success: true,
-      message: "Assigned sites fetched successfully",
-      count: sites.length,
-      data: sites,
-    });
-
-  } catch (error) {
-    console.error("Error fetching assigned sites:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch assigned sites",
-      error: error.message,
-    });
-  }
 };
