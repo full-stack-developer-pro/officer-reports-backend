@@ -906,6 +906,7 @@ module.exports.getAll = async (req, res) => {
           clockOutType: 1,
           addBy: 1,
           post: 1,
+          equipments: 1,
           is_updated: 1,
           createdAt: 1,
           updatedAt: 1,
