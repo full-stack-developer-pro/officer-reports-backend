@@ -16,5 +16,6 @@ app.get("/getByClientId/:clientId", checkUserAuth, auth.superadmin, Controller.s
 app.get("/getMaps", Controller.getMaps);
 
 app.get("/getForAttendence/:_id", Controller.siteAndUserLocationCheck);
+app.get('/officer/:officerId', checkUserAuth, Controller.getAssignedSites);
 
 module.exports = (app);
