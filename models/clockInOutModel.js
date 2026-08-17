@@ -99,6 +99,9 @@ const clockInOutSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    equipments: {
+      type: Object,
+    }
   },
   { timestamps: true },
 );

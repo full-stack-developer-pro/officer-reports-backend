@@ -228,7 +228,10 @@ const sitesSchema = new Schema({
     },
     sitePost: [{
         type: String,
-    }]
+    }],
+    equipments: [{
+        type: String,
+    }],
 }, {
     timestamps: true
 });
