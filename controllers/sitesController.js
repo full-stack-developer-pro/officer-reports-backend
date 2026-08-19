@@ -5,6 +5,7 @@ const response = require("../services/response");
 const haversine = require('haversine');
 const { sitesAddSchema, sitesUpdateSchema } = require('../validatorModels/sitesValidator');
 const SiteMemo = require('../models/siteMemoModel');
+const { sendSiteMemoUpdatedEmail } = require('../services/emailService');
 
 //const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY"   //"AIzaSyCob0UDjFOPJJpt3LdlzINkUCEyK3UlMWA"  //process.env.GOOGLE_API_KEY;
 const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY"
@@ -158,6 +159,9 @@ module.exports.updateSite = async (req, res) => {
 
         if (isMemoChanged) {
             await SiteMemo.deleteMany({ siteId });
+            sendSiteMemoUpdatedEmail(updatedSite, newMemo).catch((err) => {
+                console.error("Error sending site memo notifications:", err);
+            });
         }
 
         res.status(200).json({
