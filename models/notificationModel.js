@@ -22,7 +22,8 @@ const notificationSchema = new mongoose.Schema(
                 "hourly_report",
                 "daily_activity_report",
                 "insurance_expiry",
-                "site_memo"
+                "site_memo",
+                "post_order"
             ],
             required: true
         },

@@ -1,5 +1,6 @@
 const Sites = require('../models/sitesModel');
 const response = require("../services/response");
+const { sendPostOrderUpdatedEmail } = require("../services/emailService");
 
 module.exports.postOrder = async (req, res) => {
     try {
@@ -48,6 +49,10 @@ module.exports.postOrder = async (req, res) => {
                 data: null
             });
         }
+
+        sendPostOrderUpdatedEmail(updatedSite).catch((err) => {
+            console.error("Error sending post order notifications:", err);
+        });
         res.status(200).json({
             success: true,
             message: 'Data updated successfully.',

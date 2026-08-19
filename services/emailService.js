@@ -1969,14 +1969,13 @@ async function sendSiteMemoUpdatedEmail(site, newMemo) {
     const title = `📝 Site Memo Updated: ${siteName}`;
     const body = `The site memo for ${siteName} has been updated. Please review the new memo content and acknowledge it.`;
 
-    // 1. Send Push Notifications via FCM
     try {
       const dataPayload = {
         type: "site_memo",
         siteId: siteId.toString(),
         siteName: siteName,
       };
-      const link = "https://officer-apps.vercel.app/";
+      const link = "https://officer-panel.vercel.app/";
 
       await NotificationService.sendToMultipleUsers(
         officerIds,
@@ -1989,7 +1988,6 @@ async function sendSiteMemoUpdatedEmail(site, newMemo) {
       console.error("Error sending FCM push notifications for site memo update:", fcmErr);
     }
 
-    // 2. Create In-App Notification Records in DB
     try {
       const notificationPromises = officerIds.map((officerId) =>
         createNotification({
@@ -2005,7 +2003,6 @@ async function sendSiteMemoUpdatedEmail(site, newMemo) {
       console.error("Error creating in-app notifications for site memo update:", dbErr);
     }
 
-    // 3. Send Email Notifications to officers who have valid email addresses
     if (officerEmails.length > 0) {
       try {
         const subject = `📝 Site Memo Update - ${siteName}`;
@@ -2019,15 +2016,10 @@ async function sendSiteMemoUpdatedEmail(site, newMemo) {
               <p style="font-size: 16px;">Attention Officer,</p>
               
               <p style="font-size: 15px;">
-                The memo content for site <strong>${siteName}</strong> has been updated. Please review the updated memo details below:
+                The memo content for site <strong>${siteName}</strong> has been updated.
               </p>
 
-              <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin: 20px 0; border-left: 4px solid #1E88E5;">
-                <h4 style="color: #1565C0; margin-top: 0;">Updated Memo Content:</h4>
-                <p style="color: #333; line-height: 1.6; white-space: pre-wrap; background: #F4F6F9; padding: 15px; border-radius: 4px;">${newMemo || "No content provided."}</p>
-              </div>
-
-              <div style="padding: 15px; background: #E3F2FD; border-left: 4px solid #1976D2; border-radius: 4px;">
+              <div style="padding: 15px; background: #E3F2FD; border-left: 4px solid #1976D2; border-radius: 4px; margin: 20px 0;">
                 <p style="margin: 0; color: #0D47A1; font-weight: bold;">
                   📌 Action Required: Please log into the mobile application to acknowledge and sign the updated site memo.
                 </p>
@@ -2052,6 +2044,103 @@ async function sendSiteMemoUpdatedEmail(site, newMemo) {
   }
 }
 
+async function sendPostOrderUpdatedEmail(site) {
+  try {
+    if (!site || !site._id) return;
+    const siteId = site._id;
+    const siteName = site.siteName || "Assigned Site";
+
+    const assignedOfficers = await Officer.find({
+      assignSiteIds: siteId,
+      isActive: true,
+      isFired: { $ne: true },
+    });
+
+    if (!assignedOfficers || assignedOfficers.length === 0) return;
+
+    const officerIds = assignedOfficers.map((officer) => officer._id);
+    const officerEmails = assignedOfficers
+      .map((officer) => officer.emailAddress?.trim())
+      .filter((email) => email && email.length > 0);
+
+    const title = `📋 Post Order Updated: ${siteName}`;
+    const body = `The post order for site ${siteName} has been updated.`;
+
+    try {
+      const dataPayload = {
+        type: "post_order",
+        siteId: siteId.toString(),
+        siteName: siteName,
+      };
+      const link = "https://officer-panel.vercel.app/";
+
+      await NotificationService.sendToMultipleUsers(
+        officerIds,
+        title,
+        body,
+        dataPayload,
+        link
+      );
+    } catch (fcmErr) {
+      console.error("Error sending FCM push notifications for post order update:", fcmErr);
+    }
+
+    try {
+      const notificationPromises = officerIds.map((officerId) =>
+        createNotification({
+          title,
+          message: body,
+          type: "post_order",
+          officerId,
+          siteId,
+        })
+      );
+      await Promise.all(notificationPromises);
+    } catch (dbErr) {
+      console.error("Error creating in-app notifications for post order update:", dbErr);
+    }
+
+    if (officerEmails.length > 0) {
+      try {
+        const subject = `📋 Post Order Update - ${siteName}`;
+        const html = `
+          <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto;">
+            <div style="background: linear-gradient(135deg, #1E88E5, #1565C0); color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
+              <h1 style="margin: 0; font-size: 22px;">📋 POST ORDER UPDATED</h1>
+            </div>
+            
+            <div style="background: #f9f9f9; padding: 25px; border: 1px solid #e0e0e0; border-top: none;">
+              <p style="font-size: 16px;">Attention Officer,</p>
+              
+              <p style="font-size: 15px;">
+                The post order for site <strong>${siteName}</strong> has been updated.
+              </p>
+
+              <div style="padding: 15px; background: #E3F2FD; border-left: 4px solid #1976D2; border-radius: 4px; margin: 20px 0;">
+                <p style="margin: 0; color: #0D47A1; font-weight: bold;">
+                  📌 Action Required: Please log into the mobile application to review the updated post order.
+                </p>
+              </div>
+
+              <hr style="margin: 25px 0; border: none; border-top: 1px dashed #ccc;" />
+              
+              <p style="font-size: 13px; color: #777; text-align: center;">
+                This is an automated notification from <strong>Security Base Group</strong>.
+              </p>
+            </div>
+          </div>
+        `;
+
+        await sendEmail(officerEmails, subject, html);
+      } catch (emailErr) {
+        console.error("Error sending post order email notifications:", emailErr);
+      }
+    }
+  } catch (err) {
+    console.error("Error in sendPostOrderUpdatedEmail:", err);
+  }
+}
+
 module.exports = {
   sendEmail,
   sendOfficerLeftSiteEmail,
@@ -2071,4 +2160,5 @@ module.exports = {
   sendDisciplinaryEmail,
   getQuoteRequestTemplate,
   sendSiteMemoUpdatedEmail,
+  sendPostOrderUpdatedEmail,
 };
