@@ -32,7 +32,7 @@ const logAutomationEmail = async (emailData) => {
 };
 
 const getClientReminderRecipients = () => {
-  const recipientCsv = ("sales@securitybasegroup.com");
+  const recipientCsv = "sales@securitybasegroup.com, gurleenkaur58881@gmail.com";
 
   return recipientCsv.split(",").map((email) => email.trim()).filter(Boolean);
 };
