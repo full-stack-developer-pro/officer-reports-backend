@@ -195,7 +195,7 @@ module.exports.getAll = async (req, res) => {
     }
 
     if (city) {
-      query.city = city;
+      query.city = { $regex: city, $options: 'i' };
     }
 
     if (search) {
