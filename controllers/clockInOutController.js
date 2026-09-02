@@ -1146,6 +1146,23 @@ module.exports.filterClockInOut = async (req, res) => {
         preserveNullAndEmptyArrays: true,
       },
     });
+
+    pipeline.push({
+      $lookup: {
+        from: "officers",
+        localField: "outgoingOfficerId",
+        foreignField: "_id",
+        as: "outgoingOfficerDetails",
+      },
+    });
+
+    pipeline.push({
+      $unwind: {
+        path: "$outgoingOfficerDetails",
+        preserveNullAndEmptyArrays: true,
+      },
+    });
+
     pipeline.push({
       $project: {
         _id: 1,
@@ -1174,7 +1191,16 @@ module.exports.filterClockInOut = async (req, res) => {
         "officerDetails.lastName": 1,
         "officerDetails.userName": 1,
         "officerDetails.employeeNumber": 1,
+        outgoingOfficerId: {
+          _id: "$outgoingOfficerDetails._id",
+          firstName: "$outgoingOfficerDetails.firstName",
+          lastName: "$outgoingOfficerDetails.lastName",
+          userName: "$outgoingOfficerDetails.userName",
+          employeeNumber: "$outgoingOfficerDetails.employeeNumber",
+        },
         addBy: 1,
+        post: 1,
+        equipments: 1,
         is_updated: 1,
         createdAt: 1,
         updatedAt: 1,
@@ -1490,8 +1516,7 @@ module.exports.clockAdd = async (req, res) => {
 
 module.exports.updateClock = async (req, res) => {
   const { _id } = req.params;
-  const { inDateLocal, outDateLocal, clockInType, clockOutType, day, comment, post } =
-    req.body;
+  const { inDateLocal, outDateLocal, clockInType, clockOutType, day, comment, post } = req.body;
 
   try {
     const clock = await ClockInOut.findById(_id);
@@ -1556,6 +1581,7 @@ module.exports.updateClock = async (req, res) => {
     if (clockOutType !== undefined) clock.clockOutType = clockOutType;
     if (day) clock.day = day;
     if (comment) clock.comment = comment;
+    if (post !== undefined) clock.post = post;
 
     clock.is_updated = true;
 
