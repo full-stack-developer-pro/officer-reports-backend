@@ -1166,17 +1166,37 @@ module.exports.filterClockInOut = async (req, res) => {
     pipeline.push({
       $project: {
         _id: 1,
-        inDate: 1,
-        outDate: 1,
+        userId: {
+          _id: "$officerDetails._id",
+          firstName: "$officerDetails.firstName",
+          lastName: "$officerDetails.lastName",
+          userName: "$officerDetails.userName",
+          employeeNumber: "$officerDetails.employeeNumber",
+          clientId: {
+            _id: "$clientDetails._id",
+            companyName: "$clientDetails.companyName",
+          },
+        },
+        clientSiteId: {
+          _id: "$siteDetails._id",
+          siteName: "$siteDetails.siteName",
+        },
+        outgoingOfficerId: {
+          _id: "$outgoingOfficerDetails._id",
+          firstName: "$outgoingOfficerDetails.firstName",
+          lastName: "$outgoingOfficerDetails.lastName",
+          userName: "$outgoingOfficerDetails.userName",
+          employeeNumber: "$outgoingOfficerDetails.employeeNumber",
+        },
         inDateLocal: 1,
         outDateLocal: 1,
+        inDate: 1,
+        outDate: 1,
         day: 1,
+        isComplete: 1,
         deviceType: 1,
         minutesBetween: 1,
         hoursBetween: 1,
-        clockInType: 1,
-        clockOutType: 1,
-        comment: 1,
         latitude: 1,
         longitude: 1,
         outLatitude: 1,
@@ -1185,19 +1205,8 @@ module.exports.filterClockInOut = async (req, res) => {
         distanceOutTime: 1,
         locationRatingIn: 1,
         locationRatingOut: 1,
-        "siteDetails.siteName": 1,
-        "clientDetails.companyName": 1,
-        "officerDetails.firstName": 1,
-        "officerDetails.lastName": 1,
-        "officerDetails.userName": 1,
-        "officerDetails.employeeNumber": 1,
-        outgoingOfficerId: {
-          _id: "$outgoingOfficerDetails._id",
-          firstName: "$outgoingOfficerDetails.firstName",
-          lastName: "$outgoingOfficerDetails.lastName",
-          userName: "$outgoingOfficerDetails.userName",
-          employeeNumber: "$outgoingOfficerDetails.employeeNumber",
-        },
+        clockInType: 1,
+        clockOutType: 1,
         addBy: 1,
         post: 1,
         equipments: 1,
@@ -1216,14 +1225,25 @@ module.exports.filterClockInOut = async (req, res) => {
 
     const results = await ClockInOut.aggregate(pipeline);
 
-    const clockInOutData = results[0].data;
-    const dataCounts = results[0].metadata[0]
-      ? results[0].metadata[0].total
-      : 0;
+    const clockInOutData = results[0]?.data || [];
+    const dataCounts = results[0]?.metadata?.[0]?.total || 0;
 
-    res.status(200).json({
-      clockInOutData,
-      dataCounts,
+    if (!clockInOutData.length) {
+      return res.status(200).json({
+        success: true,
+        msg: "No Clock In Out Data Found",
+        data: null,
+        count: 0,
+        currentPage: pageNum,
+        totalPages: 0,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      msg: "Data retrieved successfully",
+      data: clockInOutData,
+      count: dataCounts,
       currentPage: pageNum,
       totalPages: Math.ceil(dataCounts / limitNum),
     });
