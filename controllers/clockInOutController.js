@@ -265,6 +265,42 @@ module.exports.startShift = async (req, res) => {
         }
       }
 
+      if (post && String(post).trim() !== "") {
+        const existingSessions = await ActiveSession.find({
+          clientSiteId,
+          isActive: true,
+          userId: { $ne: userId },
+        })
+          .populate("userId", "firstName lastName")
+          .populate("clockIds", "post")
+          .populate("clockInOutId", "post");
+
+        for (const session of existingSessions) {
+          const clockRecords = [
+            ...(Array.isArray(session.clockIds) ? session.clockIds : []),
+            session.clockInOutId,
+          ].filter(Boolean);
+
+          const matchingClock = clockRecords.find(
+            (c) =>
+              c &&
+              c.post &&
+              String(c.post).trim().toLowerCase() === String(post).trim().toLowerCase()
+          );
+
+          if (matchingClock) {
+            const officerName = session.userId
+              ? `${session.userId.firstName || ""} ${session.userId.lastName || ""}`.trim()
+              : "Another officer";
+            return res.status(400).json({
+              success: false,
+              message: `${officerName} is already clocked in at ${post} post.`,
+              data: null,
+            });
+          }
+        }
+      }
+
       const schedules = await Schedule.find({
         officerId: userId,
         siteId: clientSiteId,
