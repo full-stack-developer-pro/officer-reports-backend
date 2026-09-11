@@ -22,6 +22,18 @@ const quoteFormSchema = new mongoose.Schema({
     guardNeeds: {
         type: String,
     },
+    startDate: {
+        type: String,
+    },
+    endDate: {
+        type: String,
+    },
+    startTime: {
+        type: String,
+    },
+    endTime: {
+        type: String,
+    },
     url: {
         type: String,
     },

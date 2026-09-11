@@ -1837,6 +1837,10 @@ const getQuoteRequestTemplate = (formData) => {
     location,
     selectService,
     guardNeeds,
+    startDate,
+    endDate,
+    startTime,
+    endTime,
   } = formData;
 
   return `
@@ -1916,7 +1920,7 @@ const getQuoteRequestTemplate = (formData) => {
             <span class="value">${escapeHtml(email)}</span>
           </div>
           <div class="field">
-            <span class="label">Location:</span>
+            <span class="label">City:</span>
             <span class="value">${escapeHtml(location)}</span>
           </div>
           <div class="field">
@@ -1927,6 +1931,26 @@ const getQuoteRequestTemplate = (formData) => {
             <span class="label">Guard Needs:</span>
             <span class="value">${escapeHtml(guardNeeds || 'Not specified')}</span>
           </div>
+          ${startDate ? `
+          <div class="field">
+            <span class="label">Start Date:</span>
+            <span class="value">${escapeHtml(startDate)}</span>
+          </div>` : ''}
+          ${endDate ? `
+          <div class="field">
+            <span class="label">End Date:</span>
+            <span class="value">${escapeHtml(endDate)}</span>
+          </div>` : ''}
+          ${startTime ? `
+          <div class="field">
+            <span class="label">Start Time:</span>
+            <span class="value">${escapeHtml(startTime)}</span>
+          </div>` : ''}
+          ${endTime ? `
+          <div class="field">
+            <span class="label">End Time:</span>
+            <span class="value">${escapeHtml(endTime)}</span>
+          </div>` : ''}
         </div>
         <div class="footer">
           <p>This message was sent from security base group website's quote form.</p>
