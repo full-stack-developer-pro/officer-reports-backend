@@ -310,7 +310,7 @@ exports.getJobAndQuoteThreads = async (req, res) => {
     const page = parseInt(req.query.page, 10) || 1;
     const limit = parseInt(req.query.limit, 10) || 10;
     const skip = (page - 1) * limit;
-    const { contextModel } = req.query;
+    const { contextModel, senderEmail } = req.query;
 
     if (!["JobIndividual", "QuoteIndividual"].includes(contextModel)) {
       return res.status(400).json({
@@ -319,10 +319,20 @@ exports.getJobAndQuoteThreads = async (req, res) => {
       });
     }
 
-    const threads = await EmailThread.find({ contextModel })
-      .lean()
-      .skip(skip)
-      .limit(limit);
+    const query = { contextModel };
+
+    if (senderEmail) {
+      query.participants = { $regex: senderEmail, $options: "i" };
+    }
+
+    const [threads, total] = await Promise.all([
+      EmailThread.find(query)
+        .sort({ lastMessageAt: -1, createdAt: -1 })
+        .lean()
+        .skip(skip)
+        .limit(limit),
+      EmailThread.countDocuments(query)
+    ]);
 
     return res.status(200).json({
       success: true,
@@ -331,7 +341,8 @@ exports.getJobAndQuoteThreads = async (req, res) => {
       pagination: {
         page,
         limit,
-        total: threads.length
+        total,
+        pages: Math.ceil(total / limit)
       }
     });
   } catch (error) {

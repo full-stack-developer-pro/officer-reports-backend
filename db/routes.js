@@ -50,6 +50,8 @@ module.exports.set_routes = (app) => {
   const quoteForm = require("../routes/quoteFormRoute");
   const siteMemo = require("../routes/siteMemoRoute");
   const followUpNames = require("../routes/followUpNamesRoute");
+  const industry = require("../routes/industryRoute");
+  const followUpScript = require("../routes/followUpScriptRoute");
   const phoneCallLeads = require("../routes/phoneCallLeadsRoute");
   const emailEnquiryLeads = require("../routes/emailEnquiryLeadsRoute");
   const openEmailLeads = require("../routes/openEmailLeadsRoute");
@@ -116,6 +118,8 @@ module.exports.set_routes = (app) => {
   app.use("/api/quote-form", quoteForm);
   app.use("/api/site-memo", siteMemo);
   app.use("/api/follow-up-names", followUpNames);
+  app.use("/api/industry", industry);
+  app.use("/api/follow-up-script", followUpScript);
   app.use("/api/phone-call-leads", phoneCallLeads);
   app.use("/api/email-enquiry-leads", emailEnquiryLeads);
   app.use("/api/open-email-leads", openEmailLeads);
