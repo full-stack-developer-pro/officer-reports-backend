@@ -418,6 +418,10 @@ exports.receive = async (req, res) => {
             link = `https://sbg-leads-panel.vercel.app/open-emails-leads?open=${thread.contextId}`;
             break;
 
+          case "SentEmail":
+            link = `https://sbg-leads-panel.vercel.app/sent-email-leads?open=${thread.contextId}`;
+            break;
+
           case "JobIndividual":
             link = `https://sbg-job-requests-panel.vercel.app/email-threads?open=${thread._id}`;
             break;

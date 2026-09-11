@@ -17,7 +17,7 @@ const emailMessageSchema = new mongoose.Schema(
     },
     notificationLinkType: {
       type: String,
-      enum: ["Officer", "Client", "Individual", "Quote", "Job", "PhoneCall", "EmailEnquiry", "OpenEmail", "JobIndividual", "QuoteIndividual"],
+      enum: ["Officer", "Client", "Individual", "Quote", "Job", "PhoneCall", "EmailEnquiry", "OpenEmail", "SentEmail", "JobIndividual", "QuoteIndividual"],
     },
     from: String,
     to: [String],

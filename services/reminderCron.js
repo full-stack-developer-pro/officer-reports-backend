@@ -4,6 +4,7 @@ const QuoteForm = require("../models/quoteFormModel");
 const PhoneCallLead = require("../models/phoneCallLeadsModel");
 const EmailEnquiryLead = require("../models/emailEnquiryLeadsModel");
 const OpenEmailLeads = require("../models/openEmailsLeadsModel");
+const SentEmailLeads = require("../models/sentEmailLeadsModel");
 const Contractor = require("../models/contractModel");
 const SecurityGuard = require("../models/securityGuardModel");
 const { sendEmail } = require("../services/emailService");
@@ -12,12 +13,14 @@ const {
     populatePhoneCallLeadTemplate,
     populateEmailEnquiryLeadTemplate,
     populateOpenEmailLeadTemplate,
+    populateSentEmailLeadTemplate,
     populateContractorTemplate,
     populateSecurityGuardTemplate,
     QUOTE_REMINDER_TEMPLATE,
     PHONE_CALL_LEAD_REMINDER_TEMPLATE,
     EMAIL_ENQUIRY_LEAD_REMINDER_TEMPLATE,
     OPEN_EMAIL_LEAD_REMINDER_TEMPLATE,
+    SENT_EMAIL_LEAD_REMINDER_TEMPLATE,
     CONTRACTOR_REMINDER_TEMPLATE,
     SECURITY_GUARD_REMINDER_TEMPLATE,
 } = require("../services/emailTemplates");
@@ -267,6 +270,49 @@ async function processOpenEmailLeadReminders(currentMoment) {
     }
 }
 
+async function processSentEmailLeadReminders(currentMoment) {
+    const sentEmailLeads = await SentEmailLeads.find({
+        reminderStatus: true,
+        reminderTime: { $ne: null },
+    });
+
+    const filteredReminders = sentEmailLeads.filter((item) =>
+        shouldSendReminder(item, currentMoment)
+    );
+
+    for (const item of filteredReminders) {
+        try {
+            const html = populateSentEmailLeadTemplate(
+                SENT_EMAIL_LEAD_REMINDER_TEMPLATE,
+                item
+            );
+
+            await sendEmail(
+                ["sales@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
+                `Sent Email Lead Reminder - ${item.name}`,
+                html
+            );
+
+            item.lastReminderSentAt = new Date();
+
+            const nextReminder = getNextReminderTime(
+                item.reminderTime,
+                item.reminderDuration
+            );
+
+            if (nextReminder) {
+                item.reminderTime = nextReminder;
+            } else {
+                item.reminderStatus = false;
+            }
+
+            await item.save();
+        } catch (error) {
+            console.log(`Error sending sent email lead reminder:`, error.message);
+        }
+    }
+}
+
 async function processContractorReminders(currentMoment) {
     const contractors = await Contractor.find({
         reminderStatus: true,
@@ -370,6 +416,8 @@ async function runReminderCron() {
         await processEmailEnquiryLeadReminders(currentMoment);
 
         await processOpenEmailLeadReminders(currentMoment);
+
+        await processSentEmailLeadReminders(currentMoment);
 
         await processContractorReminders(currentMoment);
 

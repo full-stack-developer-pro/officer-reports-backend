@@ -1797,6 +1797,324 @@ const OPEN_EMAIL_LEAD_REMINDER_TEMPLATE = `
 </html>
 `;
 
+function populateSentEmailLeadTemplate(template, data) {
+    return template
+        .replace(/\{\{name\}\}/g, escapeHtml(data.name))
+        .replace(/\{\{company\}\}/g, escapeHtml(data.company))
+        .replace(/\{\{email\}\}/g, escapeHtml(data.email))
+        .replace(/\{\{senderEmail\}\}/g, escapeHtml(data.senderEmail || ''))
+        .replace(/\{\{phone\}\}/g, escapeHtml(data.phoneNumber))
+        .replace(/\{\{location\}\}/g, escapeHtml(data.location))
+        .replace(/\{\{industry\}\}/g, escapeHtml(data.industry))
+        .replace(/\{\{guardNeeds\}\}/g, escapeHtml(data.guardNeeds))
+        .replace(
+            /\{\{notes\}\}/g,
+            escapeHtml(data.notes || 'No notes added')
+        )
+        .replace(/\{\{type\}\}/g, escapeHtml(data.type))
+        .replace(/\{\{status\}\}/g, escapeHtml(data.status))
+        .replace(
+            /\{\{reminderComment\}\}/g,
+            escapeHtml(data.reminderComment || 'No comment provided')
+        )
+        .replace(
+            /\{\{leadLink\}\}/g,
+            data.url ||
+            'https://sbg-leads-panel.vercel.app/sent-email-leads'
+        )
+        .replace(
+            /\{\{customerEmail\}\}/g,
+            data.email || ''
+        );
+}
+
+const SENT_EMAIL_LEAD_REMINDER_TEMPLATE = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sent Email Lead Reminder</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f4f7fc;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.5;
+            padding: 20px 0;
+        }
+
+        .email-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .email-header {
+            background: linear-gradient(135deg, #111827 0%, #7c3aed 100%);
+            padding: 32px 24px;
+            text-align: center;
+        }
+
+        .email-header h1 {
+            color: #ffffff;
+            font-size: 26px;
+            font-weight: 600;
+        }
+
+        .email-header p {
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 16px;
+            margin-top: 8px;
+        }
+
+        .email-content {
+            padding: 32px 28px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e3c72;
+            margin-bottom: 20px;
+        }
+
+        .info-row {
+            margin-bottom: 18px;
+            border-bottom: 1px solid #e9edf2;
+            padding-bottom: 12px;
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        .info-label {
+            width: 140px;
+            font-weight: 600;
+            color: #1e3c72;
+        }
+
+        .info-value {
+            flex: 1;
+            color: #2c3e50;
+            word-break: break-word;
+        }
+
+        .comment-box {
+            background: #f5f3ff;
+            border-left: 4px solid #7c3aed;
+            padding: 20px;
+            margin: 28px 0 20px;
+            border-radius: 12px;
+        }
+
+        .comment-box strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #4c1d95;
+        }
+
+        .comment-box p {
+            color: #2c3e50;
+        }
+
+        .action-buttons {
+            text-align: center;
+            margin: 35px 0 20px;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #7c3aed;
+            color: #ffffff !important;
+            text-decoration: none !important;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 15px;
+            margin: 0 6px 10px;
+        }
+
+        .btn:hover,
+        .btn:active,
+        .btn:visited {
+            color: #ffffff !important;
+            text-decoration: none !important;
+        }
+
+        .btn-light {
+            background: #eef2f8;
+            color: #1e3c72 !important;
+        }
+
+        .btn-light:hover,
+        .btn-light:active,
+        .btn-light:visited {
+            color: #1e3c72 !important;
+            text-decoration: none !important;
+        }
+
+        .email-footer {
+            background: #f9fbfd;
+            padding: 20px 28px;
+            text-align: center;
+            border-top: 1px solid #e9edf2;
+            font-size: 12px;
+            color: #6c7a8a;
+        }
+
+        .email-footer p {
+            margin-bottom: 6px;
+        }
+
+        @media only screen and (max-width: 600px) {
+            .email-content {
+                padding: 24px 20px;
+            }
+
+            .info-row {
+                flex-direction: column;
+            }
+
+            .info-label {
+                width: auto;
+                margin-bottom: 4px;
+            }
+
+            .btn {
+                display: block;
+                margin: 10px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="email-container">
+
+        <div class="email-header">
+            <h1>📨 Sent Email Lead Reminder</h1>
+            <p>Sent email lead follow-up required</p>
+        </div>
+
+        <div class="email-content">
+
+            <div class="section-title">
+                Lead Information
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Name:</div>
+                <div class="info-value">{{name}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Company:</div>
+                <div class="info-value">{{company}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Phone:</div>
+                <div class="info-value">{{phone}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Email:</div>
+                <div class="info-value">{{email}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Sender Email:</div>
+                <div class="info-value">{{senderEmail}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Location:</div>
+                <div class="info-value">{{location}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Industry:</div>
+                <div class="info-value">{{industry}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Guard Needs:</div>
+                <div class="info-value">{{guardNeeds}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Lead Type:</div>
+                <div class="info-value">{{type}}</div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Status:</div>
+                <div class="info-value">{{status}}</div>
+            </div>
+
+            <div class="comment-box">
+                <strong>📝 Reminder Comment</strong>
+                <p>{{reminderComment}}</p>
+            </div>
+
+            <div class="comment-box">
+                <strong>📋 Lead Notes</strong>
+                <p>{{notes}}</p>
+            </div>
+
+            <div class="action-buttons">
+
+                <a
+                    href="{{leadLink}}"
+                    class="btn"
+                    style="color:#ffffff !important; text-decoration:none !important;"
+                >
+                    📄 View Lead
+                </a>
+
+                <a
+                    href="mailto:{{customerEmail}}?subject=Follow-up regarding your sent email lead"
+                    class="btn btn-light"
+                    style="color:#1e3c72 !important; text-decoration:none !important;"
+                >
+                    ✉️ Contact Customer
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="email-footer">
+
+            <p>
+                <strong>Security Base Group</strong>
+                — Professional Security Solutions
+            </p>
+
+            <p style="font-size: 11px; color: #8a99aa;">
+                This is an automated reminder notification.
+                Please do not reply directly to this email.
+            </p>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
+`;
+
 function populateContractorTemplate(template, data) {
     return template
         .replace(/\{\{name\}\}/g, escapeHtml(data.name))
@@ -2582,6 +2900,8 @@ module.exports = {
     EMAIL_ENQUIRY_LEAD_REMINDER_TEMPLATE,
     populateOpenEmailLeadTemplate,
     OPEN_EMAIL_LEAD_REMINDER_TEMPLATE,
+    populateSentEmailLeadTemplate,
+    SENT_EMAIL_LEAD_REMINDER_TEMPLATE,
     populateContractorTemplate,
     CONTRACTOR_REMINDER_TEMPLATE,
     populateSecurityGuardTemplate,

@@ -100,10 +100,13 @@ exports.sendEmail = async (req, res) => {
       threadId,
       contextId,
       contextModel,
-      notificationLinkType
+      notificationLinkType,
+      from,
+      senderEmail: bodySenderEmail,
+      fromEmail
     } = req.body;
 
-    const senderEmail = getSenderEmail(contextModel);
+    const senderEmail = from || bodySenderEmail || fromEmail || getSenderEmail(contextModel);
     const emailText = text || body || "";
 
     const emailHtml = html || body || "";

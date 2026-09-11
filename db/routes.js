@@ -53,6 +53,7 @@ module.exports.set_routes = (app) => {
   const phoneCallLeads = require("../routes/phoneCallLeadsRoute");
   const emailEnquiryLeads = require("../routes/emailEnquiryLeadsRoute");
   const openEmailLeads = require("../routes/openEmailLeadsRoute");
+  const sentEmailLeads = require("../routes/sentEmailLeadsRoute");
   const contract = require("../routes/contractRoute");
   const booking = require("../routes/bookingRoute");
   const emailRoute = require("../routes/emailRoute");
@@ -118,6 +119,7 @@ module.exports.set_routes = (app) => {
   app.use("/api/phone-call-leads", phoneCallLeads);
   app.use("/api/email-enquiry-leads", emailEnquiryLeads);
   app.use("/api/open-email-leads", openEmailLeads);
+  app.use("/api/sent-email-leads", sentEmailLeads);
   app.use("/api/contract", contract);
   app.use("/api/booking", booking);
   app.use("/api/email", emailRoute);
