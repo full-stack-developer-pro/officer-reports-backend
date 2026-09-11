@@ -183,7 +183,9 @@ exports.filterPhoneCallLeads = async (req, res) => {
             filter.$or = [
                 { name: { $regex: name, $options: "i" } },
                 { email: { $regex: name, $options: "i" } },
-                { company: { $regex: name, $options: "i" } }
+                { company: { $regex: name, $options: "i" } },
+                { "contactPersons.name": { $regex: name, $options: "i" } },
+                { "contactPersons.email": { $regex: name, $options: "i" } }
             ];
         }
 

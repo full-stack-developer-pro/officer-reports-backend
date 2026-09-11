@@ -38,6 +38,11 @@ const sentEmailLeadsSchema = new mongoose.Schema({
         type: mongoose.Schema.ObjectId,
         ref: "FollowUpNames",
     },
+    contactPersons: [{
+        name: String,
+        email: String,
+        phone: String,
+    }],
     followUpOthersText: {
         type: String,
     },

@@ -1,6 +1,6 @@
 module.exports.superadmin = async (req, res, next) => {
   try {
-    if (req.info.role === 'superadmin' || req.info.role === 'admin') {
+    if (req.info.role === 'superadmin' || req.info.role === 'admin' || req.info.role === 'leadAdmin') {
       next();
     } else {
       res.status(403).json({

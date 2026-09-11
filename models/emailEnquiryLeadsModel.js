@@ -13,6 +13,12 @@ const emailEnquiryLeadSchema = new mongoose.Schema({
     email: {
         type: String,
     },
+    senderEmail: {
+        type: String,
+    },
+    password: {
+        type: String,
+    },
     location: {
         type: String,
     },
@@ -32,6 +38,11 @@ const emailEnquiryLeadSchema = new mongoose.Schema({
         type: mongoose.Schema.ObjectId,
         ref: "FollowUpNames",
     },
+    contactPersons: [{
+        name: String,
+        email: String,
+        phone: String,
+    }],
     followUpOthersText: {
         type: String,
     },
