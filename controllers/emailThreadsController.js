@@ -92,6 +92,7 @@ exports.sendEmail = async (req, res) => {
   try {
     const {
       to,
+      cc,
       subject,
       text,
       html,
@@ -110,6 +111,10 @@ exports.sendEmail = async (req, res) => {
     const emailText = text || body || "";
 
     const emailHtml = html || body || "";
+
+    const normalizedCc = cc
+      ? (Array.isArray(cc) ? cc : String(cc).split(",")).map((e) => String(e).trim()).filter(Boolean)
+      : [];
 
     const parsedAttachments = parseJsonField(rawAttachments) || rawAttachments;
 
@@ -134,15 +139,21 @@ exports.sendEmail = async (req, res) => {
 
     if (threadId) { thread = await EmailThread.findById(threadId) }
 
+    const toList = Array.isArray(to) ? to : [to];
+    const newParticipants = [...toList, ...normalizedCc, senderEmail].filter(Boolean);
+
     if (!thread) {
       thread = await EmailThread.create({
         subject,
-        participants: [...(Array.isArray(to) ? to : [to]), senderEmail],
+        participants: [...new Set(newParticipants)],
         contextId,
         contextModel,
         notificationLinkType,
         threadKey: crypto.randomUUID(),
       });
+    } else {
+      const updatedParticipants = [...new Set([...(thread.participants || []), ...newParticipants])];
+      thread.participants = updatedParticipants;
     }
 
     const lastMessage = await EmailMessage.findOne({
@@ -165,6 +176,7 @@ exports.sendEmail = async (req, res) => {
 
     await sendgridService.sendEmail({
       to,
+      cc: normalizedCc,
       subject,
       text: emailText,
       html: emailHtml,
@@ -183,6 +195,7 @@ exports.sendEmail = async (req, res) => {
         notificationLinkType,
         from: senderEmail,
         to: Array.isArray(to) ? to : [to],
+        cc: normalizedCc,
         subject,
         text: emailText,
         html: emailHtml,

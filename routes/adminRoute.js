@@ -23,6 +23,7 @@ app.delete('/logo-remove/:adminId/:logoId', checkUserAuth, auth.superadmin, Cont
 
 app.get('/get-statistics', checkUserAuth, auth.superadmin, Controller.getStatistics);
 app.get('/get-notifications', checkUserAuth, auth.superadmin, Controller.getNotifications);
+app.get('/quote-reminder-notifications', checkUserAuth, Controller.getQuoteAndReminderNotifications);
 app.put('/update-notification/:id', checkUserAuth, auth.superadmin, Controller.markNotificationAsRead);
 app.post('/workorder-content', checkUserAuth, Controller.workOrderContentAdd);
 app.put('/workorder-content/:organizationId', checkUserAuth, Controller.workOrderContentUpdate);

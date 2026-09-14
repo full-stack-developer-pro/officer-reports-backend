@@ -21,6 +21,7 @@ const emailMessageSchema = new mongoose.Schema(
     },
     from: String,
     to: [String],
+    cc: [String],
     subject: String,
     text: String,
     html: String,

@@ -1333,6 +1333,55 @@ module.exports.getNotifications = async (req, res) => {
   }
 };
 
+module.exports.getQuoteAndReminderNotifications = async (req, res) => {
+  try {
+    const page = req.query.page ? parseInt(req.query.page) : 1;
+    const limit = req.query.limit ? parseInt(req.query.limit) : 10;
+    const { isRead } = req.query;
+
+    const filter = {
+      type: { $in: ["quote_request", "reminder"] },
+    };
+
+    if (isRead !== undefined) {
+      filter.isRead = isRead === "true";
+    }
+
+    const skip = (page - 1) * limit;
+
+    const [notifications, total] = await Promise.all([
+      Notification.find(filter)
+        .populate("quoteFormId")
+        .populate("officerId", "firstName lastName name email")
+        .populate("siteId", "siteName address1")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+
+      Notification.countDocuments(filter),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Quote and reminder notifications retrieved successfully",
+      data: notifications,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  } catch (error) {
+    console.error("Error fetching quote and reminder notifications:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message,
+    });
+  }
+};
+
 module.exports.markNotificationAsRead = async (req, res) => {
   try {
     const { id } = req.params;

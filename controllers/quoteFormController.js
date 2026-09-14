@@ -1,6 +1,7 @@
 const QuoteForm = require("../models/quoteFormModel");
 const Officer = require("../models/officersModel");
 const UserToken = require("../models/fcmTokenModel");
+const Notification = require("../models/notificationModel");
 const NotificationService = require("../services/notificationService");
 const { getQuoteRequestTemplate, sendEmail } = require("../services/emailService");
 
@@ -45,7 +46,23 @@ exports.createQuoteForm = async (req, res) => {
         ).catch(err => console.error("Email sending failed:", err));
 
         try {
-            const notifyRole = type === "job" ? "jobAdmin" : "leadAdmin";
+            const formType = savedQuoteForm.type || type || "quote";
+            const isJob = formType === "job";
+            const notifyRole = isJob ? "jobAdmin" : "leadAdmin";
+            const displayName = name || company || email || "A customer";
+            const title = isJob ? "New Job Request Received" : "New Quote Request Received";
+            const body = isJob
+                ? `${displayName} submitted a new job request.`
+                : `${displayName} submitted a new quote request.`;
+            const notificationType = isJob ? "job_request" : "quote_request";
+
+            await NotificationService.createNotification({
+                title,
+                message: body,
+                type: notificationType,
+                quoteFormId: savedQuoteForm._id,
+            });
+
             const adminUsers = await Officer.find({
                 role: { $in: [notifyRole] },
             }).select("_id");
@@ -59,15 +76,11 @@ exports.createQuoteForm = async (req, res) => {
                 const tokensList = [...new Set(adminTokens.map((t) => t.fcmToken).filter(Boolean))];
 
                 if (tokensList.length) {
-                    const title = type === "job" ? "New Job Request Received" : "New Quote Request Received";
-                    const body = type === "job"
-                        ? `${name} submitted a new job request.`
-                        : `${name} submitted a new quote request.`;
                     const dataPayload = {
-                        type: type === "job" ? "job_request" : "quote_request",
+                        type: notificationType,
                         quoteFormId: savedQuoteForm._id.toString(),
                     };
-                    const link = type === "job"
+                    const link = isJob
                         ? "https://sbg-job-requests-panel.vercel.app/quote-submissions?id=" + savedQuoteForm._id.toString()
                         : "https://sbg-leads-panel.vercel.app/quote-submissions?id=" + savedQuoteForm._id.toString();
 
@@ -500,7 +513,6 @@ exports.getFollowUpNeededQuotes = async (req, res) => {
         });
     }
     catch (error) {
-        console.error(error);
         res.status(500).json({
             success: false,
             message: "Internal Server Error.",

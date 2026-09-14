@@ -288,15 +288,26 @@ exports.receive = async (req, res) => {
       }
     }
 
+    const rawCc = body.cc || extractHeader(rawEmail, "Cc") || "";
+    const parsedCc = typeof rawCc === "string"
+      ? rawCc.split(",").map((email) => email.trim()).filter(Boolean)
+      : (Array.isArray(rawCc) ? rawCc : []);
+
+    const parsedTo = typeof to === "string"
+      ? to.split(",").map((email) => email.trim()).filter(Boolean)
+      : (Array.isArray(to) ? to : []);
+
+    const inboundParticipants = [from, process.env.SENDGRID_SENDER_EMAIL, ...parsedTo, ...parsedCc].filter(Boolean);
+
     if (!thread) {
       thread = await EmailThread.create({
         subject,
-        participants: [
-          from,
-          process.env.SENDGRID_SENDER_EMAIL,
-        ],
+        participants: [...new Set(inboundParticipants)],
         contextId: contextId || null,
       });
+    } else {
+      const updatedParticipants = [...new Set([...(thread.participants || []), ...inboundParticipants])];
+      thread.participants = updatedParticipants;
     }
 
     const finalContextId = contextId || (thread && thread.contextId) || null;
@@ -305,12 +316,8 @@ exports.receive = async (req, res) => {
       thread: thread._id,
       contextId: finalContextId,
       from,
-      to:
-        typeof to === "string"
-          ? to
-            .split(",")
-            .map((email) => email.trim())
-          : [to],
+      to: parsedTo,
+      cc: parsedCc,
       subject,
       text,
       html,

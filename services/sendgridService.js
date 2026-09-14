@@ -4,6 +4,7 @@ const SENDGRID_SENDER = process.env.SENDGRID_SENDER_EMAIL;
 
 async function sendEmail({
     to,
+    cc,
     subject,
     text,
     html,
@@ -24,6 +25,13 @@ async function sendEmail({
             replyTo: "reply@reply.securitybasegroup.com",
             headers: {},
         };
+
+        if (cc) {
+            const ccList = (Array.isArray(cc) ? cc : [cc]).map(e => typeof e === 'string' ? e.trim() : '').filter(Boolean);
+            if (ccList.length > 0) {
+                msg.cc = ccList;
+            }
+        }
 
         if (messageId) {
             msg.headers["Message-ID"] = messageId;

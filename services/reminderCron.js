@@ -25,9 +25,52 @@ const {
     SECURITY_GUARD_REMINDER_TEMPLATE,
 } = require("../services/emailTemplates");
 
+const Officer = require("../models/officersModel");
+const UserToken = require("../models/fcmTokenModel");
+const NotificationService = require("../services/notificationService");
+
 const SITE_TZ = "America/Los_Angeles";
 
 let isReminderRunning = false;
+
+async function sendReminderNotification({ roles, title, body, notificationType, quoteFormId, link, extraData = {} }) {
+    try {
+        await NotificationService.createNotification({
+            title,
+            message: body,
+            type: notificationType,
+            quoteFormId: quoteFormId || null,
+        });
+
+        const adminUsers = await Officer.find({
+            role: { $in: roles },
+        }).select("_id");
+
+        if (adminUsers.length) {
+            const adminIds = adminUsers.map((admin) => admin._id);
+            const adminTokens = await UserToken.find({
+                userId: { $in: adminIds },
+            });
+
+            const tokensList = [...new Set(adminTokens.map((t) => t.fcmToken).filter(Boolean))];
+
+            if (tokensList.length) {
+                await NotificationService.sendToTokens(
+                    tokensList,
+                    title,
+                    body,
+                    {
+                        type: notificationType,
+                        ...extraData,
+                    },
+                    link,
+                );
+            }
+        }
+    } catch (err) {
+        console.error("Reminder notification failed:", err.message);
+    }
+}
 
 function getNextReminderTime(reminderTime, reminderDuration) {
     let nextReminder = null;
@@ -120,6 +163,25 @@ async function processQuoteReminders(currentMoment) {
                 html
             );
 
+            const isJob = item.type === "job";
+            const roles = isJob ? ["jobAdmin"] : ["leadAdmin"];
+            const displayName = item.name || item.company || "A customer";
+            const title = `Quote Follow Up Reminder - ${displayName}`;
+            const body = item.reminderComment || `Reminder for quote follow-up: ${displayName}`;
+            const link = isJob
+                ? `https://sbg-job-requests-panel.vercel.app/quote-submissions?id=${item._id}`
+                : `https://sbg-leads-panel.vercel.app/quote-submissions?id=${item._id}`;
+
+            await sendReminderNotification({
+                roles,
+                title,
+                body,
+                notificationType: isJob ? "job_request" : "quote_request",
+                quoteFormId: item._id,
+                link,
+                extraData: { quoteFormId: item._id.toString() },
+            });
+
             item.lastReminderSentAt = new Date();
 
             const nextReminder = getNextReminderTime(
@@ -135,8 +197,7 @@ async function processQuoteReminders(currentMoment) {
 
             await item.save();
         } catch (error) {
-            console.log(`Error sending quote reminder:`, error.message
-            );
+            console.log(`Error sending quote reminder:`, error.message);
         }
     }
 }
@@ -163,6 +224,22 @@ async function processPhoneCallLeadReminders(currentMoment) {
                 `Phone Call Lead Reminder - ${item.name}`,
                 html
             );
+
+            const isJob = item.type === "job";
+            const roles = ["leadAdmin"];
+            const displayName = item.name || item.company || "A customer";
+            const title = `Phone Call Lead Reminder - ${displayName}`;
+            const body = item.reminderComment || `Reminder for phone call lead: ${displayName}`;
+            const link = `https://sbg-leads-panel.vercel.app/phone-call-leads?open=${item._id}`;
+
+            await sendReminderNotification({
+                roles,
+                title,
+                body,
+                notificationType: isJob ? "job_request" : "quote_request",
+                link,
+                extraData: { leadId: item._id.toString() },
+            });
 
             item.lastReminderSentAt = new Date();
 
@@ -207,6 +284,22 @@ async function processEmailEnquiryLeadReminders(currentMoment) {
                 html
             );
 
+            const isJob = item.type === "job";
+            const roles = ["leadAdmin"];
+            const displayName = item.name || item.company || "A customer";
+            const title = `Email Enquiry Reminder - ${displayName}`;
+            const body = item.reminderComment || `Reminder for email enquiry: ${displayName}`;
+            const link = `https://sbg-leads-panel.vercel.app/email-enquiry-leads?open=${item._id}`;
+
+            await sendReminderNotification({
+                roles,
+                title,
+                body,
+                notificationType: isJob ? "job_request" : "quote_request",
+                link,
+                extraData: { leadId: item._id.toString() },
+            });
+
             item.lastReminderSentAt = new Date();
 
             const nextReminder = getNextReminderTime(
@@ -249,6 +342,22 @@ async function processOpenEmailLeadReminders(currentMoment) {
                 `Open Email Lead Reminder - ${item.name}`,
                 html
             );
+
+            const isJob = item.type === "job";
+            const roles = ["leadAdmin"];
+            const displayName = item.name || item.company || "A customer";
+            const title = `Open Email Lead Reminder - ${displayName}`;
+            const body = item.reminderComment || `Reminder for open email lead: ${displayName}`;
+            const link = `https://sbg-leads-panel.vercel.app/open-emails-leads?open=${item._id}`;
+
+            await sendReminderNotification({
+                roles,
+                title,
+                body,
+                notificationType: isJob ? "job_request" : "quote_request",
+                link,
+                extraData: { leadId: item._id.toString() },
+            });
 
             item.lastReminderSentAt = new Date();
 
@@ -293,6 +402,22 @@ async function processSentEmailLeadReminders(currentMoment) {
                 html
             );
 
+            const isJob = item.type === "job";
+            const roles = ["leadAdmin"];
+            const displayName = item.name || item.company || "A customer";
+            const title = `Sent Email Lead Reminder - ${displayName}`;
+            const body = item.reminderComment || `Reminder for sent email lead: ${displayName}`;
+            const link = `https://sbg-leads-panel.vercel.app/sent-email-leads?open=${item._id}`;
+
+            await sendReminderNotification({
+                roles,
+                title,
+                body,
+                notificationType: isJob ? "job_request" : "quote_request",
+                link,
+                extraData: { leadId: item._id.toString() },
+            });
+
             item.lastReminderSentAt = new Date();
 
             const nextReminder = getNextReminderTime(
@@ -336,6 +461,21 @@ async function processContractorReminders(currentMoment) {
                 html
             );
 
+            const roles = ["leadAdmin"];
+            const displayName = item.name || "A contractor";
+            const title = `Contractor Reminder - ${displayName}`;
+            const body = item.reminderComment || `Reminder for contractor: ${displayName}`;
+            const link = `https://officer-apps.vercel.app/`;
+
+            await sendReminderNotification({
+                roles,
+                title,
+                body,
+                notificationType: "site_memo",
+                link,
+                extraData: { contractorId: item._id.toString() },
+            });
+
             item.lastReminderSentAt = new Date();
 
             const nextReminder = getNextReminderTime(
@@ -378,6 +518,21 @@ async function processSecurityGuardJobApplicationsReminders(currentMoment) {
                 `Security Guard Reminder - ${item.firstName} ${item.lastName}`,
                 html
             );
+
+            const roles = ["leadAdmin"];
+            const displayName = `${item.firstName || ''} ${item.lastName || ''}`.trim() || "A security guard applicant";
+            const title = `Security Guard Reminder - ${displayName}`;
+            const body = item.reminderComment || `Reminder for guard application: ${displayName}`;
+            const link = `https://sbg-job-requests-panel.vercel.app/job-applications?id=${item._id}`;
+
+            await sendReminderNotification({
+                roles,
+                title,
+                body,
+                notificationType: "job_request",
+                link,
+                extraData: { guardId: item._id.toString() },
+            });
 
             item.lastReminderSentAt = new Date();
 

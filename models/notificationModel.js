@@ -23,13 +23,17 @@ const notificationSchema = new mongoose.Schema(
                 "daily_activity_report",
                 "insurance_expiry",
                 "site_memo",
-                "post_order"
+                "post_order",
+                "quote_request",
+                "job_request",
+                "reminder"
             ],
             required: true
         },
         officerId: { type: mongoose.Schema.Types.ObjectId, ref: "Officer", default: null },
         siteId: { type: mongoose.Schema.Types.ObjectId, ref: "Site", default: null },
         toolId: { type: mongoose.Schema.Types.ObjectId, ref: "Tool", default: null },
+        quoteFormId: { type: mongoose.Schema.Types.ObjectId, ref: "QuoteForm", default: null },
         isRead: { type: Boolean, default: false },
     },
     { timestamps: true }
