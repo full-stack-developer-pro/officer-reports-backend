@@ -140,12 +140,14 @@ exports.sendEmail = async (req, res) => {
     if (threadId) { thread = await EmailThread.findById(threadId) }
 
     const toList = Array.isArray(to) ? to : [to];
-    const newParticipants = [...toList, ...normalizedCc, senderEmail].filter(Boolean);
+    const newParticipants = [...toList, senderEmail].filter(Boolean);
+    const newCc = [...normalizedCc].filter(Boolean);
 
     if (!thread) {
       thread = await EmailThread.create({
         subject,
         participants: [...new Set(newParticipants)],
+        cc: [...new Set(newCc)],
         contextId,
         contextModel,
         notificationLinkType,
@@ -153,7 +155,9 @@ exports.sendEmail = async (req, res) => {
       });
     } else {
       const updatedParticipants = [...new Set([...(thread.participants || []), ...newParticipants])];
+      const updatedCc = [...new Set([...(thread.cc || []), ...newCc])];
       thread.participants = updatedParticipants;
+      thread.cc = updatedCc;
     }
 
     const lastMessage = await EmailMessage.findOne({
@@ -265,6 +269,7 @@ exports.getAllIndividualThreads = async (req, res) => {
       query.$or = [
         { subject: { $regex: search, $options: "i" } },
         { participants: { $regex: search, $options: "i" } },
+        { cc: { $regex: search, $options: "i" } },
       ];
     }
 
@@ -335,7 +340,10 @@ exports.getJobAndQuoteThreads = async (req, res) => {
     const query = { contextModel };
 
     if (senderEmail) {
-      query.participants = { $regex: senderEmail, $options: "i" };
+      query.$or = [
+        { participants: { $regex: senderEmail, $options: "i" } },
+        { cc: { $regex: senderEmail, $options: "i" } },
+      ];
     }
 
     const [threads, total] = await Promise.all([

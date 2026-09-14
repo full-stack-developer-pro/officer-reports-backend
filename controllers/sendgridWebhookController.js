@@ -297,17 +297,20 @@ exports.receive = async (req, res) => {
       ? to.split(",").map((email) => email.trim()).filter(Boolean)
       : (Array.isArray(to) ? to : []);
 
-    const inboundParticipants = [from, process.env.SENDGRID_SENDER_EMAIL, ...parsedTo, ...parsedCc].filter(Boolean);
+    const inboundParticipants = [from, process.env.SENDGRID_SENDER_EMAIL, ...parsedTo].filter(Boolean);
 
     if (!thread) {
       thread = await EmailThread.create({
         subject,
         participants: [...new Set(inboundParticipants)],
+        cc: [...new Set(parsedCc)],
         contextId: contextId || null,
       });
     } else {
       const updatedParticipants = [...new Set([...(thread.participants || []), ...inboundParticipants])];
+      const updatedCc = [...new Set([...(thread.cc || []), ...parsedCc])];
       thread.participants = updatedParticipants;
+      thread.cc = updatedCc;
     }
 
     const finalContextId = contextId || (thread && thread.contextId) || null;
