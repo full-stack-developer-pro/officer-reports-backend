@@ -62,8 +62,10 @@ const sendClientStartDateReminderEmails = async () => {
         continue;
       }
 
-      const startLa = startUtc.clone().tz("America/Los_Angeles");
+      const startLocalStr = startUtc.format("YYYY-MM-DD HH:mm:ss");
+      const startLa = moment.tz(startLocalStr, "America/Los_Angeles");
       const reminderLa = startLa.clone().subtract(1, "day");
+
       const reminderTimeLa = reminderLa.clone().startOf("minute");
 
       if (!nowLaMinute.isSame(reminderTimeLa, "minute")) {
@@ -71,20 +73,53 @@ const sendClientStartDateReminderEmails = async () => {
       }
 
       const clientName = client.clientName || client.companyName || "Client";
-      const formattedStart = startUtc.format("YYYY-MM-DD HH:mm [UTC]");
+      const formattedStart = startLa.format("YYYY-MM-DD HH:mm [LA Time]");
       const formattedReminder = reminderLa.format("YYYY-MM-DD HH:mm [LA Time]");
 
       const subject = `Action Required: Create schedule for ${clientName}`;
       const html = `
-        <div style="font-family: Arial, sans-serif; padding: 16px; color: #333;">
-          <h3 style="color: #1f5f8b;">Client Schedule Reminder</h3>
-          <p>Hi Admin,</p>
-          <p>This client <strong>${clientName}</strong> is scheduled to start on <strong>${formattedStart}</strong>.</p>
-          <p>Please create a schedule for this client before the start date. This reminder is sent one day before the client start time.</p>
-          <p><strong>Reminder time:</strong> ${formattedReminder}</p>
-          <p>If a schedule has already been created for this client, please ignore this email.</p>
-          <hr />
-          <p style="font-size: 12px; color: #666;">This is an automated email from Security Base Group.</p>
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f4f7f9; border-radius: 8px;">
+          <div style="background-color: #1f5f8b; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
+            <h2 style="color: #ffffff; margin: 0; font-size: 20px;">🗓️ Client Start Date Reminder</h2>
+          </div>
+          <div style="background-color: #ffffff; padding: 24px; border-radius: 0 0 8px 8px; border: 1px solid #e0e0e0; border-top: none;">
+            <p style="font-size: 15px; color: #333333; margin-top: 0;">Hello Admin,</p>
+            <p style="font-size: 14px; color: #555555; line-height: 1.6;">
+              This is a reminder that the client <strong>${clientName}</strong> is scheduled to start service soon.
+            </p>
+            
+            <div style="background-color: #eef6fc; border-left: 4px solid #1f5f8b; padding: 16px; margin: 20px 0; border-radius: 4px;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                <tr>
+                  <td style="padding: 6px 0; color: #666666; width: 140px;"><strong>Client Name:</strong></td>
+                  <td style="padding: 6px 0; color: #1f5f8b; font-weight: bold;">${clientName}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 0; color: #666666;"><strong>Start Date & Time:</strong></td>
+                  <td style="padding: 6px 0; color: #333333; font-weight: bold;">${formattedStart}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 0; color: #666666;"><strong>Reminder Trigger:</strong></td>
+                  <td style="padding: 6px 0; color: #2e7d32; font-weight: bold;">${formattedReminder}</td>
+                </tr>
+              </table>
+            </div>
+
+            <div style="background-color: #fff9e6; border: 1px solid #ffe082; padding: 12px 16px; border-radius: 4px; font-size: 13px; color: #7f6000; margin-bottom: 20px;">
+              ⏰ <strong>Notice:</strong> This automated notification is sent <strong>1 day (24 hours in advance)</strong> before the client's configured start date/time.
+            </div>
+
+            <p style="font-size: 14px; color: #333333; line-height: 1.5;">
+              <strong>Action Required:</strong> Please ensure a schedule is created for this client in the system prior to the start date.
+            </p>
+            <p style="font-size: 13px; color: #777777; font-style: italic;">
+              If a schedule has already been created for this client, you may safely ignore this email.
+            </p>
+            <hr style="border: none; border-top: 1px solid #eeeeee; margin: 20px 0;" />
+            <p style="font-size: 12px; color: #999999; text-align: center; margin-bottom: 0;">
+              This is an automated notification from Security Base Group system.
+            </p>
+          </div>
         </div>
       `;
 
@@ -1905,7 +1940,7 @@ cron.schedule("* * * * *", async () => {
     checkBreakNotTaken(),
     checkDARReportNotSubmitted(),
     checkHourlyReportNotSubmitted(),
-    //sendClientStartDateReminderEmails()
+    sendClientStartDateReminderEmails()
     //autoEndOutgoingOfficerShift(),
     //checkClockOutReminderToOfficer()
   ]);
