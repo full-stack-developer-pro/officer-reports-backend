@@ -1905,7 +1905,7 @@ cron.schedule("* * * * *", async () => {
     checkBreakNotTaken(),
     checkDARReportNotSubmitted(),
     checkHourlyReportNotSubmitted(),
-    sendClientStartDateReminderEmails()
+    //sendClientStartDateReminderEmails()
     //autoEndOutgoingOfficerShift(),
     //checkClockOutReminderToOfficer()
   ]);
