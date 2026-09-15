@@ -73,8 +73,8 @@ const sendClientStartDateReminderEmails = async () => {
       }
 
       const clientName = client.clientName || client.companyName || "Client";
-      const formattedStart = startLa.format("YYYY-MM-DD HH:mm [LA Time]");
-      const formattedReminder = reminderLa.format("YYYY-MM-DD HH:mm [LA Time]");
+      const formattedStart = startLa.format("DD MMMM YYYY hh:mm A");
+      const formattedReminder = reminderLa.format("DD MMMM YYYY hh:mm A");
 
       const subject = `Action Required: Create schedule for ${clientName}`;
       const html = `
