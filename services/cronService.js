@@ -80,7 +80,7 @@ const sendClientStartDateReminderEmails = async () => {
       const html = `
         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f4f7f9; border-radius: 8px;">
           <div style="background-color: #1f5f8b; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
-            <h2 style="color: #ffffff; margin: 0; font-size: 20px;">🗓️ Client Start Date Reminder</h2>
+            <h2 style="color: #ffffff; margin: 0; font-size: 20px;">🗓️ Client Schedule Start Date Reminder</h2>
           </div>
           <div style="background-color: #ffffff; padding: 24px; border-radius: 0 0 8px 8px; border: 1px solid #e0e0e0; border-top: none;">
             <p style="font-size: 15px; color: #333333; margin-top: 0;">Hello Admin,</p>
