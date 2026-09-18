@@ -212,30 +212,30 @@ module.exports.startShift = async (req, res) => {
       }
     }
 
-    const siteMemoContents = await SiteMemoContent.find({
-      siteId: clientSiteId,
-      memoContent: { $regex: /\S/ },
-    }).select("_id");
+    // const siteMemoContents = await SiteMemoContent.find({
+    //   siteId: clientSiteId,
+    //   memoContent: { $regex: /\S/ },
+    // }).select("_id");
 
-    if (siteMemoContents.length > 0) {
-      const memoIds = siteMemoContents.map((memo) => memo._id);
-      const signedMemoCount = await SiteMemoSignature.countDocuments({
-        memoId: { $in: memoIds },
-        siteId: clientSiteId,
-        officerId: userId,
-        isSigned: true,
-        signature: { $regex: /\S/ },
-      });
+    // if (siteMemoContents.length > 0) {
+    //   const memoIds = siteMemoContents.map((memo) => memo._id);
+    //   const signedMemoCount = await SiteMemoSignature.countDocuments({
+    //     memoId: { $in: memoIds },
+    //     siteId: clientSiteId,
+    //     officerId: userId,
+    //     isSigned: true,
+    //     signature: { $regex: /\S/ },
+    //   });
 
-      if (signedMemoCount !== siteMemoContents.length) {
-        return res.status(400).json({
-          success: false,
-          message:
-            "You have not signed all site memos for this site. Please sign them before starting your shift.",
-          data: null,
-        });
-      }
-    }
+    //   if (signedMemoCount !== siteMemoContents.length) {
+    //     return res.status(400).json({
+    //       success: false,
+    //       message:
+    //         "You have not signed all site memos for this site. Please sign them before starting your shift.",
+    //       data: null,
+    //     });
+    //   }
+    // }
 
     const siteLatitude = siteData.geofenceCenter.latitude;
     const siteLongitude = siteData.geofenceCenter.longitude;
