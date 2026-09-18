@@ -870,6 +870,20 @@ module.exports.getStatistics = async (req, res) => {
       },
       { $unwind: "$officer" },
       {
+        $lookup: {
+          from: "officers",
+          localField: "relievingOfficerId",
+          foreignField: "_id",
+          as: "relievingOfficer"
+        }
+      },
+      {
+        $unwind: {
+          path: "$relievingOfficer",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      {
         $project: {
           _id: 1,
           firstName: "$officer.firstName",
@@ -877,7 +891,14 @@ module.exports.getStatistics = async (req, res) => {
           phoneNumber: "$officer.phoneNumber",
           emailAddress: "$officer.emailAddress",
           startDate: "$startDate",
-          endDate: "$endDate"
+          endDate: "$endDate",
+          relievingOfficer: {
+            _id: "$relievingOfficer._id",
+            firstName: "$relievingOfficer.firstName",
+            lastName: "$relievingOfficer.lastName",
+            phoneNumber: "$relievingOfficer.phoneNumber",
+            emailAddress: "$relievingOfficer.emailAddress"
+          }
         }
       }
     ]);
