@@ -55,14 +55,23 @@ module.exports.addDailyActivityReport = async (req, res) => {
         }
 
         try {
+            const title = `New Daily Activity Report - ${user.firstName} ${user.lastName}`;
+            const body = `${user.firstName} ${user.lastName} submitted a new daily activity report for ${clientSite.siteName}`;
+
+            await NotificationService.createNotification({
+                title,
+                message: body,
+                type: "daily_activity_report",
+                officerId: userId,
+                siteId: clientSiteId,
+            });
+
             const adminUsers = await Officer.find({
                 role: { $in: ["admin", "superadmin"] },
             }).select("_id");
 
             if (adminUsers.length) {
                 const adminIds = adminUsers.map((admin) => admin._id);
-                const title = `📝 New Daily Activity Report - ${user.firstName} ${user.lastName}`;
-                const body = `${user.firstName} ${user.lastName} submitted a new daily activity report for ${clientSite.siteName}`;
                 const dataPayload = {
                     type: "daily_activity_report",
                     reportId: savedData._id.toString(),

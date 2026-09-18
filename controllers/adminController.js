@@ -96,6 +96,30 @@ module.exports.adminGetById = async (req, res) => {
   }
 }
 
+module.exports.getAdmins = async (req, res) => {
+  try {
+    const admins = await Admin.find({
+      _id: { $ne: req.info._id },
+      role: { $in: ["admin", "leadAdmin"] },
+    })
+      .select("-password -resetPasswordOTP -resetPasswordOTPExpires")
+      .sort({ firstName: 1, lastName: 1 });
+
+    return res.status(200).json({
+      success: true,
+      message: "Admins fetched successfully.",
+      data: admins,
+    });
+  } catch (error) {
+    console.error("Error fetching admins:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      data: null,
+    });
+  }
+};
+
 module.exports.forgotUserName = async (req, res) => {
   try {
     const { email } = req.body;
@@ -489,9 +513,6 @@ module.exports.getStatistics = async (req, res) => {
     const nowPT = moment().tz(timezone);
 
     const now = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss")).toDate();
-    //console.log("Current Time (PT):", now);
-    const startOfDay = moment().tz("America/Los_Angeles").startOf("day").toDate();
-    const endOfDay = moment().tz("America/Los_Angeles").endOf("day").toDate();
 
     const dutyList = await ActiveSession.aggregate([
       { $match: { isActive: true } },

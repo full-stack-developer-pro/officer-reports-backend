@@ -9,6 +9,7 @@ const upload = require('../services/multerService');
 
 app.post('/login', validator.body(userValidator.loginSchema), Controller.login); 
 app.get('/get/:_id', checkUserAuth, auth.superadmin, Controller.adminGetById); 
+app.get('/get-admins', checkUserAuth, auth.superadmin, Controller.getAdmins);
 app.post('/forgot-password', Controller.forgotPassword); 
 app.put('/reset-password', Controller.resetPassword); 
 app.post('/forgot-username', Controller.forgotUserName); 

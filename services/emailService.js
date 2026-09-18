@@ -1770,13 +1770,13 @@ async function sendHourlyReportEmail({
       }
     }
 
-    // await createNotification({
-    //   title: `New Hourly Report - ${officerName}`,
-    //   message: `Hourly report submitted by ${officerName} at ${siteName}`,
-    //   type: "hourly_report",
-    //   siteId: clientSiteId,
-    //   officerId: officerId,
-    // });
+    await createNotification({
+      title: `New Hourly Report - ${officerName}`,
+      message: `Hourly report submitted by ${officerName} at ${siteName}`,
+      type: "hourly_report",
+      siteId: clientSiteId,
+      officerId: officerId,
+    });
 
     //await sendEmail(["gurleenkaur58881@gmail.com"], subject, html);
   } catch (error) {
