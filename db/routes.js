@@ -50,6 +50,7 @@ module.exports.set_routes = (app) => {
   const employeeSeparation = require("../routes/employeeSeparationRoute");
   const quoteForm = require("../routes/quoteFormRoute");
   const siteMemo = require("../routes/siteMemoRoute");
+  const siteMemoContent = require("../routes/siteMemoContentRoute");
   const followUpNames = require("../routes/followUpNamesRoute");
   const industry = require("../routes/industryRoute");
   const followUpScript = require("../routes/followUpScriptRoute");
@@ -119,6 +120,7 @@ module.exports.set_routes = (app) => {
   app.use("/api/employee-separation", employeeSeparation);
   app.use("/api/quote-form", quoteForm);
   app.use("/api/site-memo", siteMemo);
+  app.use("/api/site-memo-content", siteMemoContent);
   app.use("/api/follow-up-names", followUpNames);
   app.use("/api/industry", industry);
   app.use("/api/follow-up-script", followUpScript);
