@@ -26,6 +26,8 @@ const {
   calculateTotalMinutes,
 } = require("../services/helper");
 const SiteMemo = require("../models/siteMemoModel");
+const SiteMemoContent = require("../models/siteMemoContentModel");
+const SiteMemoSignature = require("../models/siteMemoSignatureModel");
 
 function getClockInTypeString(type) {
   switch (type) {
@@ -205,6 +207,31 @@ module.exports.startShift = async (req, res) => {
           success: false,
           message:
             "You have not signed the site memo for this site. Please sign it before starting your shift.",
+          data: null,
+        });
+      }
+    }
+
+    const siteMemoContents = await SiteMemoContent.find({
+      siteId: clientSiteId,
+      memoContent: { $regex: /\S/ },
+    }).select("_id");
+
+    if (siteMemoContents.length > 0) {
+      const memoIds = siteMemoContents.map((memo) => memo._id);
+      const signedMemoCount = await SiteMemoSignature.countDocuments({
+        memoId: { $in: memoIds },
+        siteId: clientSiteId,
+        officerId: userId,
+        isSigned: true,
+        signature: { $regex: /\S/ },
+      });
+
+      if (signedMemoCount !== siteMemoContents.length) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "You have not signed all site memos for this site. Please sign them before starting your shift.",
           data: null,
         });
       }
