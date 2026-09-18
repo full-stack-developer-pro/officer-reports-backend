@@ -706,13 +706,45 @@ module.exports.getStatistics = async (req, res) => {
         }
       },
       {
+        $lookup: {
+          from: "clockinouts",
+          let: {
+            firstClockId: { $arrayElemAt: ["$clockIds", 0] }
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$_id", "$$firstClockId"] }
+              }
+            },
+            {
+              $project: {
+                _id: 0,
+                inDate: 1
+              }
+            }
+          ],
+          as: "firstClock"
+        }
+      },
+      {
         $addFields: {
-          createdAtLosAngeles: {
+          clockInDate: { $arrayElemAt: ["$firstClock.inDate", 0] }
+        }
+      },
+      {
+        $match: {
+          clockInDate: { $ne: null }
+        }
+      },
+      {
+        $addFields: {
+          clockInDateLosAngeles: {
             $dateFromString: {
               dateString: {
                 $dateToString: {
                   format: "%Y-%m-%dT%H:%M:%S.%L",
-                  date: "$createdAt",
+                  date: "$clockInDate",
                   timezone: timezone
                 }
               }
@@ -735,7 +767,7 @@ module.exports.getStatistics = async (req, res) => {
           scheduleStartUTC: "$schedule.dates.startDateTime",
           lateDifference: {
             $subtract: [
-              "$createdAtLosAngeles",
+              "$clockInDateLosAngeles",
               "$schedule.dates.startDateTime"
             ]
           }
@@ -767,7 +799,8 @@ module.exports.getStatistics = async (req, res) => {
           lastName: "$officer.lastName",
           phoneNumber: "$officer.phoneNumber",
           emailAddress: "$officer.emailAddress",
-          createdAtLosAngeles: 1,
+          inDate: "$clockInDate",
+          inDateLosAngeles: "$clockInDateLosAngeles",
           scheduleStartUTC: 1,
           lateMinutes: {
             $round: [
