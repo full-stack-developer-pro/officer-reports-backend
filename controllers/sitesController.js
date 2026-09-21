@@ -6,6 +6,10 @@ const haversine = require('haversine');
 const { sitesAddSchema, sitesUpdateSchema } = require('../validatorModels/sitesValidator');
 const SiteMemo = require('../models/siteMemoModel');
 const { sendSiteMemoUpdatedEmail } = require('../services/emailService');
+const ActiveSession = require('../models/activeStatusModel');
+const Schedule = require('../models/scheduleModel');
+const mongoose = require('mongoose');
+const moment = require('moment-timezone');
 
 //const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY"   //"AIzaSyCob0UDjFOPJJpt3LdlzINkUCEyK3UlMWA"  //process.env.GOOGLE_API_KEY;
 const GOOGLE_API_KEY = "AIzaSyAGeP0s481plfCUamvgq-K2TclHOqMb5qY"
@@ -386,6 +390,119 @@ module.exports.getAssignedSites = async (req, res) => {
             success: false,
             message: "Failed to fetch assigned sites",
             error: error.message,
+        });
+    }
+};
+
+module.exports.getAvailableSitePosts = async (req, res) => {
+    try {
+        const { siteId } = req.params;
+        const nearMinutes = req.query.nearMinutes === undefined
+            ? 30
+            : Number(req.query.nearMinutes);
+
+        if (!mongoose.Types.ObjectId.isValid(siteId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid siteId.",
+                data: null,
+            });
+        }
+
+        if (!Number.isFinite(nearMinutes) || nearMinutes < 0) {
+            return res.status(400).json({
+                success: false,
+                message: "nearMinutes must be a non-negative number.",
+                data: null,
+            });
+        }
+
+        const site = await Sites.findById(siteId).select("sitePost");
+
+        if (!site) {
+            return res.status(404).json({
+                success: false,
+                message: "Site not found.",
+                data: null,
+            });
+        }
+
+        const posts = [...new Set((site.sitePost || [])
+            .map((post) => String(post).trim())
+            .filter(Boolean))];
+
+        if (!posts.length) {
+            return res.status(200).json({
+                success: true,
+                message: "No site posts found.",
+                count: 0,
+                data: [],
+            });
+        }
+
+        const now = moment.tz("America/Los_Angeles");
+        // Schedules are stored as UTC timestamps representing Los Angeles wall-clock time.
+        const nowDate = moment.utc(now.format("YYYY-MM-DDTHH:mm:ss")).toDate();
+        const nearClockOutTime = new Date(nowDate.getTime() + nearMinutes * 60 * 1000);
+        const activeSessions = await ActiveSession.find({
+            clientSiteId: siteId,
+            isActive: true,
+        })
+            .populate("clockInOutId", "post")
+            .populate("clockIds", "post createdAt");
+
+        const occupiedPosts = new Set();
+        const nearClockOutPosts = new Set();
+
+        for (const session of activeSessions) {
+            const postRecord = [
+                ...(session.clockIds || []),
+                session.clockInOutId,
+            ]
+                .filter((clock) => clock?.post?.trim())
+                .sort((first, second) => second.createdAt - first.createdAt)[0];
+            const post = postRecord?.post?.trim();
+
+            if (!post) continue;
+
+            occupiedPosts.add(post.toLowerCase());
+
+            const endingSchedule = await Schedule.findOne({
+                officerId: session.userId,
+                siteId,
+                status: { $ne: false },
+                dates: {
+                    $elemMatch: {
+                        endDateTime: { $gte: nowDate, $lte: nearClockOutTime },
+                    },
+                },
+            }).select("_id");
+
+            if (endingSchedule) {
+                nearClockOutPosts.add(post.toLowerCase());
+            }
+        }
+
+        const availablePosts = posts.filter((post) => {
+            const normalizedPost = post.toLowerCase();
+            return !occupiedPosts.has(normalizedPost) || nearClockOutPosts.has(normalizedPost);
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Available site posts fetched successfully.",
+            count: availablePosts.length,
+            nearMinutes,
+            currentTime: now.format(),
+            data: availablePosts,
+        });
+    } catch (error) {
+        console.error("Error fetching available site posts:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch available site posts.",
+            error: error.message,
+            data: null,
         });
     }
 };
