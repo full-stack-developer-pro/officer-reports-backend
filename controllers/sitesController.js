@@ -443,6 +443,7 @@ module.exports.getAvailableSitePosts = async (req, res) => {
         const now = moment.tz("America/Los_Angeles");
         // Schedules are stored as UTC timestamps representing Los Angeles wall-clock time.
         const nowDate = moment.utc(now.format("YYYY-MM-DDTHH:mm:ss")).toDate();
+        const nearClockInTime = new Date(nowDate.getTime() - nearMinutes * 60 * 1000);
         const nearClockOutTime = new Date(nowDate.getTime() + nearMinutes * 60 * 1000);
         const activeSessions = await ActiveSession.find({
             clientSiteId: siteId,
@@ -473,7 +474,7 @@ module.exports.getAvailableSitePosts = async (req, res) => {
                 status: { $ne: false },
                 dates: {
                     $elemMatch: {
-                        endDateTime: { $gte: nowDate, $lte: nearClockOutTime },
+                            endDateTime: { $gte: nearClockInTime, $lte: nearClockOutTime },
                     },
                 },
             }).select("_id");
