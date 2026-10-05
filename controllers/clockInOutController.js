@@ -17,6 +17,7 @@ const {
   sendClockInEmail,
   sendClockOutEmail,
 } = require("../services/emailService");
+const NotificationService = require("../services/notificationService");
 const socket = require("../services/socketManager");
 const {
   createOrUpdateTimeSheet,
@@ -2182,6 +2183,41 @@ module.exports.checkOfficerLocation = async (req, res) => {
         ? officer.firstName + (officer.lastName ? ` ${officer.lastName}` : "")
         : "N/A";
 
+      const notificationTitle = `Officer Left Site - ${officerName}`;
+      const notificationMessage = `${officerName} left ${
+        site.siteName || "N/A"
+      }. Distance: ${distance.toFixed(1)}m (Allowed: ${radius}m)`;
+
+      try {
+        await NotificationService.createNotification({
+          title: notificationTitle,
+          message: notificationMessage,
+          type: "officer_left_site",
+          officerId: userId,
+          siteId,
+        });
+
+        const adminUsers = await Officer.find({
+          role: { $in: ["admin", "superadmin"] },
+        }).select("_id");
+
+        if (adminUsers.length) {
+          await NotificationService.sendToMultipleUsers(
+            adminUsers.map((admin) => admin._id),
+            notificationTitle,
+            notificationMessage,
+            {
+              type: "officer_left_site",
+              alertId: alert._id.toString(),
+              officerId: userId.toString(),
+              siteId: siteId.toString(),
+            },
+          );
+        }
+      } catch (notificationError) {
+        console.error("Officer location notification error:", notificationError);
+      }
+
       await sendOfficerLeftSiteEmail({
         officerName,
         siteName: site.siteName || "N/A",
@@ -2209,15 +2245,27 @@ module.exports.checkOfficerLocation = async (req, res) => {
 
 module.exports.getOfficerLocationAlerts = async (req, res) => {
   try {
-    const alerts = await ShiftAlert.find()
-      .populate("officerId", "firstName lastName")
-      .populate("siteId", "siteName")
-      .sort({ createdAt: -1 });
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.max(parseInt(req.query.limit, 10) || 15, 1);
+    const skip = (page - 1) * limit;
+
+    const [alerts, count] = await Promise.all([
+      ShiftAlert.find()
+        .populate("officerId", "firstName lastName")
+        .populate("siteId", "siteName geofenceCenter geofenceRadius")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      ShiftAlert.countDocuments(),
+    ]);
 
     res.status(200).json({
       success: true,
       message: "Officers location alerts retrieved successfully.",
       data: alerts,
+      count,
+      currentPage: page,
+      totalPages: Math.ceil(count / limit),
     });
   } catch (error) {
     console.error(error);
@@ -2229,7 +2277,7 @@ module.exports.getOfficersOnSite = async (req, res) => {
   try {
     const activeShifts = await ClockInOut.find({ isComplete: false })
       .populate("userId", "firstName lastName")
-      .populate("clientSiteId", "siteName");
+      .populate("clientSiteId", "siteName geofenceCenter geofenceRadius");
 
     res.status(200).json({
       success: true,

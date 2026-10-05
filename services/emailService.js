@@ -54,14 +54,6 @@ async function sendOfficerLeftSiteEmail({
       </div>
     `;
 
-    await createNotification({
-      title: `Officer Left Site - ${officerName}`,
-      message: `${officerName} left ${siteName}. Distance: ${distance.toFixed(
-        1
-      )}m (Allowed: ${allowedRadius}m)`,
-      type: "officer_left_site",
-    });
-
     await sendEmail(["dar@securitybasegroup.com"], subject, html);
   } catch (error) {
     console.error("Email send failed:", error.message);
