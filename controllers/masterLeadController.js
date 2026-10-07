@@ -1,4 +1,28 @@
 const MasterLead = require("../models/masterLeadModel");
+const MasterLeadActivity = require("../models/masterLeadActivityModel");
+const Admin = require("../models/officersModel");
+
+const getAdminInfoFromReq = async (req) => {
+    let adminId = req.info?._id || req.info?.id || null;
+    let role = req.info?.role || "admin";
+    let adminName = "Admin";
+
+    if (adminId) {
+        try {
+            const admin = await Admin.findById(adminId).select("firstName lastName userName role");
+            if (admin) {
+                const fullName = `${admin.firstName || ""} ${admin.lastName || ""}`.trim();
+                adminName = fullName || admin.userName || "Admin";
+                if (admin.role) {
+                    role = admin.role;
+                }
+            }
+        } catch (err) {
+            console.error("Error fetching admin details for activity log:", err);
+        }
+    }
+    return { adminId, adminName, role };
+};
 
 exports.createMasterLead = async (req, res) => {
     try {
@@ -32,6 +56,21 @@ exports.createMasterLead = async (req, res) => {
             industryServiceCategoryId,
             marketingStatus,
             salesStatus,
+        });
+
+        // Log admin activity
+        const adminInfo = await getAdminInfoFromReq(req);
+        await MasterLeadActivity.create({
+            masterLeadId: masterLead._id,
+            adminId: adminInfo.adminId,
+            adminName: adminInfo.adminName,
+            role: adminInfo.role,
+            activity: "Created Master Lead",
+            details: {
+                companyName: masterLead.companyName,
+                marketingStatus: masterLead.marketingStatus,
+                salesStatus: masterLead.salesStatus,
+            },
         });
 
         res.status(201).json({
@@ -157,6 +196,14 @@ exports.updateMasterLead = async (req, res) => {
         const { id } = req.params;
         const updateData = req.body;
 
+        const existingLead = await MasterLead.findById(id);
+        if (!existingLead) {
+            return res.status(404).json({
+                success: false,
+                message: "Master prospect/lead record not found.",
+            });
+        }
+
         const updatedMasterLead = await MasterLead.findByIdAndUpdate(
             id,
             updateData,
@@ -165,12 +212,23 @@ exports.updateMasterLead = async (req, res) => {
             .populate("industryId", "name")
             .populate("industryServiceCategoryId", "name");
 
-        if (!updatedMasterLead) {
-            return res.status(404).json({
-                success: false,
-                message: "Master prospect/lead record not found.",
-            });
+        let activityText = "Updated Master Lead";
+        if (updateData.marketingStatus && updateData.marketingStatus !== existingLead.marketingStatus) {
+            activityText = `Marketing Status changed from '${existingLead.marketingStatus}' to '${updateData.marketingStatus}'`;
+        } else if (updateData.salesStatus && updateData.salesStatus !== existingLead.salesStatus) {
+            activityText = `Sales Status changed from '${existingLead.salesStatus}' to '${updateData.salesStatus}'`;
         }
+
+        // Log admin activity
+        const adminInfo = await getAdminInfoFromReq(req);
+        await MasterLeadActivity.create({
+            masterLeadId: id,
+            adminId: adminInfo.adminId,
+            adminName: adminInfo.adminName,
+            role: adminInfo.role,
+            activity: activityText,
+            details: updateData,
+        });
 
         res.status(200).json({
             success: true,
@@ -198,6 +256,20 @@ exports.deleteMasterLead = async (req, res) => {
                 message: "Master prospect/lead record not found.",
             });
         }
+
+        // Log admin activity
+        const adminInfo = await getAdminInfoFromReq(req);
+        await MasterLeadActivity.create({
+            masterLeadId: id,
+            adminId: adminInfo.adminId,
+            adminName: adminInfo.adminName,
+            role: adminInfo.role,
+            activity: "Deleted Master Lead",
+            details: {
+                companyName: deletedMasterLead.companyName,
+                city: deletedMasterLead.city,
+            },
+        });
 
         res.status(200).json({
             success: true,
@@ -295,6 +367,82 @@ exports.checkExistingContact = async (req, res) => {
         res.status(500).json({
             success: false,
             message: "Error checking existing contact.",
+            error: error.message,
+        });
+    }
+};
+
+exports.getMasterLeadActivities = async (req, res) => {
+    try {
+        const { masterLeadId } = req.params;
+        const page = req.query.page ? parseInt(req.query.page) : null;
+        const limit = req.query.limit ? parseInt(req.query.limit) : null;
+
+        let query = MasterLeadActivity.find({ masterLeadId })
+            .populate("adminId", "firstName lastName userName emailAddress role")
+            .sort({ createdAt: -1 });
+
+        if (page && limit) {
+            query = query.skip((page - 1) * limit).limit(limit);
+        }
+
+        const data = await query;
+        const total = await MasterLeadActivity.countDocuments({ masterLeadId });
+
+        res.status(200).json({
+            success: true,
+            message: "Master lead activity logs retrieved successfully.",
+            data,
+            pagination: page && limit ? {
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit),
+            } : null,
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Error retrieving master lead activity logs.",
+            error: error.message,
+        });
+    }
+};
+
+exports.getAllMasterLeadActivities = async (req, res) => {
+    try {
+        const page = req.query.page ? parseInt(req.query.page) : null;
+        const limit = req.query.limit ? parseInt(req.query.limit) : null;
+
+        let query = MasterLeadActivity.find()
+            .populate("masterLeadId", "companyName city")
+            .populate("adminId", "firstName lastName userName emailAddress role")
+            .sort({ createdAt: -1 });
+
+        if (page && limit) {
+            query = query.skip((page - 1) * limit).limit(limit);
+        }
+
+        const data = await query;
+        const total = await MasterLeadActivity.countDocuments();
+
+        res.status(200).json({
+            success: true,
+            message: "All master lead activity logs retrieved successfully.",
+            data,
+            pagination: page && limit ? {
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit),
+            } : null,
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Error retrieving all master lead activity logs.",
             error: error.message,
         });
     }
