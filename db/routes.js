@@ -69,6 +69,7 @@ module.exports.set_routes = (app) => {
   const prospectClientDoc = require("../routes/prospectClientDocRoute");
   const photostamps = require("../routes/photostampsRoute");
   const industryServiceCategory = require("../routes/industryServiceCategoryRoute");
+  const masterLead = require("../routes/masterLeadRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/admin-note", adminNote);
@@ -140,5 +141,6 @@ module.exports.set_routes = (app) => {
   app.use("/api/prospect-client-doc", prospectClientDoc);
   app.use("/api/photostamps", photostamps);
   app.use("/api/industry-service-category", industryServiceCategory);
+  app.use("/api/master-lead", masterLead);
 
 };

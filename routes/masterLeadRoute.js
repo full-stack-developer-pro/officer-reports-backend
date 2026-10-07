@@ -1,0 +1,12 @@
+const Controller = require("../controllers/masterLeadController");
+const express = require("express");
+const app = express();
+const { checkUserAuth } = require("../middleware/auth");
+
+app.post("/create", checkUserAuth, Controller.createMasterLead);
+app.get("/getAll", checkUserAuth, Controller.getAllMasterLeads);
+app.get("/get/:id", checkUserAuth, Controller.getMasterLeadById);
+app.put("/update/:id", checkUserAuth, Controller.updateMasterLead);
+app.delete("/delete/:id", checkUserAuth, Controller.deleteMasterLead);
+
+module.exports = app;
