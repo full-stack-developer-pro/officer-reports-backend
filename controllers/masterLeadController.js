@@ -12,6 +12,7 @@ exports.createMasterLead = async (req, res) => {
             secondaryContact,
             leadSource,
             sourceDetail,
+            industryId,
             industryServiceCategoryId,
             marketingStatus,
             salesStatus,
@@ -27,6 +28,7 @@ exports.createMasterLead = async (req, res) => {
             secondaryContact,
             leadSource,
             sourceDetail,
+            industryId,
             industryServiceCategoryId,
             marketingStatus,
             salesStatus,
@@ -51,7 +53,7 @@ exports.getAllMasterLeads = async (req, res) => {
     try {
         const page = req.query.page ? parseInt(req.query.page) : null;
         const limit = req.query.limit ? parseInt(req.query.limit) : null;
-        const { search, city, marketingStatus, salesStatus, leadSource, industryServiceCategoryId } = req.query;
+        const { search, city, marketingStatus, salesStatus, leadSource, industryId, industryServiceCategoryId } = req.query;
 
         const filter = {};
 
@@ -80,11 +82,16 @@ exports.getAllMasterLeads = async (req, res) => {
             filter.leadSource = { $regex: leadSource, $options: "i" };
         }
 
+        if (industryId) {
+            filter.industryId = industryId;
+        }
+
         if (industryServiceCategoryId) {
             filter.industryServiceCategoryId = industryServiceCategoryId;
         }
 
         let query = MasterLead.find(filter)
+            .populate("industryId", "name")
             .populate("industryServiceCategoryId", "name")
             .sort({ createdAt: -1 });
 
@@ -119,7 +126,9 @@ exports.getAllMasterLeads = async (req, res) => {
 exports.getMasterLeadById = async (req, res) => {
     try {
         const { id } = req.params;
-        const masterLead = await MasterLead.findById(id).populate("industryServiceCategoryId", "name");
+        const masterLead = await MasterLead.findById(id)
+            .populate("industryId", "name")
+            .populate("industryServiceCategoryId", "name");
 
         if (!masterLead) {
             return res.status(404).json({
@@ -152,7 +161,9 @@ exports.updateMasterLead = async (req, res) => {
             id,
             updateData,
             { new: true, runValidators: true }
-        ).populate("industryServiceCategoryId", "name");
+        )
+            .populate("industryId", "name")
+            .populate("industryServiceCategoryId", "name");
 
         if (!updatedMasterLead) {
             return res.status(404).json({
@@ -198,6 +209,92 @@ exports.deleteMasterLead = async (req, res) => {
         res.status(500).json({
             success: false,
             message: "Error deleting master prospect/lead record.",
+            error: error.message,
+        });
+    }
+};
+
+exports.checkExistingContact = async (req, res) => {
+    try {
+        const email = req.body.email || req.query.email;
+        const phone = req.body.phone || req.body.number || req.query.phone || req.query.number;
+
+        if (!email && !phone) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide email or phone/number to check.",
+            });
+        }
+
+        const conditions = [];
+
+        if (email) {
+            const cleanEmail = email.trim();
+            conditions.push(
+                { "contactInformation.email": { $regex: `^${cleanEmail}$`, $options: "i" } },
+                { "secondaryContact.email": { $regex: `^${cleanEmail}$`, $options: "i" } }
+            );
+        }
+
+        if (phone) {
+            const cleanPhone = phone.trim();
+            conditions.push(
+                { "contactInformation.phone": cleanPhone },
+                { "secondaryContact.phone": cleanPhone }
+            );
+        }
+
+        const existingLead = await MasterLead.findOne({ $or: conditions })
+            .populate("industryId", "name")
+            .populate("industryServiceCategoryId", "name");
+
+        if (!existingLead) {
+            return res.status(200).json({
+                success: true,
+                exists: false,
+                emailExists: false,
+                phoneExists: false,
+                message: "No record found with the provided email or phone number.",
+                data: null,
+            });
+        }
+
+        let emailExists = false;
+        let phoneExists = false;
+
+        if (email) {
+            const cleanEmail = email.trim().toLowerCase();
+            if (
+                existingLead.contactInformation?.email?.toLowerCase() === cleanEmail ||
+                existingLead.secondaryContact?.email?.toLowerCase() === cleanEmail
+            ) {
+                emailExists = true;
+            }
+        }
+
+        if (phone) {
+            const cleanPhone = phone.trim();
+            if (
+                existingLead.contactInformation?.phone === cleanPhone ||
+                existingLead.secondaryContact?.phone === cleanPhone
+            ) {
+                phoneExists = true;
+            }
+        }
+
+        res.status(200).json({
+            success: true,
+            exists: true,
+            emailExists,
+            phoneExists,
+            message: "Record found with the provided email or phone number.",
+            data: existingLead,
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Error checking existing contact.",
             error: error.message,
         });
     }

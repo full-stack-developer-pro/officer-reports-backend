@@ -8,5 +8,7 @@ app.get("/getAll", checkUserAuth, Controller.getAllMasterLeads);
 app.get("/get/:id", checkUserAuth, Controller.getMasterLeadById);
 app.put("/update/:id", checkUserAuth, Controller.updateMasterLead);
 app.delete("/delete/:id", checkUserAuth, Controller.deleteMasterLead);
+app.post("/check-existing", checkUserAuth, Controller.checkExistingContact);
+app.get("/check-existing", checkUserAuth, Controller.checkExistingContact);
 
 module.exports = app;

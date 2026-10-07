@@ -36,6 +36,10 @@ const masterLeadSchema = new mongoose.Schema(
         sourceDetail: {
             type: String,
         },
+        industryId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Industry",
+        },
         industryServiceCategoryId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "IndustryServiceCategory",
