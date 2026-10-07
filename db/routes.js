@@ -68,6 +68,7 @@ module.exports.set_routes = (app) => {
   const googleService = require("../routes/googleWorkspaceRoute");
   const prospectClientDoc = require("../routes/prospectClientDocRoute");
   const photostamps = require("../routes/photostampsRoute");
+  const industryServiceCategory = require("../routes/industryServiceCategoryRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/admin-note", adminNote);
@@ -138,5 +139,6 @@ module.exports.set_routes = (app) => {
   app.use("/api/google", googleService);
   app.use("/api/prospect-client-doc", prospectClientDoc);
   app.use("/api/photostamps", photostamps);
+  app.use("/api/industry-service-category", industryServiceCategory);
 
 };
