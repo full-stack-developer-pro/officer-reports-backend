@@ -620,9 +620,11 @@ module.exports.updateSchedule = async (req, res) => {
         if (from && to && Array.isArray(times)) {
             const fromMoment = moment.utc(from).startOf("day");
             const toMoment = moment.utc(to).endOf("day");
+            const today = moment.utc().startOf("day");
+            const generationStart = fromMoment.isBefore(today) ? today.clone() : fromMoment.clone();
 
             const newDateEntries = [];
-            let curr = fromMoment.clone();
+            let curr = generationStart;
 
             while (curr.isSameOrBefore(toMoment, "day")) {
                 const dayName = curr.format("dddd");
@@ -658,7 +660,6 @@ module.exports.updateSchedule = async (req, res) => {
                 });
             }
 
-            const today = moment.utc().startOf("day");
             const datesToCheckForConflicts = newDateEntries.filter(entry =>
                 moment.utc(entry.date).isSameOrAfter(today, "day")
             );
@@ -721,7 +722,10 @@ module.exports.updateSchedule = async (req, res) => {
 
             schedule.from = fromMoment.toDate();
             schedule.to = toMoment.toDate();
-            schedule.dates = newDateEntries;
+            const pastDateEntries = schedule.dates.filter(entry =>
+                moment.utc(entry.date).isBefore(today, "day")
+            );
+            schedule.dates = [...pastDateEntries, ...newDateEntries];
 
             await schedule.save();
 
