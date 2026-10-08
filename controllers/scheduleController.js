@@ -658,48 +658,55 @@ module.exports.updateSchedule = async (req, res) => {
                 });
             }
 
-            const overlapQuery = {
-                _id: { $ne: scheduleId },
-                officerId: targetOfficerId,
-                dates: {
-                    $elemMatch: {
-                        $or: newDateEntries.map(nd => ({
-                            date: nd.date,
-                            startDateTime: { $lt: nd.endDateTime },
-                            endDateTime: { $gt: nd.startDateTime }
-                        }))
-                    }
-                }
-            };
+            const today = moment.utc().startOf("day");
+            const datesToCheckForConflicts = newDateEntries.filter(entry =>
+                moment.utc(entry.date).isSameOrAfter(today, "day")
+            );
 
-            const overlappingSchedule = await Schedule.findOne(overlapQuery);
-
-            if (overlappingSchedule) {
-                const conflicts = [];
-                for (const newSlot of newDateEntries) {
-                    for (const existingSlot of overlappingSchedule.dates) {
-                        const isOverlap =
-                            existingSlot.startDateTime < newSlot.endDateTime &&
-                            existingSlot.endDateTime > newSlot.startDateTime;
-
-                        if (isOverlap) {
-                            const start = moment(existingSlot.startDateTime)
-                                .local()
-                                .format("DD MMM YYYY, hh:mm A");
-                            const end = moment(existingSlot.endDateTime)
-                                .local()
-                                .format("DD MMM YYYY, hh:mm A");
-
-                            conflicts.push(`${start} → ${end}`);
+            if (datesToCheckForConflicts.length > 0) {
+                const overlapQuery = {
+                    _id: { $ne: scheduleId },
+                    officerId: targetOfficerId,
+                    dates: {
+                        $elemMatch: {
+                            $or: datesToCheckForConflicts.map(nd => ({
+                                date: nd.date,
+                                startDateTime: { $lt: nd.endDateTime },
+                                endDateTime: { $gt: nd.startDateTime }
+                            }))
                         }
                     }
-                }
+                };
 
-                return res.status(400).json({
-                    success: false,
-                    message: `Officer already scheduled during: ${[...new Set(conflicts)].join(" | ")}`,
-                    data: null
-                });
+                const overlappingSchedule = await Schedule.findOne(overlapQuery);
+
+                if (overlappingSchedule) {
+                    const conflicts = [];
+                    for (const newSlot of datesToCheckForConflicts) {
+                        for (const existingSlot of overlappingSchedule.dates) {
+                            const isOverlap =
+                                existingSlot.startDateTime < newSlot.endDateTime &&
+                                existingSlot.endDateTime > newSlot.startDateTime;
+
+                            if (isOverlap) {
+                                const start = moment(existingSlot.startDateTime)
+                                    .local()
+                                    .format("DD MMM YYYY, hh:mm A");
+                                const end = moment(existingSlot.endDateTime)
+                                    .local()
+                                    .format("DD MMM YYYY, hh:mm A");
+
+                                conflicts.push(`${start} → ${end}`);
+                            }
+                        }
+                    }
+
+                    return res.status(400).json({
+                        success: false,
+                        message: `Officer already scheduled during: ${[...new Set(conflicts)].join(" | ")}`,
+                        data: null
+                    });
+                }
             }
 
             if (postItem !== undefined) schedule.postItem = postItem;
