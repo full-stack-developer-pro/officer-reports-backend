@@ -3,6 +3,50 @@ const crypto = require("crypto");
 const EmailThread = require("../models/emailThreadModel");
 const EmailMessage = require("../models/emailMessageModel");
 const sendgridService = require("../services/sendgridService");
+const bombbombService = require("../services/bombbombService");
+
+
+function escapeHtml(value) {
+  return String(value || "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+}
+
+function getSafeHttpsUrl(value) {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function appendBombBombVideo(html, text, video) {
+  const videoUrl = getSafeHttpsUrl(video.videoUrl);
+  if (!videoUrl) {
+    const error = new Error("The selected BombBomb video does not have a valid HTTPS playback URL.");
+    error.statusCode = 502;
+    throw error;
+  }
+
+  const title = escapeHtml(video.name || "Watch this video");
+  const thumbnailUrl = getSafeHttpsUrl(video.thumbnailUrl);
+  const thumbnail = thumbnailUrl
+    ? `<a href="${escapeHtml(videoUrl)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(thumbnailUrl)}" alt="${title}" style="display:block;max-width:100%;height:auto;border:0"></a>`
+    : "";
+  const videoBlock = `<div style="margin:16px 0">${thumbnail}<p><a href="${escapeHtml(videoUrl)}" target="_blank" rel="noopener noreferrer">Watch: ${title}</a></p></div>`;
+
+  return {
+    html: [html, videoBlock].filter(Boolean).join("\n"),
+    text: [text, `Watch this video: ${videoUrl}`].filter(Boolean).join("\n\n"),
+  };
+}
 
 function parseJsonField(field) {
   if (!field) return null;
@@ -104,13 +148,28 @@ exports.sendEmail = async (req, res) => {
       notificationLinkType,
       from,
       senderEmail: bodySenderEmail,
-      fromEmail
+      fromEmail,
+      bombbombVideoId,
     } = req.body;
 
     const senderEmail = from || bodySenderEmail || fromEmail || getSenderEmail(contextModel);
-    const emailText = text || body || "";
+    let emailText = text || body || "";
 
-    const emailHtml = html || body || "";
+    let emailHtml = html || body || "";
+
+    if (bombbombVideoId !== undefined && bombbombVideoId !== null) {
+      if (typeof bombbombVideoId !== "string" || !bombbombVideoId.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: "bombbombVideoId must be a non-empty string.",
+        });
+      }
+
+      const video = await bombbombService.getVideo(bombbombVideoId.trim());
+      const messageContent = appendBombBombVideo(emailHtml, emailText, video);
+      emailHtml = messageContent.html;
+      emailText = messageContent.text;
+    }
 
     const normalizedCc = cc
       ? (Array.isArray(cc) ? cc : String(cc).split(",")).map((e) => String(e).trim()).filter(Boolean)
@@ -222,8 +281,103 @@ exports.sendEmail = async (req, res) => {
       },
     });
   } catch (error) {
-    console.log(error);
-    return res.status(500).json({
+    console.error("Error sending email:", error.message);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+exports.getBombBombVideos = async (req, res) => {
+  try {
+    const pageNumber = req.query.pageNumber || "1";
+    if (typeof pageNumber !== "string" || !/^[1-9]\d*$/.test(pageNumber)) {
+      return res.status(400).json({
+        success: false,
+        message: "pageNumber must be a positive integer.",
+      });
+    }
+
+    const searchTerm = req.query.searchTerm;
+    if (searchTerm !== undefined && (typeof searchTerm !== "string" || searchTerm.length > 200)) {
+      return res.status(400).json({
+        success: false,
+        message: "searchTerm must be a string of 200 characters or fewer.",
+      });
+    }
+
+    const videos = await bombbombService.getVideos({
+      searchTerm,
+      pageNumber,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: videos,
+      pageNumber,
+    });
+  } catch (error) {
+    console.error("Error retrieving BombBomb videos:", error.message);
+    return res.status(error.statusCode || 502).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+exports.getBombBombTemplates = async (req, res) => {
+  try {
+    const { search, type } = req.query;
+    if (search !== undefined && (typeof search !== "string" || search.length > 200)) {
+      return res.status(400).json({
+        success: false,
+        message: "search must be a string of 200 characters or fewer.",
+      });
+    }
+
+    const templates = await bombbombService.getEmailTemplates({ search, type });
+    return res.status(200).json({
+      success: true,
+      data: templates,
+      total: templates.length,
+    });
+  } catch (error) {
+    console.error("Error retrieving BombBomb email templates:", error.message);
+    return res.status(error.statusCode || 502).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+exports.getBombBombTemplateById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!id || typeof id !== "string" || !id.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Template ID is required.",
+      });
+    }
+
+    const { type } = req.query;
+    const template = await bombbombService.getEmailTemplateById(id.trim(), { type });
+
+    if (!template) {
+      return res.status(404).json({
+        success: false,
+        message: "BombBomb email template not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: template,
+    });
+  } catch (error) {
+    console.error("Error retrieving BombBomb email template:", error.message);
+    return res.status(error.statusCode || 502).json({
       success: false,
       message: error.message,
     });

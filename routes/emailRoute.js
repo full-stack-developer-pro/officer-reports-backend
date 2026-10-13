@@ -4,6 +4,9 @@ const upload = require("../services/multerService");
 const emailThreadsController = require("../controllers/emailThreadsController");
 const { checkUserAuth } = require("../middleware/auth");
 
+router.get("/bombbomb/videos", checkUserAuth, emailThreadsController.getBombBombVideos);
+router.get("/bombbomb/templates", checkUserAuth, emailThreadsController.getBombBombTemplates);
+router.get("/bombbomb/templates/:id", checkUserAuth, emailThreadsController.getBombBombTemplateById);
 router.post("/send", checkUserAuth, upload.array("attachments"), emailThreadsController.sendEmail);
 router.get("/get/:contextId", checkUserAuth, emailThreadsController.getThreadByContextId);
 router.get("/getById/:id", checkUserAuth, emailThreadsController.getById);

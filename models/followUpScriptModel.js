@@ -8,6 +8,9 @@ const followUpScriptSchema = new mongoose.Schema({
     content: {
         type: String,
     },
+    additionalInfo: {
+        type: String,
+    },
 },
     { timestamps: true }
 );

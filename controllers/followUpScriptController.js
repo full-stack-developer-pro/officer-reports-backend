@@ -2,9 +2,9 @@ const FollowUpScript = require("../models/followUpScriptModel");
 
 exports.createFollowUpScript = async (req, res) => {
     try {
-        const { industryId, content } = req.body;
+        const { industryId, content, additionalInfo } = req.body;
 
-        const script = await FollowUpScript.create({ industryId, content });
+        const script = await FollowUpScript.create({ industryId, content, additionalInfo });
         await script.populate("industryId", "name");
 
         res.status(201).json({
@@ -122,11 +122,12 @@ exports.getByIndustryId = async (req, res) => {
 exports.updateFollowUpScript = async (req, res) => {
     try {
         const { id } = req.params;
-        const { industryId, content } = req.body;
+        const { industryId, content, additionalInfo } = req.body;
 
         const updateData = {};
         if (industryId !== undefined) updateData.industryId = industryId;
         if (content !== undefined) updateData.content = content;
+        if (additionalInfo !== undefined) updateData.additionalInfo = additionalInfo;
 
         const script = await FollowUpScript.findByIdAndUpdate(id, updateData, { new: true })
             .populate("industryId", "name");
