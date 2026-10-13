@@ -32,6 +32,7 @@ exports.createMasterLead = async (req, res) => {
             city,
             website,
             numberOfLocations,
+            locations,
             contactInformation,
             secondaryContact,
             leadSource,
@@ -48,6 +49,7 @@ exports.createMasterLead = async (req, res) => {
             city,
             website,
             numberOfLocations,
+            locations,
             contactInformation,
             secondaryContact,
             leadSource,
@@ -95,18 +97,38 @@ exports.getAllMasterLeads = async (req, res) => {
         const { search, city, marketingStatus, salesStatus, leadSource, industryId, industryServiceCategoryId } = req.query;
 
         const filter = {};
+        const andConditions = [];
 
         if (search) {
-            filter.$or = [
-                { companyName: { $regex: search, $options: "i" } },
-                { city: { $regex: search, $options: "i" } },
-                { "contactInformation.contactName": { $regex: search, $options: "i" } },
-                { "contactInformation.email": { $regex: search, $options: "i" } },
-            ];
+            andConditions.push({
+                $or: [
+                    { companyName: { $regex: search, $options: "i" } },
+                    { city: { $regex: search, $options: "i" } },
+                    { "locations.city": { $regex: search, $options: "i" } },
+                    { "locations.address": { $regex: search, $options: "i" } },
+                    { "contactInformation.contactName": { $regex: search, $options: "i" } },
+                    { "contactInformation.email": { $regex: search, $options: "i" } },
+                    { "locations.contactInformation.contactName": { $regex: search, $options: "i" } },
+                    { "locations.contactInformation.email": { $regex: search, $options: "i" } },
+                    { "secondaryContact.contactName": { $regex: search, $options: "i" } },
+                    { "secondaryContact.email": { $regex: search, $options: "i" } },
+                    { "locations.secondaryContact.contactName": { $regex: search, $options: "i" } },
+                    { "locations.secondaryContact.email": { $regex: search, $options: "i" } },
+                ],
+            });
         }
 
         if (city) {
-            filter.city = { $regex: city, $options: "i" };
+            andConditions.push({
+                $or: [
+                    { city: { $regex: city, $options: "i" } },
+                    { "locations.city": { $regex: city, $options: "i" } },
+                ],
+            });
+        }
+
+        if (andConditions.length > 0) {
+            filter.$and = andConditions;
         }
 
         if (marketingStatus) {
@@ -204,6 +226,10 @@ exports.updateMasterLead = async (req, res) => {
             });
         }
 
+        if (Array.isArray(updateData.locations) && updateData.numberOfLocations === undefined) {
+            updateData.numberOfLocations = updateData.locations.length;
+        }
+
         const updatedMasterLead = await MasterLead.findByIdAndUpdate(
             id,
             updateData,
@@ -267,7 +293,7 @@ exports.deleteMasterLead = async (req, res) => {
             activity: "Deleted Master Lead",
             details: {
                 companyName: deletedMasterLead.companyName,
-                city: deletedMasterLead.city,
+                city: deletedMasterLead.city || deletedMasterLead.locations?.[0]?.city || null,
             },
         });
 
@@ -304,7 +330,9 @@ exports.checkExistingContact = async (req, res) => {
             const cleanEmail = email.trim();
             conditions.push(
                 { "contactInformation.email": { $regex: `^${cleanEmail}$`, $options: "i" } },
-                { "secondaryContact.email": { $regex: `^${cleanEmail}$`, $options: "i" } }
+                { "secondaryContact.email": { $regex: `^${cleanEmail}$`, $options: "i" } },
+                { "locations.contactInformation.email": { $regex: `^${cleanEmail}$`, $options: "i" } },
+                { "locations.secondaryContact.email": { $regex: `^${cleanEmail}$`, $options: "i" } }
             );
         }
 
@@ -312,7 +340,9 @@ exports.checkExistingContact = async (req, res) => {
             const cleanPhone = phone.trim();
             conditions.push(
                 { "contactInformation.phone": cleanPhone },
-                { "secondaryContact.phone": cleanPhone }
+                { "secondaryContact.phone": cleanPhone },
+                { "locations.contactInformation.phone": cleanPhone },
+                { "locations.secondaryContact.phone": cleanPhone }
             );
         }
 
@@ -338,7 +368,12 @@ exports.checkExistingContact = async (req, res) => {
             const cleanEmail = email.trim().toLowerCase();
             if (
                 existingLead.contactInformation?.email?.toLowerCase() === cleanEmail ||
-                existingLead.secondaryContact?.email?.toLowerCase() === cleanEmail
+                existingLead.secondaryContact?.email?.toLowerCase() === cleanEmail ||
+                existingLead.locations?.some(
+                    (loc) =>
+                        loc.contactInformation?.email?.toLowerCase() === cleanEmail ||
+                        loc.secondaryContact?.email?.toLowerCase() === cleanEmail
+                )
             ) {
                 emailExists = true;
             }
@@ -348,7 +383,12 @@ exports.checkExistingContact = async (req, res) => {
             const cleanPhone = phone.trim();
             if (
                 existingLead.contactInformation?.phone === cleanPhone ||
-                existingLead.secondaryContact?.phone === cleanPhone
+                existingLead.secondaryContact?.phone === cleanPhone ||
+                existingLead.locations?.some(
+                    (loc) =>
+                        loc.contactInformation?.phone === cleanPhone ||
+                        loc.secondaryContact?.phone === cleanPhone
+                )
             ) {
                 phoneExists = true;
             }
