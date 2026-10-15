@@ -186,13 +186,23 @@ module.exports.updateStatus = async (req, res) => {
     const { _id } = req.params;
     const { vacationRequestStatus } = req.body;
 
-    const updatedVacation = await Vacation.findByIdAndUpdate(
-      _id,
+    const updatedVacation = await Vacation.findOneAndUpdate(
+      { _id, vacationRequestStatus: { $ne: "Approved" } },
       req.body,
       { new: true }
     );
 
     if (!updatedVacation) {
+      const existingVacation = await Vacation.findById(_id).select("vacationRequestStatus");
+
+      if (existingVacation?.vacationRequestStatus === "Approved") {
+        return res.status(400).json({
+          success: false,
+          msg: "Vacation request is already approved.",
+          data: null,
+        });
+      }
+
       return res.status(404).json({
         success: false,
         msg: "Vacation not found",

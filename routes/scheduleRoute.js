@@ -7,7 +7,7 @@ const {checkUserAuth} = require("../middleware/auth")
 const auth = require("../services/roleService")
 
 
-app.post('/create', checkUserAuth, auth.superadmin, Controller.createSchedule); 
+app.post('/create', checkUserAuth, Controller.createSchedule); 
 app.get("/get/:_id", checkUserAuth, auth.officer, Controller.scheduleGetById);
 app.get("/getAll", checkUserAuth, auth.officer, Controller.getAllSchedule);
 app.get("/getByUserId/:userId", checkUserAuth,  Controller.getAllScheduleByUserId);
