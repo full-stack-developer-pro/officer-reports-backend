@@ -10,13 +10,41 @@ const populateVacationCoverageLog = (query) =>
 module.exports.getVacationCoverageLogsByOfficer = async (req, res) => {
     try {
         const officerId = req.info._id;
-        const approvedVacations = await Vacation.find({
-            vacationRequestStatus: "Approved",
-            relievingOfficerId: officerId,
+        const vacations = await Vacation.find({
             isDeleted: { $ne: true },
+            $or: [
+                {
+                    vacationRequestStatus: "Approved",
+                    relievingOfficerId: officerId,
+                },
+                {
+                    vacationRequestStatus: { $ne: "Approved" },
+                },
+            ],
         }).select("_id");
 
-        if (!approvedVacations.length) {
+        const approvedVacationIds = [];
+        const otherVacationIds = [];
+        for (const vacation of vacations) {
+            if (vacation.vacationRequestStatus === "Approved") {
+                approvedVacationIds.push(vacation._id);
+            } else {
+                otherVacationIds.push(vacation._id);
+            }
+        }
+
+        const logConditions = [];
+        if (approvedVacationIds.length) {
+            logConditions.push({ vacationId: { $in: approvedVacationIds } });
+        }
+        if (otherVacationIds.length) {
+            logConditions.push({
+                officerId,
+                vacationId: { $in: otherVacationIds },
+            });
+        }
+
+        if (!logConditions.length) {
             return res.status(200).json({
                 success: true,
                 message: "Vacation coverage email logs retrieved successfully.",
@@ -27,8 +55,7 @@ module.exports.getVacationCoverageLogsByOfficer = async (req, res) => {
         const logs = await populateVacationCoverageLog(
             AutomationEmailLogModel.find({
                 type: "vacation-coverage",
-                officerId,
-                vacationId: { $in: approvedVacations.map((vacation) => vacation._id) },
+                $or: logConditions,
             }).sort({ sentAt: -1 })
         );
 
