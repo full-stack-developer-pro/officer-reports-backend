@@ -1,4 +1,5 @@
 const Officer = require("../models/officersModel");
+const Vacation = require("../models/vacationRequestModel");
 const Tool = require("../models/toolModel");
 const emailService = require("./emailService");
 const { createNotification } = require("./notificationService");
@@ -19,7 +20,11 @@ const DisciplinaryAction = require("../models/disciplinaryActionReport");
 const AutomatedEmailModel = require("../models/automationEmailModel");
 const AutomationEmailLogModel = require("../models/automationEmailLogModel");
 const { deleteCloudinaryFiles } = require("./multerService");
-const { formatHoursAndMinutesByMinutes, calculateTotalMinutes } = require("./helper");
+const {
+  formatHoursAndMinutesByMinutes,
+  calculateTotalMinutes,
+  createOrUpdateTimeSheet,
+} = require("./helper");
 const TimeSheet = require("../models/timesheetModel");
 const Client = require("../models/clientModel");
 
@@ -1455,8 +1460,481 @@ const checkClockOutReminderToOfficer = async () => {
 };
 
 const SITE_TZ = "America/Los_Angeles";
+const AUTO_CLOCK_OUT_OFFICER_ID = process.env.AUTO_CLOCK_OUT_OFFICER_ID?.trim();
+
+const escapeHtml = (value = "") =>
+  String(value).replace(/[&<>"']/g, (character) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character];
+  });
+
+const getVacationCoverageWeeks = (vacation, schedule) => {
+  const startDate = moment.utc(vacation.startDate, moment.ISO_8601, true);
+  const endDate = moment.utc(vacation.endDate || vacation.startDate, moment.ISO_8601, true);
+
+  if (!startDate.isValid() || !endDate.isValid() || endDate.isBefore(startDate, "day")) {
+    return [];
+  }
+
+  const vacationStart = startDate.clone().startOf("day");
+  const vacationEnd = endDate.clone().endOf("day");
+  const weekStarts = new Map();
+
+  for (const shift of schedule.dates || []) {
+    if (!shift.startDateTime || !shift.endDateTime) {
+      continue;
+    }
+
+    const shiftStart = moment.utc(shift.startDateTime);
+    const shiftEnd = moment.utc(shift.endDateTime);
+
+    if (
+      !shiftStart.isValid() ||
+      !shiftEnd.isValid() ||
+      !shiftEnd.isAfter(shiftStart) ||
+      !shiftStart.isBefore(vacationEnd) ||
+      !shiftEnd.isAfter(vacationStart)
+    ) {
+      continue;
+    }
+
+    const firstShiftDay = moment.max(shiftStart.clone().startOf("day"), vacationStart);
+    const lastShiftDay = moment.min(
+      shiftEnd.clone().subtract(1, "millisecond").startOf("day"),
+      vacationEnd
+    );
+
+    for (
+      let day = firstShiftDay.clone();
+      day.isSameOrBefore(lastShiftDay, "day");
+      day.add(1, "day")
+    ) {
+      const weekStart = day.clone().startOf("isoWeek");
+      weekStarts.set(weekStart.format("YYYY-MM-DD"), weekStart);
+    }
+  }
+
+  return [...weekStarts.values()];
+};
+
+const getOfficerScheduledMinutesByWeek = (schedules, weekStarts) => {
+  const minutesByWeek = new Map(
+    weekStarts.map((weekStart) => [weekStart.format("YYYY-MM-DD"), 0])
+  );
+
+  for (const schedule of schedules) {
+    if (schedule.status === false) {
+      continue;
+    }
+
+    for (const shift of schedule.dates || []) {
+      if (!shift.startDateTime || !shift.endDateTime) {
+        continue;
+      }
+
+      const shiftStart = moment.utc(shift.startDateTime);
+      const shiftEnd = moment.utc(shift.endDateTime);
+
+      if (
+        !shiftStart.isValid() ||
+        !shiftEnd.isValid() ||
+        !shiftEnd.isAfter(shiftStart)
+      ) {
+        continue;
+      }
+
+      for (const weekStart of weekStarts) {
+        const weekEnd = weekStart.clone().add(1, "week");
+        const overlapStart = moment.max(shiftStart, weekStart);
+        const overlapEnd = moment.min(shiftEnd, weekEnd);
+
+        if (overlapEnd.isAfter(overlapStart)) {
+          const key = weekStart.format("YYYY-MM-DD");
+          minutesByWeek.set(
+            key,
+            minutesByWeek.get(key) + overlapEnd.diff(overlapStart, "minutes")
+          );
+        }
+      }
+    }
+  }
+
+  return minutesByWeek;
+};
+
+let isVacationCoverageEmailRunning = false;
+
+async function sendVacationCoverageEmails() {
+  if (isVacationCoverageEmailRunning) {
+    return;
+  }
+
+  isVacationCoverageEmailRunning = true;
+
+  try {
+    const todayLa = moment().tz(SITE_TZ);
+    const targetStartDate = todayLa.clone().add(14, "days").format("YYYY-MM-DD");
+    const vacations = await Vacation.find({
+      isDeleted: { $ne: true },
+      startDate: {
+        $regex: `^${targetStartDate}(?:$|T)`,
+      },
+    });
+
+    for (const vacation of vacations) {
+      const vacationingOfficer = await Officer.findById(vacation.userId)
+        .select("firstName lastName isArmed");
+
+      if (!vacationingOfficer) {
+        console.error(
+          `Vacation coverage email skipped: officer ${vacation.userId} not found for vacation ${vacation._id}.`
+        );
+        continue;
+      }
+
+      const weekStarts = new Map();
+      const siteSchedules = new Map();
+      const officerSchedules = await Schedule.find({
+        officerId: vacation.userId,
+        status: { $ne: false },
+      }).select("siteId dates");
+
+      for (const schedule of officerSchedules) {
+        const affectedWeeks = getVacationCoverageWeeks(vacation, schedule);
+        if (!affectedWeeks.length || !schedule.siteId) {
+          continue;
+        }
+
+        const siteId = schedule.siteId.toString();
+        if (!siteSchedules.has(siteId)) {
+          siteSchedules.set(siteId, {
+            siteId: schedule.siteId,
+            weekStarts: new Map(),
+          });
+        }
+
+        for (const weekStart of affectedWeeks) {
+          weekStarts.set(weekStart.format("YYYY-MM-DD"), weekStart);
+          siteSchedules
+            .get(siteId)
+            .weekStarts.set(weekStart.format("YYYY-MM-DD"), weekStart);
+        }
+      }
+
+      if (!siteSchedules.size || !weekStarts.size) {
+        continue;
+      }
+
+      const relevantWeekStarts = [...weekStarts.values()];
+      const earliestWeekStart = relevantWeekStarts.reduce((earliest, weekStart) =>
+        weekStart.isBefore(earliest) ? weekStart : earliest
+      );
+      const latestWeekEnd = relevantWeekStarts.reduce((latest, weekStart) => {
+        const weekEnd = weekStart.clone().add(1, "week");
+        return weekEnd.isAfter(latest) ? weekEnd : latest;
+      }, earliestWeekStart.clone().add(1, "week"));
+      const candidateOfficers = await Officer.find({
+        _id: { $ne: vacationingOfficer._id },
+        role: "officer",
+        isActive: true,
+        isArmed: Boolean(vacationingOfficer.isArmed),
+        emailAddress: { $exists: true, $nin: ["", null] },
+      }).select("firstName lastName emailAddress");
+
+      if (!candidateOfficers.length) {
+        continue;
+      }
+
+      const candidateIds = candidateOfficers.map((officer) => officer._id);
+      const candidateSchedules = await Schedule.find({
+        officerId: { $in: candidateIds },
+        status: { $ne: false },
+        "dates.startDateTime": { $lt: latestWeekEnd.toDate() },
+        "dates.endDateTime": { $gt: earliestWeekStart.toDate() },
+      }).select("officerId status dates");
+      const schedulesByOfficer = new Map();
+
+      for (const schedule of candidateSchedules) {
+        const officerId = schedule.officerId.toString();
+        if (!schedulesByOfficer.has(officerId)) {
+          schedulesByOfficer.set(officerId, []);
+        }
+        schedulesByOfficer.get(officerId).push(schedule);
+      }
+
+      const vacationDateLabel = moment.utc(vacation.startDate).format("MMMM D, YYYY");
+      const vacationEndLabel = moment
+        .utc(vacation.endDate || vacation.startDate)
+        .format("MMMM D, YYYY");
+      const officerName = `${vacationingOfficer.firstName || ""} ${vacationingOfficer.lastName || ""}`.trim() || "An officer";
+      const subject = `Open shift coverage: ${officerName}'s vacation`;
+
+      for (const [siteId, siteSchedule] of siteSchedules) {
+        const site = await Site.findById(siteSchedule.siteId).select("siteName blockedOfficers");
+        if (!site) {
+          console.error(
+            `Vacation coverage email skipped: site ${siteId} not found for vacation ${vacation._id}.`
+          );
+          continue;
+        }
+
+        const blockedOfficerIds = new Set(
+          (site.blockedOfficers || []).map((officerId) => officerId.toString())
+        );
+        const siteWeekStarts = [...siteSchedule.weekStarts.values()];
+
+        for (const candidate of candidateOfficers) {
+          const candidateId = candidate._id.toString();
+          if (blockedOfficerIds.has(candidateId)) {
+            continue;
+          }
+
+          const scheduledMinutes = getOfficerScheduledMinutesByWeek(
+            schedulesByOfficer.get(candidateId) || [],
+            siteWeekStarts
+          );
+          const isUnderWeeklyLimit = [...scheduledMinutes.values()].some(
+            (minutes) => minutes < 40 * 60
+          );
+          if (!isUnderWeeklyLimit) {
+            continue;
+          }
+
+          const alreadySent = await AutomationEmailLogModel.exists({
+            type: "vacation-coverage",
+            vacationId: vacation._id,
+            officerId: candidate._id,
+            siteId: site._id,
+            status: "success",
+          });
+          if (alreadySent) {
+            continue;
+          }
+
+          const html = `
+            <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto;">
+              <h2>Open shift coverage opportunity</h2>
+              <p>${escapeHtml(officerName)} has a vacation scheduled ${escapeHtml(vacationDateLabel)}${vacationEndLabel !== vacationDateLabel ? ` through ${escapeHtml(vacationEndLabel)}` : ""}.</p>
+              <p>There may be an available shift at <strong>${escapeHtml(site.siteName || "the site")}</strong>. If you are interested, you can approve this request yourself.</p>
+            </div>
+          `;
+          let status = "success";
+          let errorMessage = null;
+
+          try {
+            //await emailService.sendEmail(candidate.emailAddress, subject, html);
+          } catch (error) {
+            status = "failed";
+            errorMessage = error.message;
+            console.error(
+              `Vacation coverage email failed for officer ${candidateId}, site ${siteId}, vacation ${vacation._id}:`,
+              error
+            );
+          }
+
+          try {
+            await AutomationEmailLogModel.create({
+              type: "vacation-coverage",
+              vacationId: vacation._id,
+              recipient: candidate.emailAddress,
+              officerId: candidate._id,
+              siteId: site._id,
+              subject,
+              content: html,
+              status,
+              errorMessage,
+            });
+          } catch (error) {
+            console.error(
+              `Could not save vacation coverage email log for officer ${candidateId}, site ${siteId}, vacation ${vacation._id}:`,
+              error
+            );
+          }
+        }
+      }
+    }
+  } catch (error) {
+    console.error("Vacation coverage email cron error:", error);
+  } finally {
+    isVacationCoverageEmailRunning = false;
+  }
+}
+
+cron.schedule("*/2 * * * *", sendVacationCoverageEmails, {
+  timezone: SITE_TZ,
+});
 
 let isAutoShiftEndRunning = false;
+
+let isConfiguredOfficerClockOutRunning = false;
+
+async function autoClockOutConfiguredOfficer() {
+  if (isConfiguredOfficerClockOutRunning) {
+    return;
+  }
+
+  isConfiguredOfficerClockOutRunning = true;
+
+  try {
+    const outUtc = new Date();
+    const outLocal = moment(outUtc).tz(SITE_TZ);
+    const activeSessions = await ActiveSession.find({
+      userId: AUTO_CLOCK_OUT_OFFICER_ID,
+      isActive: true,
+    });
+
+    for (const activeSession of activeSessions) {
+      const sessionClockIds = activeSession.clockIds || [];
+      let currentShift = activeSession.clockInOutId
+        ? await ClockInOut.findOne({
+            _id: activeSession.clockInOutId,
+            userId: AUTO_CLOCK_OUT_OFFICER_ID,
+            isComplete: { $ne: true },
+          })
+        : null;
+
+      if (!currentShift && sessionClockIds.length) {
+        currentShift = await ClockInOut.findOne({
+          _id: { $in: sessionClockIds },
+          userId: AUTO_CLOCK_OUT_OFFICER_ID,
+          isComplete: { $ne: true },
+        }).sort({ inDate: -1 });
+      }
+
+      if (!currentShift) {
+        const completedShift = sessionClockIds.length
+          ? await ClockInOut.findOne({
+              _id: { $in: sessionClockIds },
+              userId: AUTO_CLOCK_OUT_OFFICER_ID,
+              isComplete: true,
+              clockOutType: 1,
+            }).sort({ outDate: -1 })
+          : null;
+
+        if (completedShift) {
+          const timeSheet = await createOrUpdateTimeSheet({
+            userId: completedShift.userId,
+            clientSiteId: completedShift.clientSiteId,
+            endClock: completedShift,
+          });
+
+          if (!timeSheet) {
+            console.error(
+              `Could not create timesheet for completed clock-out ${completedShift._id}.`
+            );
+            continue;
+          }
+
+          activeSession.isActive = false;
+          activeSession.lastClockType = "end-shift";
+          activeSession.lastActivity = outUtc;
+          await activeSession.save();
+          continue;
+        }
+
+        console.warn(
+          `Auto clock-out skipped for active session ${activeSession._id}: no incomplete clock entry found.`
+        );
+        continue;
+      }
+
+      const minutesBetween = currentShift.inDate
+        ? Math.max(0, Math.floor((outUtc - currentShift.inDate) / 60000))
+        : 0;
+
+      currentShift.outDate = outUtc;
+      currentShift.outDateLocal = outLocal.format();
+      currentShift.isComplete = true;
+      currentShift.clockOutType = 1;
+      currentShift.minutesBetween = minutesBetween;
+      currentShift.hoursBetween =
+        formatHoursAndMinutesByMinutes(minutesBetween);
+      currentShift.comment =
+        "Automatically clocked out by system at 4:00 PM Los Angeles time.";
+      await currentShift.save();
+
+      if (
+        !sessionClockIds.some(
+          (clockId) => clockId.toString() === currentShift._id.toString()
+        )
+      ) {
+        activeSession.clockIds = sessionClockIds;
+        activeSession.clockIds.push(currentShift._id);
+      }
+      activeSession.lastActivity = outUtc;
+      await activeSession.save();
+
+      const timeSheet = await createOrUpdateTimeSheet({
+        userId: currentShift.userId,
+        clientSiteId: currentShift.clientSiteId,
+        endClock: currentShift,
+      });
+
+      if (!timeSheet) {
+        console.error(
+          `Could not create timesheet for auto clock-out ${currentShift._id}.`
+        );
+        continue;
+      }
+
+      activeSession.isActive = false;
+      activeSession.lastClockType = "end-shift";
+      activeSession.lastActivity = outUtc;
+      await activeSession.save();
+
+      try {
+        await Schedule.updateOne(
+          {
+            officerId: currentShift.userId,
+            siteId: currentShift.clientSiteId,
+            "dates.startDateTime": { $lte: outUtc },
+            "dates.endDateTime": { $gte: outUtc },
+          },
+          {
+            $set: {
+              "dates.$.clockOutNotified": true,
+            },
+          }
+        );
+      } catch (error) {
+        console.error("Error updating schedule after auto clock-out:", error);
+      }
+
+      console.log(
+        `Automatically clocked out configured officer ${AUTO_CLOCK_OUT_OFFICER_ID} at ${outLocal.format()}.`
+      );
+    }
+  } catch (error) {
+    console.error("Configured officer auto clock-out error:", error);
+  } finally {
+    isConfiguredOfficerClockOutRunning = false;
+  }
+}
+
+if (
+  AUTO_CLOCK_OUT_OFFICER_ID &&
+  /^[a-f\d]{24}$/i.test(AUTO_CLOCK_OUT_OFFICER_ID)
+) {
+  cron.schedule(
+    "0 16 * * *",
+    autoClockOutConfiguredOfficer,
+    { timezone: SITE_TZ }
+  );
+} else if (AUTO_CLOCK_OUT_OFFICER_ID) {
+  console.error(
+    "Auto clock-out cron not scheduled: AUTO_CLOCK_OUT_OFFICER_ID must be a valid officer ObjectId."
+  );
+} else {
+  console.warn(
+    "Auto clock-out cron not scheduled: set AUTO_CLOCK_OUT_OFFICER_ID to the officer's ObjectId."
+  );
+}
 
 async function autoEndOutgoingOfficerShift() {
   if (isAutoShiftEndRunning) {

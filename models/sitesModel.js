@@ -10,6 +10,10 @@ const sitesSchema = new Schema({
         type: mongoose.Schema.ObjectId,
         ref: "Officer"
     },
+    blockedOfficers: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Officer"
+    }],
     companyName: {
         type: String,
         default: ""

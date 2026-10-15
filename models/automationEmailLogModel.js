@@ -3,7 +3,7 @@ const mongoose = require("mongoose");
 const AutomationEmailLogSchema = new mongoose.Schema({
     type: {
         type: String,
-        enum: ["lunch", "break", "hourly-report", "dar-report", "client-start-date-reminder"],
+        enum: ["lunch", "break", "hourly-report", "dar-report", "client-start-date-reminder", "vacation-coverage"],
         required: true,
     },
     recipient: {
@@ -18,6 +18,11 @@ const AutomationEmailLogSchema = new mongoose.Schema({
     siteId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Site",
+        default: null,
+    },
+    vacationId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Vacation",
         default: null,
     },
     subject: {
@@ -43,6 +48,7 @@ const AutomationEmailLogSchema = new mongoose.Schema({
 
 AutomationEmailLogSchema.index({ type: 1, sentAt: -1 });
 AutomationEmailLogSchema.index({ officerId: 1, sentAt: -1 });
+AutomationEmailLogSchema.index({ type: 1, vacationId: 1, officerId: 1, siteId: 1, status: 1 });
 
 const AutomationEmailLogModel = mongoose.model("AutomationEmailLog", AutomationEmailLogSchema);
 
