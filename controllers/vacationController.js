@@ -186,8 +186,13 @@ module.exports.updateStatus = async (req, res) => {
     const { _id } = req.params;
     const { vacationRequestStatus } = req.body;
 
+    const query = { _id };
+    if (vacationRequestStatus === "Approved") {
+      query.vacationRequestStatus = { $ne: "Approved" };
+    }
+
     const updatedVacation = await Vacation.findOneAndUpdate(
-      { _id, vacationRequestStatus: { $ne: "Approved" } },
+      query,
       req.body,
       { new: true }
     );

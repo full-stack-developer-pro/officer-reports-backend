@@ -1771,7 +1771,7 @@ async function sendVacationCoverageEmails() {
   }
 }
 
-cron.schedule("*/2 * * * *", sendVacationCoverageEmails, {
+cron.schedule("*/15 * * * *", sendVacationCoverageEmails, {
   timezone: SITE_TZ,
 });
 
