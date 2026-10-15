@@ -1727,6 +1727,9 @@ async function sendVacationCoverageEmails() {
               <h2>Open shift coverage opportunity</h2>
               <p>${escapeHtml(officerName)} has a vacation scheduled ${escapeHtml(vacationDateLabel)}${vacationEndLabel !== vacationDateLabel ? ` through ${escapeHtml(vacationEndLabel)}` : ""}.</p>
               <p>There may be an available shift at <strong>${escapeHtml(site.siteName || "the site")}</strong>. If you are interested, you can approve this request yourself.</p>
+              <p style="text-align: center; margin: 24px 0;">
+                <a href="https://officer-panel.vercel.app/dashboard/vacation-coverage?id=${encodeURIComponent(vacation._id.toString())}" style="display: inline-block; padding: 12px 24px; background-color: #1f5f8b; color: #ffffff; text-decoration: none; border-radius: 4px; font-weight: bold;">View Vacation Request</a>
+              </p>
             </div>
           `;
           let status = "success";
