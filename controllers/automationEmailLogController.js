@@ -1,4 +1,5 @@
 const AutomationEmailLogModel = require("../models/automationEmailLogModel");
+const Vacation = require("../models/vacationRequestModel");
 
 const populateVacationCoverageLog = (query) =>
     query
@@ -9,11 +10,24 @@ const populateVacationCoverageLog = (query) =>
 module.exports.getVacationCoverageLogsByOfficer = async (req, res) => {
     try {
         const officerId = req.info._id;
+        const approvedVacations = await Vacation.find({
+            vacationRequestStatus: "Approved",
+            relievingOfficerId: officerId,
+            isDeleted: { $ne: true },
+        }).select("_id");
+
+        if (!approvedVacations.length) {
+            return res.status(200).json({
+                success: true,
+                message: "Vacation coverage email logs retrieved successfully.",
+                data: [],
+            });
+        }
 
         const logs = await populateVacationCoverageLog(
             AutomationEmailLogModel.find({
                 type: "vacation-coverage",
-                officerId,
+                vacationId: { $in: approvedVacations.map((vacation) => vacation._id) },
             }).sort({ sentAt: -1 })
         );
 
