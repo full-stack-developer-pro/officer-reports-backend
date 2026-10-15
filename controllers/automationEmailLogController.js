@@ -1,5 +1,37 @@
 const AutomationEmailLogModel = require("../models/automationEmailLogModel");
 
+const populateVacationCoverageLog = (query) =>
+    query
+        .populate("officerId", "firstName lastName employeeNumber emailAddress")
+        .populate("siteId", "siteName")
+        .populate("vacationId");
+
+module.exports.getVacationCoverageLogsByOfficer = async (req, res) => {
+    try {
+        const officerId = req.info._id;
+
+        const logs = await populateVacationCoverageLog(
+            AutomationEmailLogModel.find({
+                type: "vacation-coverage",
+                officerId,
+            }).sort({ sentAt: -1 })
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Vacation coverage email logs retrieved successfully.",
+            data: logs,
+        });
+    } catch (error) {
+        console.error("Error retrieving vacation coverage email logs:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error.",
+            data: null,
+        });
+    }
+};
+
 module.exports.getEmailLogs = async (req, res) => {
     try {
         const { type, officerId, siteId, status, startDate, endDate, limit, page } = req.query;
@@ -18,12 +50,12 @@ module.exports.getEmailLogs = async (req, res) => {
         }
 
         const skip = (page - 1) * limit;
-        const logs = await AutomationEmailLogModel.find(filter)
-            .populate("officerId", "firstName lastName employeeNumber")
-            .populate("siteId", "siteName")
-            .sort({ sentAt: -1 })
-            .limit(parseInt(limit))
-            .skip(skip);
+        const logs = await populateVacationCoverageLog(
+            AutomationEmailLogModel.find(filter)
+                .sort({ sentAt: -1 })
+                .limit(parseInt(limit))
+                .skip(skip)
+        );
 
         const total = await AutomationEmailLogModel.countDocuments(filter);
 
@@ -51,9 +83,9 @@ module.exports.getEmailById = async (req, res) => {
     try {
         const { id } = req.params;
 
-        const log = await AutomationEmailLogModel.findById(id)
-            .populate("officerId", "firstName lastName employeeNumber")
-            .populate("siteId", "siteName");
+        const log = await populateVacationCoverageLog(
+            AutomationEmailLogModel.findById(id)
+        );
 
         if (!log) {
             return res.status(404).json({

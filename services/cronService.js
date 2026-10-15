@@ -1579,11 +1579,16 @@ async function sendVacationCoverageEmails() {
 
   try {
     const todayLa = moment().tz(SITE_TZ);
-    const targetStartDate = todayLa.clone().add(14, "days").format("YYYY-MM-DD");
+    const todayDate = todayLa.format("YYYY-MM-DD");
+    const fourteenDaysFromToday = todayLa
+      .clone()
+      .add(14, "days")
+      .format("YYYY-MM-DD");
     const vacations = await Vacation.find({
       isDeleted: { $ne: true },
       startDate: {
-        $regex: `^${targetStartDate}(?:$|T)`,
+        $gte: todayDate,
+        $lt: fourteenDaysFromToday,
       },
     });
 
