@@ -27,6 +27,7 @@ module.exports.getVacationCoverageLogsByOfficer = async (req, res) => {
         const logs = await populateVacationCoverageLog(
             AutomationEmailLogModel.find({
                 type: "vacation-coverage",
+                officerId,
                 vacationId: { $in: approvedVacations.map((vacation) => vacation._id) },
             }).sort({ sentAt: -1 })
         );
