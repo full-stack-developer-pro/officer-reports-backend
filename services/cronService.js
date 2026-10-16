@@ -1736,7 +1736,7 @@ async function sendVacationCoverageEmails() {
           let errorMessage = null;
 
           try {
-            //await emailService.sendEmail(candidate.emailAddress, subject, html);
+            await emailService.sendEmail(candidate.emailAddress, subject, html);
           } catch (error) {
             status = "failed";
             errorMessage = error.message;
