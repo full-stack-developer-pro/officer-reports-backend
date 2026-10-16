@@ -1,7 +1,14 @@
 const axios = require("axios");
+const crypto = require("crypto");
+const jwt = require("jsonwebtoken");
+const BombBombOAuthToken = require("../models/bombbombOAuthTokenModel");
 
 const BOMBBOMB_API_URL = "https://api.bombbomb.com/v2";
 const BOMBBOMB_RPC_URL = "https://app.bombbomb.com/app/api/api.php";
+const BOMBBOMB_OAUTH_URL = "https://app.bombbomb.com/auth/authorize";
+const BOMBBOMB_ACCESS_TOKEN_URL = "https://app.bombbomb.com/auth/access_token";
+const BOMBBOMB_TOKEN_KEY = "primary";
+let refreshInProgress;
 
 function getApiKey() {
   const key = process.env.BOMBBOMB_API_TOKEN;
@@ -11,6 +18,192 @@ function getApiKey() {
     throw error;
   }
   return key.trim();
+}
+
+function getOAuthConfig() {
+  const clientId = process.env.BOMBBOMB_OAUTH_CLIENT_ID;
+  const clientSecret = process.env.BOMBBOMB_OAUTH_CLIENT_SECRET;
+  const redirectUri = process.env.BOMBBOMB_OAUTH_REDIRECT_URI;
+  if (!clientId || !clientSecret || !redirectUri) {
+    const error = new Error("BombBomb OAuth client configuration is incomplete. Set BOMBBOMB_OAUTH_CLIENT_ID, BOMBBOMB_OAUTH_CLIENT_SECRET, and BOMBBOMB_OAUTH_REDIRECT_URI.");
+    error.statusCode = 503;
+    throw error;
+  }
+  return { clientId, clientSecret, redirectUri };
+}
+
+function getTokenEncryptionKey() {
+  const key = process.env.BOMBBOMB_TOKEN_ENCRYPTION_KEY;
+  if (!key || !/^[\da-fA-F]{64}$/.test(key)) {
+    const error = new Error("BOMBBOMB_TOKEN_ENCRYPTION_KEY must be a 32-byte key encoded as 64 hexadecimal characters.");
+    error.statusCode = 503;
+    throw error;
+  }
+  return Buffer.from(key, "hex");
+}
+
+function encryptToken(value) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", getTokenEncryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
+  return [iv, cipher.getAuthTag(), encrypted].map((part) => part.toString("hex")).join(".");
+}
+
+function decryptToken(value) {
+  const [ivHex, authTagHex, encryptedHex] = value.split(".");
+  if (!ivHex || !authTagHex || !encryptedHex) {
+    throw new Error("Stored BombBomb OAuth token is malformed.");
+  }
+  const decipher = crypto.createDecipheriv(
+    "aes-256-gcm",
+    getTokenEncryptionKey(),
+    Buffer.from(ivHex, "hex")
+  );
+  decipher.setAuthTag(Buffer.from(authTagHex, "hex"));
+  return Buffer.concat([
+    decipher.update(Buffer.from(encryptedHex, "hex")),
+    decipher.final(),
+  ]).toString("utf8");
+}
+
+function getOAuthStateSecret() {
+  const secret = process.env.BOMBBOMB_OAUTH_STATE_SECRET || process.env.JWT_SECRET;
+  if (!secret) {
+    const error = new Error("Set BOMBBOMB_OAUTH_STATE_SECRET or JWT_SECRET to protect the BombBomb OAuth callback.");
+    error.statusCode = 503;
+    throw error;
+  }
+  return secret;
+}
+
+function createBombBombOAuthAuthorizationUrl() {
+  const { clientId, redirectUri } = getOAuthConfig();
+  getTokenEncryptionKey();
+  const state = jwt.sign(
+    { provider: "bombbomb", purpose: "oauth-callback" },
+    getOAuthStateSecret(),
+    { expiresIn: "10m" }
+  );
+  const authorizationUrl = new URL(BOMBBOMB_OAUTH_URL);
+  authorizationUrl.search = new URLSearchParams({
+    client_id: clientId,
+    scope: "email:manage",
+    redirect_uri: redirectUri,
+    response_type: "code",
+    state,
+  }).toString();
+  return authorizationUrl.toString();
+}
+
+async function requestOAuthTokens(body) {
+  try {
+    const response = await axios.post(BOMBBOMB_ACCESS_TOKEN_URL, body, {
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      timeout: 15000,
+    });
+    return response.data;
+  } catch (error) {
+    const status = error.response && error.response.status;
+    const oauthError = new Error(status
+      ? `BombBomb OAuth token request failed with status ${status}.`
+      : "BombBomb OAuth token request failed.");
+    oauthError.statusCode = status === 400 || status === 401 ? 400 : 502;
+    throw oauthError;
+  }
+}
+
+async function saveOAuthTokens(tokens, previousRefreshToken) {
+  if (
+    !tokens ||
+    typeof tokens.access_token !== "string" ||
+    !tokens.access_token ||
+    typeof tokens.expires_in !== "number" ||
+    !Number.isFinite(tokens.expires_in) ||
+    tokens.expires_in <= 0
+  ) {
+    const error = new Error("BombBomb returned an incomplete OAuth token response.");
+    error.statusCode = 502;
+    throw error;
+  }
+  const refreshToken = tokens.refresh_token || previousRefreshToken;
+  if (!refreshToken) {
+    const error = new Error("BombBomb did not return a refresh token.");
+    error.statusCode = 502;
+    throw error;
+  }
+
+  await BombBombOAuthToken.findOneAndUpdate(
+    { key: BOMBBOMB_TOKEN_KEY },
+    {
+      $set: {
+        encryptedAccessToken: encryptToken(tokens.access_token),
+        encryptedRefreshToken: encryptToken(refreshToken),
+        expiresAt: new Date(Date.now() + tokens.expires_in * 1000),
+      },
+    },
+    { upsert: true, new: true, runValidators: true }
+  );
+}
+
+async function completeBombBombOAuthCallback({ code, state }) {
+  if (typeof code !== "string" || !code.trim() || typeof state !== "string" || !state.trim()) {
+    const error = new Error("BombBomb OAuth callback requires both code and state.");
+    error.statusCode = 400;
+    throw error;
+  }
+  try {
+    const statePayload = jwt.verify(state, getOAuthStateSecret());
+    if (statePayload.provider !== "bombbomb" || statePayload.purpose !== "oauth-callback") {
+      throw new Error("Invalid OAuth state.");
+    }
+  } catch (error) {
+    const stateError = new Error("BombBomb OAuth state is invalid or expired. Start authorization again.");
+    stateError.statusCode = 400;
+    throw stateError;
+  }
+
+  const { clientId, clientSecret, redirectUri } = getOAuthConfig();
+  const tokens = await requestOAuthTokens({
+    grant_type: "authorization_code",
+    client_id: clientId,
+    client_secret: clientSecret,
+    redirect_uri: redirectUri,
+    code: code.trim(),
+  });
+  await saveOAuthTokens(tokens);
+}
+
+async function refreshOAuthAccessToken(storedTokens) {
+  const { clientId, clientSecret } = getOAuthConfig();
+  const refreshToken = decryptToken(storedTokens.encryptedRefreshToken);
+  const tokens = await requestOAuthTokens({
+    grant_type: "refresh_token",
+    client_id: clientId,
+    client_secret: clientSecret,
+    refresh_token: refreshToken,
+  });
+  await saveOAuthTokens(tokens, refreshToken);
+  return tokens.access_token;
+}
+
+async function getAccessToken() {
+  const storedTokens = await BombBombOAuthToken.findOne({ key: BOMBBOMB_TOKEN_KEY }).lean();
+  if (!storedTokens) {
+    const error = new Error("BombBomb is not authorized. Start OAuth at GET /api/email/bombbomb/oauth/start.");
+    error.statusCode = 503;
+    throw error;
+  }
+
+  if (new Date(storedTokens.expiresAt).getTime() > Date.now() + 60000) {
+    return decryptToken(storedTokens.encryptedAccessToken);
+  }
+
+  if (!refreshInProgress) {
+    refreshInProgress = refreshOAuthAccessToken(storedTokens).finally(() => {
+      refreshInProgress = null;
+    });
+  }
+  return refreshInProgress;
 }
 
 function requestBombBomb(request) {
@@ -34,6 +227,18 @@ function createApiClient() {
     },
     headers: {
       Accept: "application/json",
+    },
+    timeout: 15000,
+  });
+}
+
+async function createOAuthApiClient() {
+  const accessToken = await getAccessToken();
+  return axios.create({
+    baseURL: BOMBBOMB_API_URL,
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${accessToken}`,
     },
     timeout: 15000,
   });
@@ -89,6 +294,54 @@ async function getVideos({ searchTerm, pageNumber = 1 }) {
     videoUrl: video.shortUrl || video.short_url || video.vidUrl || (Array.isArray(video.videoUrls) ? video.videoUrls[0] : null),
     uploadDate: video.created || video.upload_date || video.uploadDate || video.createdFormatted,
   }));
+}
+
+/**
+ * Retrieve paginated email history from BombBomb.
+ * BombBomb returns up to 100 emails per page.
+ */
+async function getSentHistory({ pageNumber = "1", searchTerm, tagIds, copied, includeTags } = {}) {
+  const client = await createOAuthApiClient();
+  const params = { pageNumber };
+
+  if (searchTerm) params.searchTerm = searchTerm;
+  if (tagIds) params.tagIds = tagIds;
+  if (copied !== undefined) params.copied = copied;
+  if (includeTags !== undefined) params.includeTags = includeTags;
+
+  const response = await requestBombBomb(() => client.get("/emails", { params }));
+  const history = response.data;
+  if (!history || !Array.isArray(history.items)) {
+    throw unexpectedResponseError();
+  }
+
+  const items = history.items.slice();
+  const workerCount = Math.min(5, items.length);
+  let nextItemIndex = 0;
+
+  await Promise.all(Array.from({ length: workerCount }, async () => {
+    while (nextItemIndex < items.length) {
+      const itemIndex = nextItemIndex;
+      nextItemIndex += 1;
+      const email = items[itemIndex];
+      if (!email || typeof email.id !== "string" || !email.id) {
+        continue;
+      }
+
+      const trackingResponse = await requestBombBomb(() =>
+        client.get(`/emails/${encodeURIComponent(email.id)}/tracking`)
+      );
+      items[itemIndex] = {
+        ...email,
+        tracking: trackingResponse.data,
+      };
+    }
+  }));
+
+  return {
+    ...history,
+    items,
+  };
 }
 
 /**
@@ -181,52 +434,58 @@ async function getEmailDetail(emailId) {
     emailId,
   });
 
-  try {
-    const response = await axios.post(BOMBBOMB_RPC_URL, params.toString(), {
+  const response = await requestBombBomb(() => axios.post(BOMBBOMB_RPC_URL, params.toString(), {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       timeout: 15000,
-    });
+    }));
 
-    if (
-      response.data &&
-      typeof response.data === "object" &&
-      response.data.status === "success" &&
-      response.data.info &&
-      typeof response.data.info === "object"
-    ) {
-      const info = response.data.info;
-      let html = null;
-      if (info.previewHtmlBase64 && typeof info.previewHtmlBase64 === "string") {
-        try {
-          html = Buffer.from(info.previewHtmlBase64, "base64").toString("utf8");
-        } catch (_) {
-          html = null;
-        }
+  if (
+    response.data &&
+    typeof response.data === "object" &&
+    response.data.status === "success" &&
+    response.data.info &&
+    typeof response.data.info === "object"
+  ) {
+    const info = response.data.info;
+    let html = null;
+    if (info.previewHtmlBase64 && typeof info.previewHtmlBase64 === "string") {
+      try {
+        html = Buffer.from(info.previewHtmlBase64, "base64").toString("utf8");
+      } catch (_) {
+        html = null;
       }
-      if (!html && typeof info.html === "string") {
-        html = info.html;
-      }
+    }
+    if (!html && typeof info.html === "string") {
+      html = info.html;
+    }
 
-      return {
-        id: info.id || emailId,
-        name: info.name || "",
-        title: info.name || "",
-        subject: info.subject || "",
-        html: html || null,
-        fromEmail: info.fromEmail || null,
-        fromName: info.fromName || null,
-        preheader: info.preheader || null,
-      };
-    }
-    return null;
-  } catch (error) {
-    if (error.response && error.response.status === 401) {
-      const authError = new Error("BombBomb API request failed with status 401.");
-      authError.statusCode = 401;
-      throw authError;
-    }
-    return null;
+    return {
+      id: info.id || emailId,
+      name: info.name || "",
+      title: info.name || "",
+      subject: info.subject || "",
+      html: html || null,
+      fromEmail: info.fromEmail || null,
+      fromName: info.fromName || null,
+      preheader: info.preheader || null,
+    };
   }
+  return null;
+}
+
+async function getSentEmailById(emailId) {
+  const detail = await getEmailDetail(emailId);
+  if (!detail) return null;
+
+  const client = await createOAuthApiClient();
+  const trackingResponse = await requestBombBomb(() =>
+    client.get(`/emails/${encodeURIComponent(emailId)}/tracking`)
+  );
+
+  return {
+    ...detail,
+    tracking: trackingResponse.data,
+  };
 }
 
 /**
@@ -384,6 +643,10 @@ async function getEmailTemplateById(templateId, { type } = {}) {
 
 module.exports = {
   getVideos,
+  getSentHistory,
+  getSentEmailById,
+  createBombBombOAuthAuthorizationUrl,
+  completeBombBombOAuthCallback,
   getVideo,
   getEmailTemplates,
   getEmailTemplateById,

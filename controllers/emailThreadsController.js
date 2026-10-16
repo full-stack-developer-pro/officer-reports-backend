@@ -326,6 +326,139 @@ exports.getBombBombVideos = async (req, res) => {
   }
 };
 
+exports.getBombBombSentHistory = async (req, res) => {
+  try {
+    const { pageNumber = "1", searchTerm, tagIds, copied, includeTags } = req.query;
+    if (typeof pageNumber !== "string" || !/^[1-9]\d*$/.test(pageNumber)) {
+      return res.status(400).json({
+        success: false,
+        message: "pageNumber must be a positive integer.",
+      });
+    }
+
+    if (searchTerm !== undefined && (typeof searchTerm !== "string" || searchTerm.length > 200)) {
+      return res.status(400).json({
+        success: false,
+        message: "searchTerm must be a string of 200 characters or fewer.",
+      });
+    }
+
+    if (tagIds !== undefined && (
+      typeof tagIds !== "string" ||
+      !tagIds.split(",").every((tagId) => tagId.trim()) ||
+      tagIds.split(",").length > 10
+    )) {
+      return res.status(400).json({
+        success: false,
+        message: "tagIds must contain a comma-separated list of up to 10 tag IDs.",
+      });
+    }
+
+    if (copied !== undefined && !["true", "false"].includes(copied)) {
+      return res.status(400).json({
+        success: false,
+        message: "copied must be true or false.",
+      });
+    }
+
+    if (includeTags !== undefined && !["true", "false"].includes(includeTags)) {
+      return res.status(400).json({
+        success: false,
+        message: "includeTags must be true or false.",
+      });
+    }
+
+    const data = await bombbombService.getSentHistory({
+      pageNumber,
+      searchTerm,
+      tagIds,
+      copied,
+      includeTags,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data,
+      pageNumber,
+    });
+  } catch (error) {
+    console.error("Error retrieving BombBomb sent history:", error.message);
+    return res.status(error.statusCode || 502).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+exports.getBombBombSentEmailById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!id || typeof id !== "string" || !id.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Email ID is required.",
+      });
+    }
+
+    const email = await bombbombService.getSentEmailById(id.trim());
+    if (!email) {
+      return res.status(404).json({
+        success: false,
+        message: "BombBomb email not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: email,
+    });
+  } catch (error) {
+    console.error("Error retrieving BombBomb email:", error.message);
+    return res.status(error.statusCode || 502).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+exports.startBombBombOAuth = async (req, res) => {
+  try {
+    return res.redirect(302, bombbombService.createBombBombOAuthAuthorizationUrl());
+  } catch (error) {
+    console.error("Error starting BombBomb OAuth:", error.message);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+exports.completeBombBombOAuth = async (req, res) => {
+  try {
+    if (req.query.error) {
+      return res.status(400).json({
+        success: false,
+        message: "BombBomb authorization was not granted.",
+      });
+    }
+
+    await bombbombService.completeBombBombOAuthCallback({
+      code: req.query.code,
+      state: req.query.state,
+    });
+    return res.status(200).json({
+      success: true,
+      message: "BombBomb is authorized. You can close this window.",
+    });
+  } catch (error) {
+    console.error("Error completing BombBomb OAuth:", error.message);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 exports.getBombBombTemplates = async (req, res) => {
   try {
     const { search, type } = req.query;
