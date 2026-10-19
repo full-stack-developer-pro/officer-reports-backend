@@ -70,6 +70,8 @@ module.exports.set_routes = (app) => {
   const photostamps = require("../routes/photostampsRoute");
   const industryServiceCategory = require("../routes/industryServiceCategoryRoute");
   const masterLead = require("../routes/masterLeadRoute");
+  const teamMember = require("../routes/teamMemberRoute");
+  const teamMemberActivity = require("../routes/teamMemberActivityRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/admin-note", adminNote);
@@ -142,5 +144,7 @@ module.exports.set_routes = (app) => {
   app.use("/api/photostamps", photostamps);
   app.use("/api/industry-service-category", industryServiceCategory);
   app.use("/api/master-lead", masterLead);
+  app.use("/api/team-member", teamMember);
+  app.use("/api/team-member-activity", teamMemberActivity);
 
 };

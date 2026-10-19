@@ -35,9 +35,21 @@ const Contractor = require("../models/contractModel");
 module.exports.login = async (req, res) => {
   try {
     const { userName, password } = req.body;
-    // const userData = await Admin.findOne({ userName, role: "admin" });
     const userData = await Admin.findOne({
-      userName, role: { $in: ["admin", "superadmin", "leadAdmin", "jobAdmin", "marketing", "salesperson"] }
+      userName,
+      role: {
+        $in: [
+          "admin",
+          "superadmin",
+          "leadAdmin",
+          "jobAdmin",
+          "marketing",
+          "salesperson",
+          "activityadmin",
+          "activitysuperadmin",
+          "teammember",
+        ],
+      },
     });
 
     if (userData) {
