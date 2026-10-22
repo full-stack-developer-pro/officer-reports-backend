@@ -227,9 +227,30 @@ const uploadedLeadSchema = new mongoose.Schema(
         raw: {
             type: mongoose.Schema.Types.Mixed,
         },
+
+        // Download Tracking
+        isDownloaded: {
+            type: Boolean,
+            default: false,
+            index: true,
+        },
+        downloadedAt: {
+            type: Date,
+            default: null,
+        },
+        downloadedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "officers",
+            default: null,
+        },
+        downloadBatchId: {
+            type: String,
+            default: null,
+        },
     },
     {
         timestamps: true,
+        strict: "throw",
     }
 );
 

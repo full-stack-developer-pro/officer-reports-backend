@@ -53,9 +53,23 @@ app.post("/create", optionalAuth, Controller.createUploadedLead);
 app.put("/update/:id", optionalAuth, Controller.updateUploadedLead);
 app.delete("/delete/:id", checkUserAuth, Controller.deleteUploadedLead);
 
-// 3. Helper routes
+// 3. Download tracking & Section endpoints
+// Section 1: Non-downloaded entries
+app.get("/not-downloaded", optionalAuth, Controller.getNotDownloadedLeads);
+
+// Section 2: Downloaded entries (includes downloadedAt date)
+app.get("/downloaded", optionalAuth, Controller.getDownloadedLeads);
+
+// Export entries to Excel/CSV with count range filter (automatically marks as isDownloaded: true)
+app.get("/export", optionalAuth, Controller.exportLeads);
+app.post("/export", optionalAuth, Controller.exportLeads);
+
+// Manage download status via API
+app.post("/mark-downloaded", optionalAuth, Controller.markLeadsAsDownloaded);
+app.post("/reset-downloaded", optionalAuth, Controller.resetDownloadedStatus);
+
+// 4. Helper routes
 app.get("/check-email", Controller.checkEmailExists);
 app.post("/check-email", Controller.checkEmailExists);
-app.get("/export", optionalAuth, Controller.exportLeads);
 
 module.exports = app;

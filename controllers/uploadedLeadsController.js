@@ -7,99 +7,166 @@ const axios = require("axios");
 const normalizeKey = (key) =>
     key ? key.toString().toLowerCase().replace(/[^a-z0-9]/g, "") : "";
 
-// Map normalized file headers to schema fields
-const keyMappings = {
-    // Personal Information
-    firstname: "firstName",
-    first: "firstName",
-    fname: "firstName",
-    givenname: "firstName",
-    lastname: "lastName",
-    last: "lastName",
-    lname: "lastName",
-    surname: "lastName",
-    familyname: "lastName",
-    title: "title",
-    jobtitle: "title",
-    position: "title",
+// Exact 37 expected column headers from the screenshots
+const EXPECTED_FILE_KEYS = [
+    "First Name",
+    "Last Name",
+    "Title",
+    "Company Name",
+    "Company Name for Emails",
+    "Email",
+    "quality",
+    "result",
+    "free",
+    "role",
+    "Email Status",
+    "millionverifier quality",
+    "millionverifier result",
+    "Primary Email Source",
+    "Primary Email Verification Source",
+    "Seniority",
+    "Departments",
+    "Sub Departments",
+    "# Employees",
+    "Industry",
+    "Keywords",
+    "Person Linkedin Url",
+    "Website",
+    "Company Linkedin Url",
+    "Facebook Url",
+    "Twitter Url",
+    "Address",
+    "City",
+    "State",
+    "Country",
+    "Company Address",
+    "Company City",
+    "Company State",
+    "Company Country",
+    "Company Phone",
+    "Technologies",
+    "Annual Revenue",
+];
 
-    // Company Information
+// Strict key mappings matching only the 37 screenshot keys and their direct camelCase / normalized variants
+const keyMappings = {
+    // 1. First Name
+    firstname: "firstName",
+
+    // 2. Last Name
+    lastname: "lastName",
+
+    // 3. Title
+    title: "title",
+
+    // 4. Company Name
     companyname: "companyName",
-    company: "companyName",
-    organization: "companyName",
+
+    // 5. Company Name for Emails (and screenshot truncated form)
     companynameforemails: "companyNameForEmails",
     companynameforemail: "companyNameForEmails",
     companynamefore: "companyNameForEmails",
 
-    // Contact & Verification Details
+    // 6. Email
     email: "email",
     emailaddress: "email",
-    primaryemail: "email",
+
+    // 7. quality
     quality: "quality",
+
+    // 8. result
     result: "result",
+
+    // 9. free
     free: "free",
+
+    // 10. role
     role: "role",
+
+    // 11. Email Status
     emailstatus: "emailStatus",
-    statusofemail: "emailStatus",
+
+    // 12. millionverifier quality
     millionverifierquality: "millionverifierQuality",
+
+    // 13. millionverifier result
     millionverifierresult: "millionverifierResult",
+
+    // 14. Primary Email Source
     primaryemailsource: "primaryEmailSource",
+
+    // 15. Primary Email Verification Source (and variations)
     primaryemailverificationsource: "primaryEmailVerificationSource",
     primaryemailverifier: "primaryEmailVerificationSource",
     primaryemailverifi: "primaryEmailVerificationSource",
     primaryemailverification: "primaryEmailVerificationSource",
 
-    // Organizational & Industry Details
+    // 16. Seniority
     seniority: "seniority",
+
+    // 17. Departments
     departments: "departments",
-    department: "departments",
+
+    // 18. Sub Departments
     subdepartments: "subDepartments",
-    subdepartment: "subDepartments",
+
+    // 19. # Employees
     employees: "employees",
-    numemployees: "employees",
     numberofemployees: "employees",
-    employeecount: "employees",
+
+    // 20. Industry
     industry: "industry",
+
+    // 21. Keywords
     keywords: "keywords",
-    keyword: "keywords",
 
-    // Social Links & Web
+    // 22. Person Linkedin Url
     personlinkedinurl: "personLinkedinUrl",
-    linkedinurl: "personLinkedinUrl",
-    personlinkedin: "personLinkedinUrl",
-    linkedin: "personLinkedinUrl",
+
+    // 23. Website
     website: "website",
-    companywebsite: "website",
-    url: "website",
+
+    // 24. Company Linkedin Url
     companylinkedinurl: "companyLinkedinUrl",
-    companylinkedin: "companyLinkedinUrl",
+
+    // 25. Facebook Url
     facebookurl: "facebookUrl",
-    facebook: "facebookUrl",
+
+    // 26. Twitter Url
     twitterurl: "twitterUrl",
-    twitter: "twitterUrl",
 
-    // Person Location
+    // 27. Address
     address: "address",
-    personaddress: "address",
-    city: "city",
-    personcity: "city",
-    state: "state",
-    personstate: "state",
-    country: "country",
-    personcountry: "country",
 
-    // Company Location & Info
+    // 28. City
+    city: "city",
+
+    // 29. State
+    state: "state",
+
+    // 30. Country
+    country: "country",
+
+    // 31. Company Address
     companyaddress: "companyAddress",
+
+    // 32. Company City
     companycity: "companyCity",
+
+    // 33. Company State
     companystate: "companyState",
+
+    // 34. Company Country
     companycountry: "companyCountry",
+
+    // 35. Company Phone
     companyphone: "companyPhone",
-    phone: "companyPhone",
-    phonenumber: "companyPhone",
+
+    // 36. Technologies
     technologies: "technologies",
-    technology: "technologies",
+
+    // 37. Annual Revenue
     annualrevenue: "annualRevenue",
-    revenue: "annualRevenue",
 };
 
 /**
@@ -256,7 +323,78 @@ exports.uploadLeads = async (req, res) => {
             });
         }
 
-        // 2. Validate rows and detect in-file duplicates
+        // 2. Validate all column key names: Check if any key name does not match
+        const presentKeysSet = new Set();
+        rawRows.forEach((row) => {
+            if (row && typeof row === "object") {
+                Object.keys(row).forEach((k) => {
+                    const trimmed = String(k).trim();
+                    // Ignore internal empty-cell artifacts produced by Excel (e.g. __EMPTY)
+                    if (trimmed && !trimmed.startsWith("__EMPTY")) {
+                        presentKeysSet.add(trimmed);
+                    }
+                });
+            }
+        });
+
+        const presentKeys = Array.from(presentKeysSet);
+        const unmatchedKeys = [];
+        const matchedSchemaFields = new Set();
+
+        presentKeys.forEach((key) => {
+            const norm = normalizeKey(key);
+            if (keyMappings[norm]) {
+                matchedSchemaFields.add(keyMappings[norm]);
+            } else {
+                unmatchedKeys.push(key);
+            }
+        });
+
+        // If any key name does not match, return Key Error
+        if (unmatchedKeys.length > 0) {
+            return res.status(400).json({
+                success: false,
+                errorType: "KEY_ERROR",
+                message: `Key error: The following ${unmatchedKeys.length} key(s) in the file do not match: ${unmatchedKeys.map((k) => `'${k}'`).join(", ")}. Every column key must match the expected schema.`,
+                unmatchedKeys: unmatchedKeys,
+                expectedKeys: EXPECTED_FILE_KEYS,
+            });
+        }
+
+        // Check for missing expected keys from the screenshot template
+        const isStrictAll = req.query.strictAll !== "false";
+        if (isStrictAll) {
+            const missingKeys = EXPECTED_FILE_KEYS.filter((expKey) => {
+                const norm = normalizeKey(expKey);
+                const targetProp = keyMappings[norm];
+                return !matchedSchemaFields.has(targetProp);
+            });
+
+            if (missingKeys.length > 0) {
+                return res.status(400).json({
+                    success: false,
+                    errorType: "KEY_ERROR",
+                    message: `Key error: The following ${missingKeys.length} expected key(s) are not matched / missing in the uploaded file: ${missingKeys.map((k) => `'${k}'`).join(", ")}.`,
+                    missingKeys: missingKeys,
+                    unmatchedKeys: [],
+                    expectedKeys: EXPECTED_FILE_KEYS,
+                });
+            }
+        } else {
+            // At minimum, Email must always be present
+            if (!matchedSchemaFields.has("email")) {
+                return res.status(400).json({
+                    success: false,
+                    errorType: "KEY_ERROR",
+                    message: "Key error: Missing required key 'Email' in uploaded file.",
+                    missingKeys: ["Email"],
+                    unmatchedKeys: [],
+                    expectedKeys: EXPECTED_FILE_KEYS,
+                });
+            }
+        }
+
+        // 3. Validate rows and detect in-file duplicates
         const duplicateEntries = [];
         const seenInFileEmails = new Map();
         const candidates = [];
@@ -439,17 +577,42 @@ exports.getAllUploadedLeads = async (req, res) => {
         if (emailStatus) query.emailStatus = new RegExp(emailStatus.trim(), "i");
         if (seniority) query.seniority = new RegExp(seniority.trim(), "i");
 
+        // Filter by download status for separate frontend sections
+        if (req.query.isDownloaded !== undefined) {
+            query.isDownloaded =
+                req.query.isDownloaded === "true" || req.query.isDownloaded === true;
+        }
+
+        // Filter by count number range (e.g. fromCount=201&toCount=300 or countRange=201-300)
+        const fromCount = req.query.fromCount || req.query.startCount || req.query.countFrom;
+        const toCount = req.query.toCount || req.query.endCount || req.query.countTo;
+        if (fromCount || toCount) {
+            query.count = query.count || {};
+            if (fromCount) query.count.$gte = parseInt(fromCount);
+            if (toCount) query.count.$lte = parseInt(toCount);
+        }
+        if (req.query.countRange) {
+            const parts = req.query.countRange.split("-").map((p) => parseInt(p.trim()));
+            if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+                query.count = { $gte: parts[0], $lte: parts[1] };
+            }
+        }
+
         const sortDirection = sortOrder.toLowerCase() === "desc" ? -1 : 1;
         const sortOptions = { [sortBy]: sortDirection };
 
-        const [leads, totalCount] = await Promise.all([
+        const [leads, totalCount, totalNotDownloaded, totalDownloaded] = await Promise.all([
             UploadedLead.find(query).sort(sortOptions).skip(skip).limit(limit).lean(),
             UploadedLead.countDocuments(query),
+            UploadedLead.countDocuments({ isDownloaded: false }),
+            UploadedLead.countDocuments({ isDownloaded: true }),
         ]);
 
         return res.status(200).json({
             success: true,
             total: totalCount,
+            totalNotDownloaded,
+            totalDownloaded,
             page,
             limit,
             totalPages: Math.ceil(totalCount / limit),
@@ -501,11 +664,83 @@ exports.getUploadedLeadById = async (req, res) => {
     }
 };
 
+const validateBodyKeys = (body) => {
+    const allowedProps = new Set([
+        "count",
+        "firstName",
+        "lastName",
+        "title",
+        "companyName",
+        "companyNameForEmails",
+        "email",
+        "quality",
+        "result",
+        "free",
+        "role",
+        "emailStatus",
+        "millionverifierQuality",
+        "millionverifierResult",
+        "primaryEmailSource",
+        "primaryEmailVerificationSource",
+        "primaryEmailVerifier",
+        "seniority",
+        "departments",
+        "subDepartments",
+        "employees",
+        "industry",
+        "keywords",
+        "personLinkedinUrl",
+        "website",
+        "companyLinkedinUrl",
+        "facebookUrl",
+        "twitterUrl",
+        "address",
+        "city",
+        "state",
+        "country",
+        "companyAddress",
+        "companyCity",
+        "companyState",
+        "companyCountry",
+        "companyPhone",
+        "technologies",
+        "annualRevenue",
+        "uploadedFileName",
+        "uploadedBy",
+        "raw",
+        "isDownloaded",
+        "downloadedAt",
+        "downloadedBy",
+        "downloadBatchId",
+    ]);
+
+    const unmatched = [];
+    Object.keys(body).forEach((key) => {
+        const norm = normalizeKey(key);
+        if (!allowedProps.has(key) && !keyMappings[norm]) {
+            unmatched.push(key);
+        }
+    });
+
+    return unmatched;
+};
+
 /**
  * Create a single lead manually (ensures no duplicate email and generates count)
  */
 exports.createUploadedLead = async (req, res) => {
     try {
+        const unmatchedKeys = validateBodyKeys(req.body);
+        if (unmatchedKeys.length > 0) {
+            return res.status(400).json({
+                success: false,
+                errorType: "KEY_ERROR",
+                message: `Key error: The following key(s) are not matched: ${unmatchedKeys.map((k) => `'${k}'`).join(", ")}.`,
+                unmatchedKeys,
+                expectedKeys: EXPECTED_FILE_KEYS,
+            });
+        }
+
         const email = (req.body.email || "").toLowerCase().trim();
 
         if (!email) {
@@ -562,6 +797,17 @@ exports.createUploadedLead = async (req, res) => {
  */
 exports.updateUploadedLead = async (req, res) => {
     try {
+        const unmatchedKeys = validateBodyKeys(req.body);
+        if (unmatchedKeys.length > 0) {
+            return res.status(400).json({
+                success: false,
+                errorType: "KEY_ERROR",
+                message: `Key error: The following key(s) are not matched: ${unmatchedKeys.map((k) => `'${k}'`).join(", ")}.`,
+                unmatchedKeys,
+                expectedKeys: EXPECTED_FILE_KEYS,
+            });
+        }
+
         const { id } = req.params;
 
         if (req.body.email) {
@@ -671,12 +917,98 @@ exports.checkEmailExists = async (req, res) => {
 };
 
 /**
- * Export leads to Excel XLSX file
+ * Export leads to Excel XLSX or CSV file
+ * - Filters by count range (e.g. 201-300)
+ * - Automatically prevents re-downloading previously downloaded entries (isDownloaded: false)
+ * - Marks downloaded entries as isDownloaded: true and sets downloadedAt timestamp
  */
 exports.exportLeads = async (req, res) => {
     try {
-        const leads = await UploadedLead.find().sort({ count: 1 }).lean();
+        const fromCount =
+            req.query.fromCount ||
+            req.body?.fromCount ||
+            req.query.startCount ||
+            req.body?.startCount ||
+            req.query.countFrom;
 
+        const toCount =
+            req.query.toCount ||
+            req.body?.toCount ||
+            req.query.endCount ||
+            req.body?.endCount ||
+            req.query.countTo;
+
+        const countRange = req.query.countRange || req.body?.countRange;
+        const limit = parseInt(req.query.limit || req.body?.limit || 0);
+        const format = (req.query.format || req.body?.format || "xlsx").toLowerCase();
+
+        // By default, prevent re-downloading the same entries!
+        const allowDownloaded =
+            req.query.allowDownloaded === "true" ||
+            req.body?.allowDownloaded === true ||
+            req.query.reDownload === "true" ||
+            req.body?.reDownload === true;
+
+        const query = {};
+
+        if (!allowDownloaded) {
+            query.isDownloaded = false;
+        }
+
+        // Apply count range filter
+        if (fromCount || toCount) {
+            query.count = {};
+            if (fromCount) query.count.$gte = parseInt(fromCount);
+            if (toCount) query.count.$lte = parseInt(toCount);
+        } else if (countRange) {
+            const parts = countRange.split("-").map((p) => parseInt(p.trim()));
+            if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+                query.count = { $gte: parts[0], $lte: parts[1] };
+            }
+        }
+
+        let queryBuilder = UploadedLead.find(query).sort({ count: 1 });
+        if (limit > 0) {
+            queryBuilder = queryBuilder.limit(limit);
+        }
+
+        const leads = await queryBuilder.lean();
+
+        if (!leads || leads.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message:
+                    "No undownloaded entries found matching the requested count criteria. These entries may have already been downloaded or do not exist.",
+                criteria: {
+                    fromCount: fromCount ? parseInt(fromCount) : null,
+                    toCount: toCount ? parseInt(toCount) : null,
+                    countRange: countRange || null,
+                    onlyNotDownloaded: !allowDownloaded,
+                },
+            });
+        }
+
+        // Mark these entries as downloaded and record timestamp
+        const downloadTime = new Date();
+        const leadIds = leads.map((lead) => lead._id);
+        const minCount = leads[0].count;
+        const maxCount = leads[leads.length - 1].count;
+        const batchId = `BATCH_${Date.now()}_COUNT_${minCount}_TO_${maxCount}`;
+        const userId = req.info?._id || req.info?.id || null;
+
+        await UploadedLead.updateMany(
+            { _id: { $in: leadIds } },
+            {
+                $set: {
+                    isDownloaded: true,
+                    downloadedAt: downloadTime,
+                    downloadedBy: userId,
+                    downloadBatchId: batchId,
+                },
+            }
+        );
+
+        // Prepare spreadsheet export data
         const exportData = leads.map((lead) => ({
             Count: lead.count,
             "First Name": lead.firstName,
@@ -693,8 +1025,10 @@ exports.exportLeads = async (req, res) => {
             "millionverifier quality": lead.millionverifierQuality,
             "millionverifier result": lead.millionverifierResult,
             "Primary Email Source": lead.primaryEmailSource,
-            "Primary Email Verification Source": lead.primaryEmailVerificationSource || lead.primaryEmailVerifier,
-            "Primary Email Verifier": lead.primaryEmailVerifier || lead.primaryEmailVerificationSource,
+            "Primary Email Verification Source":
+                lead.primaryEmailVerificationSource || lead.primaryEmailVerifier,
+            "Primary Email Verifier":
+                lead.primaryEmailVerifier || lead.primaryEmailVerificationSource,
             Seniority: lead.seniority,
             Departments: lead.departments,
             "Sub Departments": lead.subDepartments,
@@ -717,25 +1051,160 @@ exports.exportLeads = async (req, res) => {
             "Company Phone": lead.companyPhone,
             Technologies: lead.technologies,
             "Annual Revenue": lead.annualRevenue,
+            "Downloaded Date": downloadTime.toISOString().replace("T", " ").substring(0, 19),
+            "Download Batch": batchId,
         }));
 
         const workbook = XLSX.utils.book_new();
         const worksheet = XLSX.utils.json_to_sheet(exportData);
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Uploaded Leads");
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Downloaded Leads");
 
-        const buffer = XLSX.write(workbook, { bookType: "xlsx", type: "buffer" });
+        const isCsv = format === "csv";
+        const buffer = XLSX.write(workbook, {
+            bookType: isCsv ? "csv" : "xlsx",
+            type: "buffer",
+        });
 
-        res.setHeader(
-            "Content-Type",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        );
+        const fileExt = isCsv ? "csv" : "xlsx";
+        const contentType = isCsv
+            ? "text/csv"
+            : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+        res.setHeader("Content-Type", contentType);
         res.setHeader(
             "Content-Disposition",
-            `attachment; filename=Uploaded_Leads_${Date.now()}.xlsx`
+            `attachment; filename=Leads_Count_${minCount}_to_${maxCount}_${Date.now()}.${fileExt}`
         );
+        res.setHeader("X-Total-Downloaded", leads.length);
+        res.setHeader("X-Count-Range", `${minCount}-${maxCount}`);
+
         return res.send(buffer);
     } catch (error) {
         console.error("Error in exportLeads:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            error: error.message || error,
+        });
+    }
+};
+
+/**
+ * Section 1 Endpoint: Get all NOT downloaded leads
+ */
+exports.getNotDownloadedLeads = async (req, res) => {
+    req.query.isDownloaded = "false";
+    return exports.getAllUploadedLeads(req, res);
+};
+
+/**
+ * Section 2 Endpoint: Get all DOWNLOADED leads (includes downloadedAt date)
+ */
+exports.getDownloadedLeads = async (req, res) => {
+    req.query.isDownloaded = "true";
+    return exports.getAllUploadedLeads(req, res);
+};
+
+/**
+ * Mark a count range or array of leads as downloaded via API
+ */
+exports.markLeadsAsDownloaded = async (req, res) => {
+    try {
+        const { fromCount, toCount, countRange, ids } = req.body;
+
+        const query = {};
+        if (Array.isArray(ids) && ids.length > 0) {
+            query._id = { $in: ids };
+        } else if (fromCount || toCount) {
+            query.count = {};
+            if (fromCount) query.count.$gte = parseInt(fromCount);
+            if (toCount) query.count.$lte = parseInt(toCount);
+        } else if (countRange) {
+            const parts = countRange.split("-").map((p) => parseInt(p.trim()));
+            if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+                query.count = { $gte: parts[0], $lte: parts[1] };
+            }
+        } else {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a count range (fromCount/toCount or countRange) or ids.",
+            });
+        }
+
+        const downloadTime = new Date();
+        const batchId = `MANUAL_MARK_${Date.now()}`;
+        const userId = req.info?._id || req.info?.id || null;
+
+        const result = await UploadedLead.updateMany(query, {
+            $set: {
+                isDownloaded: true,
+                downloadedAt: downloadTime,
+                downloadedBy: userId,
+                downloadBatchId: batchId,
+            },
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: `Successfully marked ${result.modifiedCount} lead(s) as downloaded.`,
+            modifiedCount: result.modifiedCount,
+            downloadedAt: downloadTime,
+            batchId,
+        });
+    } catch (error) {
+        console.error("Error in markLeadsAsDownloaded:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            error: error.message || error,
+        });
+    }
+};
+
+/**
+ * Reset download status back to not-downloaded (useful for admin / testing)
+ */
+exports.resetDownloadedStatus = async (req, res) => {
+    try {
+        const { fromCount, toCount, countRange, ids, resetAll } = req.body;
+
+        const query = {};
+        if (resetAll === true) {
+            // Reset all
+        } else if (Array.isArray(ids) && ids.length > 0) {
+            query._id = { $in: ids };
+        } else if (fromCount || toCount) {
+            query.count = {};
+            if (fromCount) query.count.$gte = parseInt(fromCount);
+            if (toCount) query.count.$lte = parseInt(toCount);
+        } else if (countRange) {
+            const parts = countRange.split("-").map((p) => parseInt(p.trim()));
+            if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+                query.count = { $gte: parts[0], $lte: parts[1] };
+            }
+        } else {
+            return res.status(400).json({
+                success: false,
+                message: "Please specify count range, ids, or resetAll: true.",
+            });
+        }
+
+        const result = await UploadedLead.updateMany(query, {
+            $set: {
+                isDownloaded: false,
+                downloadedAt: null,
+                downloadedBy: null,
+                downloadBatchId: null,
+            },
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: `Reset download status for ${result.modifiedCount} lead(s). They are now available for download again.`,
+            modifiedCount: result.modifiedCount,
+        });
+    } catch (error) {
+        console.error("Error in resetDownloadedStatus:", error);
         return res.status(500).json({
             success: false,
             message: "Internal Server Error",
