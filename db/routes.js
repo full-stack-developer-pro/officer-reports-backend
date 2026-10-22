@@ -72,6 +72,7 @@ module.exports.set_routes = (app) => {
   const masterLead = require("../routes/masterLeadRoute");
   const teamMember = require("../routes/teamMemberRoute");
   const teamMemberActivity = require("../routes/teamMemberActivityRoute");
+  const uploadedLeads = require("../routes/uploadedLeadsRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/admin-note", adminNote);
@@ -146,5 +147,7 @@ module.exports.set_routes = (app) => {
   app.use("/api/master-lead", masterLead);
   app.use("/api/team-member", teamMember);
   app.use("/api/team-member-activity", teamMemberActivity);
+  app.use("/api/uploaded-leads", uploadedLeads);
+  app.use("/api/upload-leads", uploadedLeads);
 
 };
