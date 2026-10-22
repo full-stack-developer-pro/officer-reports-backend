@@ -918,9 +918,8 @@ exports.checkEmailExists = async (req, res) => {
 
 /**
  * Export leads to Excel XLSX or CSV file
- * - Filters by count range (e.g. 201-300)
- * - Automatically prevents re-downloading previously downloaded entries (isDownloaded: false)
- * - Marks downloaded entries as isDownloaded: true and sets downloadedAt timestamp
+ * - When onlyDownloaded/isDownloaded is true: Exports ONLY already downloaded leads (read-only, does not touch undownloaded leads or timestamps)
+ * - Otherwise: Filters by count range on undownloaded leads (isDownloaded: false) and marks only those as downloaded
  */
 exports.exportLeads = async (req, res) => {
     try {
@@ -942,7 +941,16 @@ exports.exportLeads = async (req, res) => {
         const limit = parseInt(req.query.limit || req.body?.limit || 0);
         const format = (req.query.format || req.body?.format || "xlsx").toLowerCase();
 
-        // By default, prevent re-downloading the same entries!
+        // Download filter modes:
+        // 1. onlyDownloaded: true / isDownloaded: true => Export ONLY previously downloaded leads (read-only, does not touch undownloaded leads)
+        // 2. allowDownloaded: true => Export all (both downloaded and undownloaded)
+        // 3. default (range download) => Export ONLY undownloaded leads (isDownloaded: false) and mark them as downloaded
+        const onlyDownloaded =
+            req.query.onlyDownloaded === "true" ||
+            req.body?.onlyDownloaded === true ||
+            req.query.isDownloaded === "true" ||
+            req.body?.isDownloaded === true;
+
         const allowDownloaded =
             req.query.allowDownloaded === "true" ||
             req.body?.allowDownloaded === true ||
@@ -951,7 +959,9 @@ exports.exportLeads = async (req, res) => {
 
         const query = {};
 
-        if (!allowDownloaded) {
+        if (onlyDownloaded) {
+            query.isDownloaded = true;
+        } else if (!allowDownloaded) {
             query.isDownloaded = false;
         }
 
@@ -977,36 +987,41 @@ exports.exportLeads = async (req, res) => {
         if (!leads || leads.length === 0) {
             return res.status(404).json({
                 success: false,
-                message:
-                    "No undownloaded entries found matching the requested count criteria. These entries may have already been downloaded or do not exist.",
+                message: onlyDownloaded
+                    ? "No downloaded entries found matching the requested criteria."
+                    : "No undownloaded entries found matching the requested count criteria. These entries may have already been downloaded or do not exist.",
                 criteria: {
                     fromCount: fromCount ? parseInt(fromCount) : null,
                     toCount: toCount ? parseInt(toCount) : null,
                     countRange: countRange || null,
-                    onlyNotDownloaded: !allowDownloaded,
+                    onlyDownloaded,
+                    onlyNotDownloaded: !allowDownloaded && !onlyDownloaded,
                 },
             });
         }
 
-        // Mark these entries as downloaded and record timestamp
+        // Only mark as downloaded and assign new batch/timestamp for newly downloaded leads
+        // When exporting already downloaded entries, DO NOT modify their status or overwrite timestamps
         const downloadTime = new Date();
-        const leadIds = leads.map((lead) => lead._id);
         const minCount = leads[0].count;
         const maxCount = leads[leads.length - 1].count;
-        const batchId = `BATCH_${Date.now()}_COUNT_${minCount}_TO_${maxCount}`;
+        let batchId = `BATCH_${Date.now()}_COUNT_${minCount}_TO_${maxCount}`;
         const userId = req.info?._id || req.info?.id || null;
 
-        await UploadedLead.updateMany(
-            { _id: { $in: leadIds } },
-            {
-                $set: {
-                    isDownloaded: true,
-                    downloadedAt: downloadTime,
-                    downloadedBy: userId,
-                    downloadBatchId: batchId,
-                },
-            }
-        );
+        if (!onlyDownloaded) {
+            const leadIds = leads.map((lead) => lead._id);
+            await UploadedLead.updateMany(
+                { _id: { $in: leadIds } },
+                {
+                    $set: {
+                        isDownloaded: true,
+                        downloadedAt: downloadTime,
+                        downloadedBy: userId,
+                        downloadBatchId: batchId,
+                    },
+                }
+            );
+        }
 
         // Prepare spreadsheet export data
         const exportData = leads.map((lead) => ({
@@ -1051,8 +1066,10 @@ exports.exportLeads = async (req, res) => {
             "Company Phone": lead.companyPhone,
             Technologies: lead.technologies,
             "Annual Revenue": lead.annualRevenue,
-            "Downloaded Date": downloadTime.toISOString().replace("T", " ").substring(0, 19),
-            "Download Batch": batchId,
+            "Downloaded Date": lead.downloadedAt
+                ? new Date(lead.downloadedAt).toISOString().replace("T", " ").substring(0, 19)
+                : downloadTime.toISOString().replace("T", " ").substring(0, 19),
+            "Download Batch": lead.downloadBatchId || batchId,
         }));
 
         const workbook = XLSX.utils.book_new();
@@ -1070,10 +1087,14 @@ exports.exportLeads = async (req, res) => {
             ? "text/csv"
             : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
+        const fileNamePrefix = onlyDownloaded
+            ? `Downloaded_Leads_Archive_${minCount}_to_${maxCount}`
+            : `Leads_Count_${minCount}_to_${maxCount}`;
+
         res.setHeader("Content-Type", contentType);
         res.setHeader(
             "Content-Disposition",
-            `attachment; filename=Leads_Count_${minCount}_to_${maxCount}_${Date.now()}.${fileExt}`
+            `attachment; filename=${fileNamePrefix}_${Date.now()}.${fileExt}`
         );
         res.setHeader("X-Total-Downloaded", leads.length);
         res.setHeader("X-Count-Range", `${minCount}-${maxCount}`);
