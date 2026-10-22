@@ -3,11 +3,9 @@ const XLSX = require("xlsx");
 const fs = require("fs");
 const axios = require("axios");
 
-// Helper: Normalize key by stripping non-alphanumeric characters and lowercase
 const normalizeKey = (key) =>
     key ? key.toString().toLowerCase().replace(/[^a-z0-9]/g, "") : "";
 
-// Exact 37 expected column headers from the screenshots
 const EXPECTED_FILE_KEYS = [
     "First Name",
     "Last Name",
@@ -48,130 +46,85 @@ const EXPECTED_FILE_KEYS = [
     "Annual Revenue",
 ];
 
-// Strict key mappings matching only the 37 screenshot keys and their direct camelCase / normalized variants
 const keyMappings = {
-    // 1. First Name
     firstname: "firstName",
-
-    // 2. Last Name
     lastname: "lastName",
-
-    // 3. Title
     title: "title",
-
-    // 4. Company Name
     companyname: "companyName",
 
-    // 5. Company Name for Emails (and screenshot truncated form)
     companynameforemails: "companyNameForEmails",
     companynameforemail: "companyNameForEmails",
     companynamefore: "companyNameForEmails",
 
-    // 6. Email
     email: "email",
     emailaddress: "email",
 
-    // 7. quality
     quality: "quality",
 
-    // 8. result
     result: "result",
 
-    // 9. free
     free: "free",
 
-    // 10. role
     role: "role",
 
-    // 11. Email Status
     emailstatus: "emailStatus",
 
-    // 12. millionverifier quality
     millionverifierquality: "millionverifierQuality",
 
-    // 13. millionverifier result
     millionverifierresult: "millionverifierResult",
-
-    // 14. Primary Email Source
     primaryemailsource: "primaryEmailSource",
 
-    // 15. Primary Email Verification Source (and variations)
     primaryemailverificationsource: "primaryEmailVerificationSource",
     primaryemailverifier: "primaryEmailVerificationSource",
     primaryemailverifi: "primaryEmailVerificationSource",
     primaryemailverification: "primaryEmailVerificationSource",
 
-    // 16. Seniority
     seniority: "seniority",
 
-    // 17. Departments
     departments: "departments",
 
-    // 18. Sub Departments
     subdepartments: "subDepartments",
 
-    // 19. # Employees
     employees: "employees",
     numberofemployees: "employees",
 
-    // 20. Industry
     industry: "industry",
 
-    // 21. Keywords
     keywords: "keywords",
 
-    // 22. Person Linkedin Url
     personlinkedinurl: "personLinkedinUrl",
 
-    // 23. Website
     website: "website",
 
-    // 24. Company Linkedin Url
     companylinkedinurl: "companyLinkedinUrl",
 
-    // 25. Facebook Url
     facebookurl: "facebookUrl",
 
-    // 26. Twitter Url
     twitterurl: "twitterUrl",
 
-    // 27. Address
     address: "address",
 
-    // 28. City
     city: "city",
 
-    // 29. State
     state: "state",
 
-    // 30. Country
     country: "country",
 
-    // 31. Company Address
     companyaddress: "companyAddress",
 
-    // 32. Company City
     companycity: "companyCity",
 
-    // 33. Company State
     companystate: "companyState",
 
-    // 34. Company Country
     companycountry: "companyCountry",
 
-    // 35. Company Phone
     companyphone: "companyPhone",
 
-    // 36. Technologies
     technologies: "technologies",
 
-    // 37. Annual Revenue
     annualrevenue: "annualRevenue",
 };
 
-/**
- * Maps a raw spreadsheet row object to standard schema fields
- */
 const mapRowToSchema = (rawRow) => {
     const result = {
         firstName: "",
@@ -229,7 +182,6 @@ const mapRowToSchema = (rawRow) => {
         }
     }
 
-    // Keep primaryEmailVerificationSource and primaryEmailVerifier synchronized
     if (result.primaryEmailVerificationSource && !result.primaryEmailVerifier) {
         result.primaryEmailVerifier = result.primaryEmailVerificationSource;
     } else if (result.primaryEmailVerifier && !result.primaryEmailVerificationSource) {
@@ -239,9 +191,6 @@ const mapRowToSchema = (rawRow) => {
     return result;
 };
 
-/**
- * Checks if a row is completely blank
- */
 const isRowEmpty = (row) => {
     if (!row || typeof row !== "object") return true;
     return Object.values(row).every(
@@ -249,19 +198,11 @@ const isRowEmpty = (row) => {
     );
 };
 
-/**
- * Upload and save leads from CSV or XLSX file
- * - Rejects and reports duplicate email addresses
- * - Auto-generates sequential `count` numbers (1, 2, 3...)
- * - Creates a separate document for each valid row
- * - Returns duplicate entries at the end of the response
- */
 exports.uploadLeads = async (req, res) => {
     try {
         let rawRows = null;
         let originalFileName = "";
 
-        // 1. Extract file buffer or JSON array
         const file = req.file || (req.files && req.files.length > 0 ? req.files[0] : null);
 
         if (file) {
@@ -286,7 +227,6 @@ exports.uploadLeads = async (req, res) => {
                 });
             }
 
-            // Parse CSV or XLSX buffer using xlsx library
             const workbook = XLSX.read(buffer, { type: "buffer" });
             const sheetName = workbook.SheetNames[0];
             if (!sheetName) {
@@ -302,10 +242,10 @@ exports.uploadLeads = async (req, res) => {
             rawRows = Array.isArray(req.body.data)
                 ? req.body.data
                 : Array.isArray(req.body.leads)
-                ? req.body.leads
-                : Array.isArray(req.body)
-                ? req.body
-                : null;
+                    ? req.body.leads
+                    : Array.isArray(req.body)
+                        ? req.body
+                        : null;
             originalFileName = req.body.fileName || "json_payload";
         }
 
@@ -323,13 +263,11 @@ exports.uploadLeads = async (req, res) => {
             });
         }
 
-        // 2. Validate all column key names: Check if any key name does not match
         const presentKeysSet = new Set();
         rawRows.forEach((row) => {
             if (row && typeof row === "object") {
                 Object.keys(row).forEach((k) => {
                     const trimmed = String(k).trim();
-                    // Ignore internal empty-cell artifacts produced by Excel (e.g. __EMPTY)
                     if (trimmed && !trimmed.startsWith("__EMPTY")) {
                         presentKeysSet.add(trimmed);
                     }
@@ -350,7 +288,6 @@ exports.uploadLeads = async (req, res) => {
             }
         });
 
-        // If any key name does not match, return Key Error
         if (unmatchedKeys.length > 0) {
             return res.status(400).json({
                 success: false,
@@ -361,7 +298,6 @@ exports.uploadLeads = async (req, res) => {
             });
         }
 
-        // Check for missing expected keys from the screenshot template
         const isStrictAll = req.query.strictAll !== "false";
         if (isStrictAll) {
             const missingKeys = EXPECTED_FILE_KEYS.filter((expKey) => {
@@ -381,7 +317,6 @@ exports.uploadLeads = async (req, res) => {
                 });
             }
         } else {
-            // At minimum, Email must always be present
             if (!matchedSchemaFields.has("email")) {
                 return res.status(400).json({
                     success: false,
@@ -394,16 +329,15 @@ exports.uploadLeads = async (req, res) => {
             }
         }
 
-        // 3. Validate rows and detect in-file duplicates
         const duplicateEntries = [];
         const seenInFileEmails = new Map();
         const candidates = [];
 
         rawRows.forEach((row, idx) => {
-            const rowNumber = idx + 2; // Excel row numbering: header is 1, first data row is 2
+            const rowNumber = idx + 2;
 
             if (isRowEmpty(row)) {
-                return; // Skip blank lines silently
+                return;
             }
 
             const mapped = mapRowToSchema(row);
@@ -421,7 +355,6 @@ exports.uploadLeads = async (req, res) => {
                 return;
             }
 
-            // Check if email already appeared earlier in this uploaded file
             if (seenInFileEmails.has(email)) {
                 duplicateEntries.push({
                     row: rowNumber,
@@ -443,7 +376,6 @@ exports.uploadLeads = async (req, res) => {
             });
         });
 
-        // 3. Check candidate emails against existing records in Database
         const candidateEmails = candidates.map((c) => c.email);
         const existingDocsInDb = await UploadedLead.find({
             email: { $in: candidateEmails },
@@ -480,7 +412,6 @@ exports.uploadLeads = async (req, res) => {
             }
         }
 
-        // 4. Generate sequential `count` numbers (1, 2, 3...)
         const lastRecord = await UploadedLead.findOne()
             .sort({ count: -1 })
             .select("count")
@@ -500,13 +431,11 @@ exports.uploadLeads = async (req, res) => {
             };
         });
 
-        // 5. Insert documents into DB
         let insertedDocs = [];
         if (documentsToSave.length > 0) {
             insertedDocs = await UploadedLead.insertMany(documentsToSave, { ordered: false });
         }
 
-        // 6. Return response with duplicate entries
         return res.status(200).json({
             success: true,
             message: `File processed successfully. ${insertedDocs.length} record(s) saved, ${duplicateEntries.length} duplicate(s) skipped.`,
@@ -531,9 +460,6 @@ exports.uploadLeads = async (req, res) => {
     }
 };
 
-/**
- * Get all uploaded leads with pagination, search, and filtering
- */
 exports.getAllUploadedLeads = async (req, res) => {
     try {
         const page = Math.max(1, parseInt(req.query.page) || 1);
@@ -577,13 +503,11 @@ exports.getAllUploadedLeads = async (req, res) => {
         if (emailStatus) query.emailStatus = new RegExp(emailStatus.trim(), "i");
         if (seniority) query.seniority = new RegExp(seniority.trim(), "i");
 
-        // Filter by download status for separate frontend sections
         if (req.query.isDownloaded !== undefined) {
             query.isDownloaded =
                 req.query.isDownloaded === "true" || req.query.isDownloaded === true;
         }
 
-        // Filter by count number range (e.g. fromCount=201&toCount=300 or countRange=201-300)
         const fromCount = req.query.fromCount || req.query.startCount || req.query.countFrom;
         const toCount = req.query.toCount || req.query.endCount || req.query.countTo;
         if (fromCount || toCount) {
@@ -628,16 +552,12 @@ exports.getAllUploadedLeads = async (req, res) => {
     }
 };
 
-/**
- * Get single uploaded lead by MongoDB _id or sequential count
- */
 exports.getUploadedLeadById = async (req, res) => {
     try {
         const { id } = req.params;
 
         let lead = null;
         if (/^\d+$/.test(id)) {
-            // Lookup by sequential count
             lead = await UploadedLead.findOne({ count: parseInt(id) });
         } else {
             lead = await UploadedLead.findById(id);
@@ -725,9 +645,6 @@ const validateBodyKeys = (body) => {
     return unmatched;
 };
 
-/**
- * Create a single lead manually (ensures no duplicate email and generates count)
- */
 exports.createUploadedLead = async (req, res) => {
     try {
         const unmatchedKeys = validateBodyKeys(req.body);
@@ -750,7 +667,6 @@ exports.createUploadedLead = async (req, res) => {
             });
         }
 
-        // Check if email already exists
         const existing = await UploadedLead.findOne({ email });
         if (existing) {
             return res.status(400).json({
@@ -760,7 +676,6 @@ exports.createUploadedLead = async (req, res) => {
             });
         }
 
-        // Get next sequential count
         const lastRecord = await UploadedLead.findOne()
             .sort({ count: -1 })
             .select("count")
@@ -792,9 +707,6 @@ exports.createUploadedLead = async (req, res) => {
     }
 };
 
-/**
- * Update an existing lead record
- */
 exports.updateUploadedLead = async (req, res) => {
     try {
         const unmatchedKeys = validateBodyKeys(req.body);
@@ -812,7 +724,6 @@ exports.updateUploadedLead = async (req, res) => {
 
         if (req.body.email) {
             const email = req.body.email.toLowerCase().trim();
-            // Check if another lead has this email
             const existing = await UploadedLead.findOne({
                 email,
                 _id: { $ne: id },
@@ -854,9 +765,6 @@ exports.updateUploadedLead = async (req, res) => {
     }
 };
 
-/**
- * Delete a single lead
- */
 exports.deleteUploadedLead = async (req, res) => {
     try {
         const { id } = req.params;
@@ -883,9 +791,6 @@ exports.deleteUploadedLead = async (req, res) => {
     }
 };
 
-/**
- * Check if an email already exists in database
- */
 exports.checkEmailExists = async (req, res) => {
     try {
         const email = (req.query.email || req.body.email || "").toLowerCase().trim();

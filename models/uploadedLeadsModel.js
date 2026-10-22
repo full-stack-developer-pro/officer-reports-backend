@@ -2,14 +2,11 @@ const mongoose = require("mongoose");
 
 const uploadedLeadSchema = new mongoose.Schema(
     {
-        // Backend auto-generated sequential number (1, 2, 3...)
         count: {
             type: Number,
             unique: true,
             index: true,
         },
-
-        // Personal Information
         firstName: {
             type: String,
             trim: true,
@@ -25,8 +22,6 @@ const uploadedLeadSchema = new mongoose.Schema(
             trim: true,
             default: "",
         },
-
-        // Company Details
         companyName: {
             type: String,
             trim: true,
@@ -37,8 +32,6 @@ const uploadedLeadSchema = new mongoose.Schema(
             trim: true,
             default: "",
         },
-
-        // Contact & Verification Details
         email: {
             type: String,
             trim: true,
@@ -96,8 +89,6 @@ const uploadedLeadSchema = new mongoose.Schema(
             trim: true,
             default: "",
         },
-
-        // Organizational / Role Details
         seniority: {
             type: String,
             trim: true,
@@ -128,8 +119,6 @@ const uploadedLeadSchema = new mongoose.Schema(
             trim: true,
             default: "",
         },
-
-        // Social & Online Presence
         personLinkedinUrl: {
             type: String,
             trim: true,
@@ -156,7 +145,6 @@ const uploadedLeadSchema = new mongoose.Schema(
             default: "",
         },
 
-        // Person / Lead Location
         address: {
             type: String,
             trim: true,
@@ -177,8 +165,6 @@ const uploadedLeadSchema = new mongoose.Schema(
             trim: true,
             default: "",
         },
-
-        // Company Location & Info
         companyAddress: {
             type: String,
             trim: true,
@@ -215,7 +201,6 @@ const uploadedLeadSchema = new mongoose.Schema(
             default: "",
         },
 
-        // Metadata
         uploadedFileName: {
             type: String,
             default: "",
@@ -228,7 +213,6 @@ const uploadedLeadSchema = new mongoose.Schema(
             type: mongoose.Schema.Types.Mixed,
         },
 
-        // Download Tracking
         isDownloaded: {
             type: Boolean,
             default: false,
@@ -254,12 +238,10 @@ const uploadedLeadSchema = new mongoose.Schema(
     }
 );
 
-// Virtual for full name
 uploadedLeadSchema.virtual("fullName").get(function () {
     return `${this.firstName || ""} ${this.lastName || ""}`.trim();
 });
 
-// Auto-assign count if created individually via .save()
 uploadedLeadSchema.pre("save", async function (next) {
     if (this.primaryEmailVerificationSource && !this.primaryEmailVerifier) {
         this.primaryEmailVerifier = this.primaryEmailVerificationSource;
