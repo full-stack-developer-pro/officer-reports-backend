@@ -1342,11 +1342,31 @@ module.exports.clockAdd = async (req, res) => {
       });
     }
 
+    if (clockInType === 1) {
+      const unsignedRecord = await DisciplinaryAction.findOne({
+        officerId: userId,
+        $or: [
+          { employeeSignature: { $exists: false } },
+          { employeeSignature: null },
+          { "employeeSignature.name": { $exists: false } },
+          { "employeeSignature.name": null },
+          { "employeeSignature.name": "" },
+        ],
+      });
+
+      if (unsignedRecord) {
+        return res.status(400).json({
+          success: false,
+          message: "Cannot add this shift because the officer has pending disciplinary action(s) that require their signature.",
+          data: null,
+        });
+      }
+    }
+
     if (inDateLocal && !clockInType) {
       return res.status(400).json({
         success: false,
-        message:
-          "Clock-in type is required to start a shift. Please choose one.",
+        message: "Clock-in type is required to start a shift. Please choose one.",
         data: null,
       });
     }
@@ -1354,8 +1374,7 @@ module.exports.clockAdd = async (req, res) => {
     if (outDateLocal && !clockOutType) {
       return res.status(400).json({
         success: false,
-        message:
-          "Clock-out type is required to end a shift. Please choose one.",
+        message: "Clock-out type is required to end a shift. Please choose one.",
         data: null,
       });
     }

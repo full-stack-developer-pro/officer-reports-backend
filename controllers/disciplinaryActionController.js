@@ -23,12 +23,31 @@ module.exports.createDisciplinaryAction = async (req, res) => {
 
 module.exports.getAllDisciplinaryActions = async (req, res) => {
     try {
-        const disciplinaryActions = await DosciplinaryAction.find()
-            .populate('officerId', 'firstName lastName isActive isPermanent')
-            .populate('siteId', 'siteName')
-            .sort({ createdAt: -1 });
+        const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+        const limit = Math.max(1, Number.parseInt(req.query.limit, 10) || 10);
+        const skip = (page - 1) * limit;
 
-        res.status(200).json({ success: true, message: 'Disciplinary action reports retrieved successfully', data: disciplinaryActions });
+        const [disciplinaryActions, total] = await Promise.all([
+            DosciplinaryAction.find()
+                .populate('officerId', 'firstName lastName isActive isPermanent')
+                .populate('siteId', 'siteName')
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit),
+            DosciplinaryAction.countDocuments()
+        ]);
+
+        res.status(200).json({
+            success: true,
+            message: 'Disciplinary action reports retrieved successfully',
+            data: disciplinaryActions,
+            pagination: {
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
     } catch (error) {
         res.status(500).json({ success: false, message: "Internal server error", error: error.message, data: null });
     }
