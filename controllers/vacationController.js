@@ -1,7 +1,9 @@
 const Vacation = require("../models/vacationRequestModel");
 const Schedule = require('../models/scheduleModel');
+const Officer = require("../models/officersModel");
 const response = require("../services/response");
 const moment = require("moment");
+const mongoose = require("mongoose");
 const { sendVacationRequestNotification } = require("../services/emailService");
 
 module.exports.vacationRequestCreate = async (req, res) => {
@@ -69,9 +71,27 @@ module.exports.vacationGetById = async (req, res) => {
 exports.getAllVacations = async (req, res) => {
   try {
     const today = moment().format("YYYY-MM-DD");
+    const { officerId, userId, officer, page, limit } = req.query;
+
+    const filter = { isDeleted: false };
+    const selectedOfficer = officerId || userId || officer;
+
+    if (selectedOfficer) {
+      if (mongoose.Types.ObjectId.isValid(selectedOfficer)) {
+        filter.userId = selectedOfficer;
+      } else {
+        const foundOfficers = await Officer.find({
+          $or: [
+            { firstName: { $regex: selectedOfficer.trim(), $options: "i" } },
+            { lastName: { $regex: selectedOfficer.trim(), $options: "i" } }
+          ]
+        }).select("_id");
+        filter.userId = { $in: foundOfficers.map(o => o._id) };
+      }
+    }
 
     const upcoming = await Vacation.find({
-      isDeleted: false,
+      ...filter,
       endDate: { $gte: today }
     })
       .populate("userId", "firstName lastName")
@@ -80,7 +100,7 @@ exports.getAllVacations = async (req, res) => {
       .lean();
 
     const past = await Vacation.find({
-      isDeleted: false,
+      ...filter,
       endDate: { $lt: today }
     })
       .populate("userId", "firstName lastName")
@@ -88,7 +108,7 @@ exports.getAllVacations = async (req, res) => {
       .sort({ startDate: -1 })
       .lean();
 
-    const vacationRequests = [
+    let vacationRequests = [
       ...upcoming.map(item => ({
         ...item,
         requestType: "upcoming"
@@ -99,10 +119,29 @@ exports.getAllVacations = async (req, res) => {
       }))
     ];
 
+    const total = vacationRequests.length;
+    const pageNum = parseInt(page, 10);
+    const limitNum = parseInt(limit, 10);
+
+    let pagination = null;
+    if (pageNum && limitNum) {
+      const startIndex = (pageNum - 1) * limitNum;
+      const endIndex = startIndex + limitNum;
+      vacationRequests = vacationRequests.slice(startIndex, endIndex);
+
+      pagination = {
+        total,
+        page: pageNum,
+        limit: limitNum,
+        totalPages: Math.ceil(total / limitNum)
+      };
+    }
+
     return res.status(200).json({
       success: true,
       message: "Data retrieved successfully.",
-      data: vacationRequests
+      data: vacationRequests,
+      pagination
     });
   } catch (error) {
     return res.status(500).json({
