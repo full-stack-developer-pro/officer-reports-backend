@@ -28,3 +28,17 @@ module.exports.checkUserAuth = async (req, res, next) => {
     });
   }
 };
+
+module.exports.optionalAuth = async (req, res, next) => {
+  const { authorization } = req.headers;
+  if (authorization && authorization.startsWith("Bearer")) {
+    try {
+      const token = authorization.split(" ")[1];
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      req.info = decoded;
+    } catch (err) {
+      // Ignored for optional auth
+    }
+  }
+  next();
+};
