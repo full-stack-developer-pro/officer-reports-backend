@@ -2157,6 +2157,317 @@ async function sendPostOrderUpdatedEmail(site) {
   }
 }
 
+function getBookingNotificationTemplate(booking) {
+  const userDetails = booking.userDetails || {};
+  const siteDetails = booking.siteDetails || {};
+  const jobDetails = booking.jobDetails || {};
+  const payment = booking.payment || {};
+  const consents = booking.consents || {};
+
+  const safeEscape = (val) => {
+    if (val === null || val === undefined) return "";
+    return String(val)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  };
+
+  const customerName = `${userDetails.firstName || ""} ${userDetails.lastName || ""}`.trim() || "Not provided";
+  const customerEmail = userDetails.email || "Not provided";
+  const customerPhone = userDetails.phone || "Not provided";
+
+  const formatAddress = (addr) => {
+    if (!addr) return "Not provided";
+    if (typeof addr === "string") return addr;
+    const parts = [
+      addr.line1,
+      addr.city,
+      [addr.state, addr.zip].filter(Boolean).join(" "),
+      addr.country,
+    ].filter(Boolean);
+    return parts.length > 0 ? parts.join(", ") : "Not provided";
+  };
+
+  const userAddress = formatAddress(userDetails.address);
+  const siteAddress = formatAddress(siteDetails.address);
+
+  const isEmergency = Boolean(siteDetails.isEmergency);
+  const formattedJobDate = jobDetails.date
+    ? moment(jobDetails.date).format("dddd, MMMM DD, YYYY")
+    : "Not specified";
+
+  let totalAmountFormatted = "$0.00";
+  if (typeof payment.totalAmount === "number") {
+    totalAmountFormatted = `$${payment.totalAmount.toFixed(2)}`;
+  } else if (payment.totalAmount) {
+    const num = Number(payment.totalAmount);
+    totalAmountFormatted = !isNaN(num) ? `$${num.toFixed(2)}` : `$${payment.totalAmount}`;
+  }
+
+  const totalHours = jobDetails.hours && jobDetails.guards
+    ? `${jobDetails.hours * jobDetails.guards} hrs (${jobDetails.guards} guard(s) × ${jobDetails.hours} hrs)`
+    : (jobDetails.hours ? `${jobDetails.hours} hrs` : "Not specified");
+
+  const bookingId = booking._id ? String(booking._id) : "N/A";
+  const submittedAt = booking.createdAt
+    ? moment(booking.createdAt).tz("America/Los_Angeles").format("MMM DD, YYYY hh:mm A z")
+    : moment().tz("America/Los_Angeles").format("MMM DD, YYYY hh:mm A z");
+
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>New Security Booking Submitted</title>
+      <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; color: #2d3748; }
+        .container { max-width: 650px; margin: 0 auto; background-color: #ffffff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+        .header { background: linear-gradient(135deg, #0f2942 0%, #1a3e6f 100%); color: #ffffff; padding: 26px 20px; text-align: center; }
+        .header h1 { margin: 0; font-size: 22px; letter-spacing: 0.5px; font-weight: 700; }
+        .header p { margin: 8px 0 0 0; font-size: 14px; opacity: 0.9; }
+        .emergency-banner { background: #fee2e2; border-left: 6px solid #dc2626; padding: 14px 18px; margin: 18px 20px 0 20px; border-radius: 6px; }
+        .emergency-banner strong { color: #991b1b; font-size: 15px; display: block; margin-bottom: 2px; }
+        .emergency-banner span { color: #b91c1c; font-size: 13px; }
+        .content { padding: 22px; }
+        .section { margin-bottom: 20px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+        .section-header { background: #f8fafc; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-weight: 700; color: #1e293b; text-transform: uppercase; letter-spacing: 0.5px; }
+        .table-data { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .table-data td { padding: 10px 16px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+        .table-data tr:last-child td { border-bottom: none; }
+        .label { width: 38%; font-weight: 600; color: #64748b; }
+        .value { width: 62%; color: #1e293b; font-weight: 500; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 700; }
+        .badge-pending { background: #fef3c7; color: #92400e; }
+        .badge-paid { background: #dcfce7; color: #166534; }
+        .badge-emergency { background: #fee2e2; color: #991b1b; }
+        .footer { background: #f8fafc; padding: 18px 20px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }
+        .footer p { margin: 4px 0; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <h1>🛡️ SECURITY BASE GROUP</h1>
+          <p>New Security Booking Submitted</p>
+        </div>
+
+        ${isEmergency ? `
+        <div class="emergency-banner">
+          <strong>🚨 URGENT: EMERGENCY SERVICE REQUESTED</strong>
+          <span>This booking has been flagged as an emergency. Immediate operational coordination is required.</span>
+        </div>
+        ` : ''}
+
+        <div class="content">
+          <!-- Customer Details -->
+          <div class="section">
+            <div class="section-header">👤 Customer Information</div>
+            <table class="table-data">
+              <tr>
+                <td class="label">Full Name:</td>
+                <td class="value"><strong>${safeEscape(customerName)}</strong></td>
+              </tr>
+              <tr>
+                <td class="label">Email:</td>
+                <td class="value">
+                  ${customerEmail !== "Not provided"
+      ? `<a href="mailto:${safeEscape(customerEmail)}" style="color: #1a3e6f; text-decoration: none; font-weight: 600;">${safeEscape(customerEmail)}</a>`
+      : "Not provided"}
+                </td>
+              </tr>
+              <tr>
+                <td class="label">Phone:</td>
+                <td class="value">
+                  ${customerPhone !== "Not provided"
+      ? `<a href="tel:${safeEscape(customerPhone)}" style="color: #1a3e6f; text-decoration: none; font-weight: 600;">${safeEscape(customerPhone)}</a>`
+      : "Not provided"}
+                </td>
+              </tr>
+              <tr>
+                <td class="label">Billing Address:</td>
+                <td class="value">${safeEscape(userAddress)}</td>
+              </tr>
+            </table>
+          </div>
+
+          <!-- Service & Site Details -->
+          <div class="section">
+            <div class="section-header">📍 Service & Site Location</div>
+            <table class="table-data">
+              <tr>
+                <td class="label">Service Type:</td>
+                <td class="value"><span class="badge" style="background: #e0f2fe; color: #0369a1;">${safeEscape(siteDetails.serviceType || "Standard Guard")}</span></td>
+              </tr>
+              <tr>
+                <td class="label">Guard Type:</td>
+                <td class="value">${safeEscape(siteDetails.guardType || "Not specified")}</td>
+              </tr>
+              <tr>
+                <td class="label">Emergency Request:</td>
+                <td class="value">
+                  ${isEmergency
+      ? '<span class="badge badge-emergency">YES - EMERGENCY</span>'
+      : '<span style="color: #64748b;">No</span>'}
+                </td>
+              </tr>
+              <tr>
+                <td class="label">Site Contact Name:</td>
+                <td class="value">${safeEscape(siteDetails.contactName || "Same as Customer")}</td>
+              </tr>
+              <tr>
+                <td class="label">Site Contact Phone:</td>
+                <td class="value">
+                  ${siteDetails.contactPhone
+      ? `<a href="tel:${safeEscape(siteDetails.contactPhone)}" style="color: #1a3e6f; text-decoration: none;">${safeEscape(siteDetails.contactPhone)}</a>`
+      : "Not provided"}
+                </td>
+              </tr>
+              <tr>
+                <td class="label">Site Address:</td>
+                <td class="value"><strong>${safeEscape(siteAddress)}</strong></td>
+              </tr>
+            </table>
+          </div>
+
+          <!-- Schedule & Requirements -->
+          <div class="section">
+            <div class="section-header">📅 Schedule & Requirements</div>
+            <table class="table-data">
+              <tr>
+                <td class="label">Service Date:</td>
+                <td class="value"><strong>${safeEscape(formattedJobDate)}</strong></td>
+              </tr>
+              <tr>
+                <td class="label">Start Time:</td>
+                <td class="value">${safeEscape(jobDetails.time || "Not specified")}</td>
+              </tr>
+              <tr>
+                <td class="label">Guards Requested:</td>
+                <td class="value">${safeEscape(jobDetails.guards ? String(jobDetails.guards) : "Not specified")}</td>
+              </tr>
+              <tr>
+                <td class="label">Hours per Guard:</td>
+                <td class="value">${safeEscape(jobDetails.hours ? `${jobDetails.hours} hrs` : "Not specified")}</td>
+              </tr>
+              <tr>
+                <td class="label">Total Guard Hours:</td>
+                <td class="value"><strong>${safeEscape(totalHours)}</strong></td>
+              </tr>
+              ${jobDetails.details ? `
+              <tr>
+                <td class="label">Job Details / Notes:</td>
+                <td class="value" style="background: #fdfaf2; padding: 12px; border-radius: 4px; border: 1px solid #fef3c7; color: #78350f;">
+                  ${safeEscape(jobDetails.details)}
+                </td>
+              </tr>
+              ` : ''}
+            </table>
+          </div>
+
+          <!-- Payment Details -->
+          <div class="section">
+            <div class="section-header">💳 Payment Information</div>
+            <table class="table-data">
+              <tr>
+                <td class="label">Total Amount:</td>
+                <td class="value"><span style="font-size: 17px; font-weight: 700; color: #166534;">${safeEscape(totalAmountFormatted)}</span></td>
+              </tr>
+              <tr>
+                <td class="label">Payment Status:</td>
+                <td class="value">
+                  <span class="badge ${payment.paymentStatus === 'paid' ? 'badge-paid' : 'badge-pending'}">
+                    ${safeEscape((payment.paymentStatus || "pending").toUpperCase())}
+                  </span>
+                </td>
+              </tr>
+              ${payment.paymentIntentId ? `
+              <tr>
+                <td class="label">Payment Intent ID:</td>
+                <td class="value" style="font-family: monospace; font-size: 12px;">${safeEscape(payment.paymentIntentId)}</td>
+              </tr>
+              ` : ''}
+              ${payment.stripeCustomerId ? `
+              <tr>
+                <td class="label">Stripe Customer ID:</td>
+                <td class="value" style="font-family: monospace; font-size: 12px;">${safeEscape(payment.stripeCustomerId)}</td>
+              </tr>
+              ` : ''}
+            </table>
+          </div>
+
+          <!-- Reference & Metadata -->
+          <div class="section">
+            <div class="section-header">ℹ️ Booking Details</div>
+            <table class="table-data">
+              <tr>
+                <td class="label">Booking ID:</td>
+                <td class="value" style="font-family: monospace; font-size: 12px;">${safeEscape(bookingId)}</td>
+              </tr>
+              <tr>
+                <td class="label">Submitted At:</td>
+                <td class="value">${safeEscape(submittedAt)}</td>
+              </tr>
+              <tr>
+                <td class="label">Consents:</td>
+                <td class="value" style="font-size: 12px; color: #64748b;">
+                  Terms: ${consents.terms ? '✅ Agreed' : '❌ No'} | 
+                  Privacy: ${consents.privacy ? '✅ Agreed' : '❌ No'} | 
+                  Promo: ${consents.promo ? '✅ Yes' : 'No'}
+                </td>
+              </tr>
+            </table>
+          </div>
+        </div>
+
+        <div class="footer">
+          <p><strong>Security Base Group Booking System</strong></p>
+          <p>This automated notification was generated upon new booking submission.</p>
+          <p>Recipients: operations@securitybasegroup.com, sale@securitybasegroup.com, sales@securitybasegroup.com, gurleenkaur58881@gmail.com</p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+}
+
+// const BOOKING_NOTIFICATION_RECIPIENTS = [
+//   "operations@securitybasegroup.com",
+//   "sale@securitybasegroup.com",
+//   "sales@securitybasegroup.com",
+//   "gurleenkaur58881@gmail.com",
+// ];
+
+const BOOKING_NOTIFICATION_RECIPIENTS = [
+  "vickyingenious@gmail.com"
+];
+
+async function sendBookingNotificationEmail(bookingData, recipients = BOOKING_NOTIFICATION_RECIPIENTS) {
+  try {
+    const booking = bookingData?.toObject ? bookingData.toObject() : (bookingData || {});
+    const userDetails = booking.userDetails || {};
+    const siteDetails = booking.siteDetails || {};
+
+    const customerName = `${userDetails.firstName || ""} ${userDetails.lastName || ""}`.trim() || userDetails.email || "Customer";
+    const serviceType = siteDetails.serviceType || "Security Service";
+    const isEmergency = Boolean(siteDetails.isEmergency);
+
+    const subject = isEmergency
+      ? `🚨 EMERGENCY: New Security Booking Submitted - ${customerName} (${serviceType})`
+      : `🛡️ New Security Booking Submitted - ${customerName} (${serviceType})`;
+
+    const html = getBookingNotificationTemplate(booking);
+
+    await sendEmail(recipients, subject, html);
+    return { success: true };
+  } catch (error) {
+    console.error("Error sending booking notification email:", error.response?.data || error.message);
+    return { success: false, error: error.message };
+  }
+}
+
 module.exports = {
   sendEmail,
   sendOfficerLeftSiteEmail,
@@ -2177,4 +2488,6 @@ module.exports = {
   getQuoteRequestTemplate,
   sendSiteMemoUpdatedEmail,
   sendPostOrderUpdatedEmail,
+  getBookingNotificationTemplate,
+  sendBookingNotificationEmail,
 };

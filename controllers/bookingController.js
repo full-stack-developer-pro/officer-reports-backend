@@ -1,6 +1,7 @@
 const Stripe = require("stripe");
 const BookingModel = require("../models/bookingModel");
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+const { sendBookingNotificationEmail } = require("../services/emailService");
 
 module.exports.createSecurityBooking = async (req, res) => {
     try {
@@ -56,6 +57,10 @@ module.exports.createSecurityBooking = async (req, res) => {
         });
 
         await securityBooking.save();
+
+        sendBookingNotificationEmail(securityBooking).catch((emailErr) => {
+            console.error("Booking notification email sending failed:", emailErr);
+        });
 
         res.status(201).json({
             success: true,
