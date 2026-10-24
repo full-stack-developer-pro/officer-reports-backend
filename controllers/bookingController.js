@@ -58,10 +58,6 @@ module.exports.createSecurityBooking = async (req, res) => {
 
         await securityBooking.save();
 
-        sendBookingNotificationEmail(securityBooking).catch((emailErr) => {
-            console.error("Booking notification email sending failed:", emailErr);
-        });
-
         res.status(201).json({
             success: true,
             message: "Payment intent created successfully",
@@ -116,6 +112,10 @@ module.exports.verifyPayment = async (req, res) => {
             booking.payment.transactionId = paymentIntent.latest_charge;
 
             await booking.save();
+
+            sendBookingNotificationEmail(booking).catch((emailErr) => {
+                console.error("Booking notification email sending failed:", emailErr);
+            });
 
             return res.status(200).json({
                 success: true,

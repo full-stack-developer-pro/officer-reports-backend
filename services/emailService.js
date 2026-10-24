@@ -2193,7 +2193,6 @@ function getBookingNotificationTemplate(booking) {
   const userAddress = formatAddress(userDetails.address);
   const siteAddress = formatAddress(siteDetails.address);
 
-  const isEmergency = Boolean(siteDetails.isEmergency);
   const formattedJobDate = jobDetails.date
     ? moment(jobDetails.date).format("dddd, MMMM DD, YYYY")
     : "Not specified";
@@ -2228,9 +2227,6 @@ function getBookingNotificationTemplate(booking) {
         .header { background: linear-gradient(135deg, #0f2942 0%, #1a3e6f 100%); color: #ffffff; padding: 26px 20px; text-align: center; }
         .header h1 { margin: 0; font-size: 22px; letter-spacing: 0.5px; font-weight: 700; }
         .header p { margin: 8px 0 0 0; font-size: 14px; opacity: 0.9; }
-        .emergency-banner { background: #fee2e2; border-left: 6px solid #dc2626; padding: 14px 18px; margin: 18px 20px 0 20px; border-radius: 6px; }
-        .emergency-banner strong { color: #991b1b; font-size: 15px; display: block; margin-bottom: 2px; }
-        .emergency-banner span { color: #b91c1c; font-size: 13px; }
         .content { padding: 22px; }
         .section { margin-bottom: 20px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
         .section-header { background: #f8fafc; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-weight: 700; color: #1e293b; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -2242,7 +2238,6 @@ function getBookingNotificationTemplate(booking) {
         .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 700; }
         .badge-pending { background: #fef3c7; color: #92400e; }
         .badge-paid { background: #dcfce7; color: #166534; }
-        .badge-emergency { background: #fee2e2; color: #991b1b; }
         .footer { background: #f8fafc; padding: 18px 20px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }
         .footer p { margin: 4px 0; }
       </style>
@@ -2253,13 +2248,6 @@ function getBookingNotificationTemplate(booking) {
           <h1>🛡️ SECURITY BASE GROUP</h1>
           <p>New Security Booking Submitted</p>
         </div>
-
-        ${isEmergency ? `
-        <div class="emergency-banner">
-          <strong>🚨 URGENT: EMERGENCY SERVICE REQUESTED</strong>
-          <span>This booking has been flagged as an emergency. Immediate operational coordination is required.</span>
-        </div>
-        ` : ''}
 
         <div class="content">
           <!-- Customer Details -->
@@ -2304,14 +2292,6 @@ function getBookingNotificationTemplate(booking) {
               <tr>
                 <td class="label">Guard Type:</td>
                 <td class="value">${safeEscape(siteDetails.guardType || "Not specified")}</td>
-              </tr>
-              <tr>
-                <td class="label">Emergency Request:</td>
-                <td class="value">
-                  ${isEmergency
-      ? '<span class="badge badge-emergency">YES - EMERGENCY</span>'
-      : '<span style="color: #64748b;">No</span>'}
-                </td>
               </tr>
               <tr>
                 <td class="label">Site Contact Name:</td>
@@ -2383,18 +2363,6 @@ function getBookingNotificationTemplate(booking) {
                   </span>
                 </td>
               </tr>
-              ${payment.paymentIntentId ? `
-              <tr>
-                <td class="label">Payment Intent ID:</td>
-                <td class="value" style="font-family: monospace; font-size: 12px;">${safeEscape(payment.paymentIntentId)}</td>
-              </tr>
-              ` : ''}
-              ${payment.stripeCustomerId ? `
-              <tr>
-                <td class="label">Stripe Customer ID:</td>
-                <td class="value" style="font-family: monospace; font-size: 12px;">${safeEscape(payment.stripeCustomerId)}</td>
-              </tr>
-              ` : ''}
             </table>
           </div>
 
@@ -2452,11 +2420,8 @@ async function sendBookingNotificationEmail(bookingData, recipients = BOOKING_NO
 
     const customerName = `${userDetails.firstName || ""} ${userDetails.lastName || ""}`.trim() || userDetails.email || "Customer";
     const serviceType = siteDetails.serviceType || "Security Service";
-    const isEmergency = Boolean(siteDetails.isEmergency);
 
-    const subject = isEmergency
-      ? `🚨 EMERGENCY: New Security Booking Submitted - ${customerName} (${serviceType})`
-      : `🛡️ New Security Booking Submitted - ${customerName} (${serviceType})`;
+    const subject = `🛡️ New Security Booking Submitted - ${customerName} (${serviceType})`;
 
     const html = getBookingNotificationTemplate(booking);
 
