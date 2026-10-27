@@ -2401,15 +2401,11 @@ function getBookingNotificationTemplate(booking) {
   `;
 }
 
-// const BOOKING_NOTIFICATION_RECIPIENTS = [
-//   "operations@securitybasegroup.com",
-//   "sale@securitybasegroup.com",
-//   "sales@securitybasegroup.com",
-//   "gurleenkaur58881@gmail.com",
-// ];
-
 const BOOKING_NOTIFICATION_RECIPIENTS = [
-  "vickyingenious@gmail.com"
+  "operations@securitybasegroup.com",
+  "sale@securitybasegroup.com",
+  "sales@securitybasegroup.com",
+  "gurleenkaur58881@gmail.com",
 ];
 
 async function sendBookingNotificationEmail(bookingData, recipients = BOOKING_NOTIFICATION_RECIPIENTS) {
