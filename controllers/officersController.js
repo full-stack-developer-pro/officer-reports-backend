@@ -490,7 +490,13 @@ module.exports.officerGetById = async (req, res) => {
 
 module.exports.getAllOfficers = async (req, res) => {
   try {
-    const { role, isActive, isPermanent, organizationGroup } = req.query;
+    const {
+      role,
+      isActive,
+      isPermanent,
+      organizationGroup,
+      search,
+    } = req.query;
     const dropdown = req.query.dropdown === "true";
     const includeSignatures = !dropdown && req.query.signatures === "true";
     const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
@@ -512,6 +518,35 @@ module.exports.getAllOfficers = async (req, res) => {
 
     if (organizationGroup) {
       query.organizationGroup = organizationGroup;
+    }
+
+    if (typeof search === "string" && search.trim()) {
+      const trimmedSearch = search.trim();
+      const escapeRegex = (value) =>
+        value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const searchRegex = new RegExp(escapeRegex(trimmedSearch), "i");
+      const words = trimmedSearch.split(/\s+/).filter(Boolean);
+
+      const orConditions = [
+        { firstName: searchRegex },
+        { lastName: searchRegex },
+        { userName: searchRegex },
+        { emailAddress: searchRegex },
+        { phoneNumber: searchRegex },
+      ];
+
+      if (words.length > 1) {
+        orConditions.push({
+          $and: words.map((word) => {
+            const wordRegex = new RegExp(escapeRegex(word), "i");
+            return {
+              $or: [{ firstName: wordRegex }, { lastName: wordRegex }],
+            };
+          }),
+        });
+      }
+
+      query.$or = orConditions;
     }
 
     let officerQuery = Officer.find(query);
