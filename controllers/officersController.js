@@ -491,6 +491,10 @@ module.exports.officerGetById = async (req, res) => {
 module.exports.getAllOfficers = async (req, res) => {
   try {
     const { role, isActive, isPermanent, organizationGroup } = req.query;
+    const dropdown = req.query.dropdown === "true";
+    const includeSignatures = !dropdown && req.query.signatures === "true";
+    const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.max(Number.parseInt(req.query.limit, 10) || 20, 1);
 
     let query = {};
 
@@ -510,28 +514,43 @@ module.exports.getAllOfficers = async (req, res) => {
       query.organizationGroup = organizationGroup;
     }
 
-    const count = await Officer.countDocuments(query);
+    let officerQuery = Officer.find(query);
 
-    const getData = await Officer.find(query).populate({
+    if (!includeSignatures) {
+      officerQuery = officerQuery.select(
+        "-officerSign -anti_harassment_sign",
+      );
+    }
+
+    officerQuery = officerQuery.populate({
       path: "organizationId",
       select: "firstName",
     });
 
-    if (!getData || getData.length === 0) {
-      res.status(200).json({
-        success: true,
-        message: "Officers Not Found.",
-        data: null,
-        count: 0,
-      });
-    } else {
-      res.status(200).json({
-        success: true,
-        message: "Officers Get Successfully.",
-        data: getData,
-        count: count,
-      });
+    if (!dropdown) {
+      officerQuery = officerQuery.skip((page - 1) * limit).limit(limit);
     }
+
+    const [totalCount, officers] = await Promise.all([
+      Officer.countDocuments(query),
+      officerQuery.lean(),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      message: officers.length
+        ? "Officers Get Successfully."
+        : "Officers Not Found.",
+      data: officers,
+      count: totalCount,
+      totalCount,
+      ...(dropdown
+        ? {}
+        : {
+            currentPage: page,
+            totalPages: Math.ceil(totalCount / limit),
+          }),
+    });
   } catch (error) {
     console.error(error);
     return res.status(500).json({
