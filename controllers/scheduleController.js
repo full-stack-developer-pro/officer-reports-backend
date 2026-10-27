@@ -1234,20 +1234,122 @@ module.exports.filterSchedules = async (req, res) => {
     }
 };
 
+const escapeRegex = (string) => {
+    return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+};
+
+const buildOfficerSearchFilter = (searchTerm) => {
+    if (!searchTerm || typeof searchTerm !== "string" || !searchTerm.trim()) {
+        return null;
+    }
+
+    const trimmed = searchTerm.trim();
+    const searchRegex = new RegExp(escapeRegex(trimmed), "i");
+    const words = trimmed.split(/\s+/).filter(Boolean);
+
+    const officerOr = [
+        { firstName: searchRegex },
+        { lastName: searchRegex },
+        { userName: searchRegex },
+        { emailAddress: searchRegex },
+        { phoneNumber: searchRegex },
+        { employeeNumber: searchRegex },
+    ];
+
+    if (words.length > 1) {
+        officerOr.push({
+            $and: words.map((word) => {
+                const wordRegex = new RegExp(escapeRegex(word), "i");
+                return {
+                    $or: [
+                        { firstName: wordRegex },
+                        { lastName: wordRegex },
+                        { userName: wordRegex },
+                    ],
+                };
+            }),
+        });
+    }
+
+    if (mongoose.Types.ObjectId.isValid(trimmed)) {
+        officerOr.push({ _id: trimmed });
+    }
+
+    return { $or: officerOr };
+};
+
+const getOfficerIdsForSearch = async (searchTerm) => {
+    const filter = buildOfficerSearchFilter(searchTerm);
+    if (!filter) return [];
+    const officers = await Officer.find(filter).select("_id");
+    return officers.map((o) => o._id);
+};
+
 module.exports.getCallOffSchedules = async (req, res) => {
     try {
-        const schedules = await Schedule.find({ callOff: true })
-            .populate('officerId', 'firstName lastName')
-            .populate('absentOfficerId', 'firstName lastName')
-            .populate('siteId', 'siteName address1 city state postalCode');
+        const { search } = req.query;
+
+        const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+        const limit = Math.max(1, Number.parseInt(req.query.limit, 10) || 10);
+        const skip = (page - 1) * limit;
+
+        const andConditions = [{ callOff: true }];
+
+        if (typeof search === "string" && search.trim()) {
+            const trimmedSearch = search.trim();
+
+            if (mongoose.Types.ObjectId.isValid(trimmedSearch)) {
+                andConditions.push({
+                    $or: [
+                        { absentOfficerId: trimmedSearch },
+                        { officerId: trimmedSearch },
+                    ],
+                });
+            } else {
+                const matchingIds = await getOfficerIdsForSearch(trimmedSearch);
+                andConditions.push({
+                    $or: [
+                        { absentOfficerId: { $in: matchingIds } },
+                        { officerId: { $in: matchingIds } },
+                    ],
+                });
+            }
+        }
+
+        const query = andConditions.length > 1 ? { $and: andConditions } : andConditions[0];
+
+        const [schedules, total] = await Promise.all([
+            Schedule.find(query)
+                .populate("officerId", "firstName lastName emailAddress phoneNumber")
+                .populate("absentOfficerId", "firstName lastName emailAddress phoneNumber")
+                .populate("siteId", "siteName address1 city state postalCode")
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .lean(),
+            Schedule.countDocuments(query),
+        ]);
+
+        const totalPages = Math.ceil(total / limit) || 1;
+
         return res.status(200).json({
             success: true,
             message: "Call-off schedules fetched successfully",
             data: schedules,
+            pagination: {
+                total,
+                page,
+                limit,
+                totalPages,
+            },
+            totalCount: total,
+            count: total,
+            currentPage: page,
+            totalPages,
         });
     } catch (error) {
-        console.error(error);
-        res.status(500).json({
+        console.error("Error in getCallOffSchedules:", error);
+        return res.status(500).json({
             success: false,
             message: "Internal server error",
             error: error.message,
