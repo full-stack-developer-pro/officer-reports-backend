@@ -69,13 +69,23 @@ async function createOrUpdateTimeSheet({ userId, clientSiteId, endClock }) {
     clockIds: endClock._id,
   });
 
-  if (session?.clockIds?.length) {
-    clockIds = session.clockIds;
+  const referenceDate = endClock.outDate || endClock.inDate || new Date();
 
-    shiftStart = await ClockInOut.findOne({
+  if (session?.clockIds?.length) {
+    const sessionClocks = await ClockInOut.find({
       _id: { $in: session.clockIds },
-      clockInType: 1,
     }).sort({ inDate: 1 });
+
+    const validClocks = sessionClocks.filter((c) => {
+      if (!c.inDate) return false;
+      const diffHours = Math.abs((referenceDate - c.inDate) / (1000 * 60 * 60));
+      return diffHours < 36;
+    });
+
+    if (validClocks.length) {
+      clockIds = validClocks.map((c) => c._id);
+      shiftStart = validClocks.find((c) => c.clockInType === 1) || validClocks[0];
+    }
   }
 
   const existingTimeSheet = await TimeSheet.findOne({
@@ -85,14 +95,20 @@ async function createOrUpdateTimeSheet({ userId, clientSiteId, endClock }) {
     ]
   });
 
-  if (existingTimeSheet?.clockIds?.length) {
-    clockIds = existingTimeSheet.clockIds;
+  if (existingTimeSheet?.clockIds?.length && !shiftStart) {
+    const sheetClocks = await ClockInOut.find({
+      _id: { $in: existingTimeSheet.clockIds },
+    }).sort({ inDate: 1 });
 
-    if (!shiftStart) {
-      shiftStart = await ClockInOut.findOne({
-        _id: { $in: existingTimeSheet.clockIds },
-        clockInType: 1,
-      }).sort({ inDate: 1 });
+    const validClocks = sheetClocks.filter((c) => {
+      if (!c.inDate) return false;
+      const diffHours = Math.abs((referenceDate - c.inDate) / (1000 * 60 * 60));
+      return diffHours < 36;
+    });
+
+    if (validClocks.length) {
+      clockIds = validClocks.map((c) => c._id);
+      shiftStart = validClocks.find((c) => c.clockInType === 1) || validClocks[0];
     }
   }
 

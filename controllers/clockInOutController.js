@@ -1544,71 +1544,95 @@ module.exports.clockAdd = async (req, res) => {
 
     await newClockIn.save();
 
-    const activeSessionForClock = await ActiveSession.findOne({
-      userId,
-      isActive: true,
-    });
+    const isCompleteShift = Boolean(outDateLocal && clockInType === 1 && clockOutType === 1);
 
-    if (activeSessionForClock) {
+    if (isCompleteShift) {
+      const totalMinutes = await calculateTotalMinutes(
+        clientSiteId,
+        newClockIn,
+        newClockIn,
+        [newClockIn._id]
+      );
+      const totalHours = formatHoursAndMinutesByMinutes(totalMinutes);
 
-      let lastClockType = activeSessionForClock.lastClockType;
+      await TimeSheet.create({
+        userId,
+        clientSiteId,
+        clockInOutId: newClockIn._id,
+        clockIds: [newClockIn._id],
+        startDateTime: newClockIn.inDateLocal,
+        endDateTime: newClockIn.outDateLocal,
+        totalMinutes,
+        totalHours,
+        officerApproval: "Pending",
+      });
+    } else {
+      const activeSessionForClock = await ActiveSession.findOne({
+        userId,
+        clientSiteId,
+        isActive: true,
+      });
 
-      if (clockInType === 2) {
-        lastClockType = "end-lunch";
-      } else if (clockInType === 3) {
-        lastClockType = "end-break";
-      } else if (clockOutType === 2) {
-        lastClockType = "start-lunch";
-      } else if (clockOutType === 3) {
-        lastClockType = "start-break";
-      } else if (clockOutType === 1) {
-        lastClockType = "end-shift";
-      } else if (clockInType === 1) {
-        lastClockType = "start-shift";
+      if (activeSessionForClock) {
+        let lastClockType = activeSessionForClock.lastClockType;
+
+        if (clockInType === 2) {
+          lastClockType = "end-lunch";
+        } else if (clockInType === 3) {
+          lastClockType = "end-break";
+        } else if (clockOutType === 2) {
+          lastClockType = "start-lunch";
+        } else if (clockOutType === 3) {
+          lastClockType = "start-break";
+        } else if (clockOutType === 1) {
+          lastClockType = "end-shift";
+        } else if (clockInType === 1) {
+          lastClockType = "start-shift";
+        }
+
+        await ActiveSession.updateOne(
+          { _id: activeSessionForClock._id },
+          {
+            $addToSet: { clockIds: newClockIn._id },
+            $set: {
+              lastClockType,
+              lastActivity: new Date(),
+            },
+          }
+        );
       }
 
-      await ActiveSession.updateOne(
-        { _id: activeSessionForClock._id },
-        {
-          $addToSet: { clockIds: newClockIn._id },
-          $set: {
-            lastClockType,
-            lastActivity: new Date(),
-          },
-        }
-      );
-    }
+      if (!outDateLocal && clockInType === 1) {
+        const sessionToken = generateSessionToken();
 
-    if (!outDateLocal && clockInType === 1) {
-      const sessionToken = generateSessionToken();
+        const newSession = new ActiveSession({
+          userId,
+          clockInOutId: newClockIn._id,
+          clientSiteId,
+          sessionToken,
+          isActive: true,
+          lastClockType: "start-shift",
+          lastActivity: new Date(),
+          clockIds: [newClockIn._id],
+        });
 
-      const newSession = new ActiveSession({
-        userId,
-        clockInOutId: newClockIn._id,
-        clientSiteId,
-        sessionToken,
-        isActive: true,
-        lastClockType: "start-shift",
-        lastActivity: new Date(),
-        clockIds: [newClockIn._id],
-      });
+        await newSession.save();
 
-      await newSession.save();
+        newClockIn.sessionToken = sessionToken;
+      }
 
-      newClockIn.sessionToken = sessionToken;
-    }
+      if (clockOutType === 1 && outDateUtc) {
+        await createOrUpdateTimeSheet({
+          userId,
+          clientSiteId,
+          endClock: newClockIn,
+        });
 
-    if (clockOutType === 1 && outDateUtc) {
-      await createOrUpdateTimeSheet({
-        userId,
-        clientSiteId,
-        endClock: newClockIn,
-      });
-
-      await ActiveSession.updateMany(
-        { userId, isActive: true },
-        { isActive: false, lastClockType: "end-shift" },
-      );
+        await ActiveSession.updateMany(
+          { userId, clientSiteId, isActive: true },
+          { isActive: false, lastClockType: "end-shift" },
+        );
+      }
     }
 
     res.status(201).json({
@@ -1729,7 +1753,7 @@ module.exports.updateClock = async (req, res) => {
 
     const isEndShift = clock.clockOutType === 1 && !!clock.outDate;
 
-    const existingTimeSheet = await TimeSheet.findOne({
+    let existingTimeSheet = await TimeSheet.findOne({
       $or: [
         { clockInOutId: clock._id },
         { clockIds: clock._id }
@@ -1737,10 +1761,24 @@ module.exports.updateClock = async (req, res) => {
     });
 
     if (existingTimeSheet) {
+      const clockDate = moment.tz(clock.inDateLocal || inDateUtc, SITE_TZ);
+      const sheetDate = existingTimeSheet.startDateTime ? moment.tz(existingTimeSheet.startDateTime, SITE_TZ) : null;
+      const isSameShiftDate = sheetDate && Math.abs(clockDate.diff(sheetDate, "hours")) < 36;
+
+      if (!isSameShiftDate) {
+        await TimeSheet.updateOne(
+          { _id: existingTimeSheet._id },
+          { $pull: { clockIds: clock._id } }
+        );
+        existingTimeSheet = null;
+      }
+    }
+
+    if (existingTimeSheet) {
       const clocks = await ClockInOut.find({ _id: { $in: existingTimeSheet.clockIds } }).sort({ inDate: 1 });
       if (clocks.length > 0) {
         const shiftStart = clocks.find(c => c.clockInType === 1) || clocks[0];
-        const endClock = clocks.find(c => c.clockOutType === 1) || clocks[clocks.length - 1];
+        const endClock = [...clocks].reverse().find(c => c.clockOutType === 1) || clocks[clocks.length - 1];
 
         const totalMinutes = await calculateTotalMinutes(clock.clientSiteId, shiftStart, endClock, existingTimeSheet.clockIds);
         const totalHours = formatHoursAndMinutesByMinutes(totalMinutes);
@@ -2203,9 +2241,8 @@ module.exports.checkOfficerLocation = async (req, res) => {
         : "N/A";
 
       const notificationTitle = `Officer Left Site - ${officerName}`;
-      const notificationMessage = `${officerName} left ${
-        site.siteName || "N/A"
-      }. Distance: ${distance.toFixed(1)}m (Allowed: ${radius}m)`;
+      const notificationMessage = `${officerName} left ${site.siteName || "N/A"
+        }. Distance: ${distance.toFixed(1)}m (Allowed: ${radius}m)`;
 
       try {
         await NotificationService.createNotification({
