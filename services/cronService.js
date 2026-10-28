@@ -1736,7 +1736,7 @@ async function sendVacationCoverageEmails() {
           let errorMessage = null;
 
           try {
-            await emailService.sendEmail(candidate.emailAddress, subject, html);
+            // await emailService.sendEmail(candidate.emailAddress, subject, html);
           } catch (error) {
             status = "failed";
             errorMessage = error.message;
@@ -1801,10 +1801,10 @@ async function autoClockOutConfiguredOfficer() {
       const sessionClockIds = activeSession.clockIds || [];
       let currentShift = activeSession.clockInOutId
         ? await ClockInOut.findOne({
-            _id: activeSession.clockInOutId,
-            userId: AUTO_CLOCK_OUT_OFFICER_ID,
-            isComplete: { $ne: true },
-          })
+          _id: activeSession.clockInOutId,
+          userId: AUTO_CLOCK_OUT_OFFICER_ID,
+          isComplete: { $ne: true },
+        })
         : null;
 
       if (!currentShift && sessionClockIds.length) {
@@ -1818,11 +1818,11 @@ async function autoClockOutConfiguredOfficer() {
       if (!currentShift) {
         const completedShift = sessionClockIds.length
           ? await ClockInOut.findOne({
-              _id: { $in: sessionClockIds },
-              userId: AUTO_CLOCK_OUT_OFFICER_ID,
-              isComplete: true,
-              clockOutType: 1,
-            }).sort({ outDate: -1 })
+            _id: { $in: sessionClockIds },
+            userId: AUTO_CLOCK_OUT_OFFICER_ID,
+            isComplete: true,
+            clockOutType: 1,
+          }).sort({ outDate: -1 })
           : null;
 
         if (completedShift) {
