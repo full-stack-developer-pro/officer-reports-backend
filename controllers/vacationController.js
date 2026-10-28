@@ -46,7 +46,15 @@ module.exports.vacationGetById = async (req, res) => {
     const getData = await Vacation.findById(_id)
       .populate({
         path: "userId",
-        select: "firstName lastName",
+        select: "firstName lastName emailAddress phoneNumber",
+      })
+      .populate({
+        path: "relievingOfficerId",
+        select: "firstName lastName emailAddress phoneNumber",
+      })
+      .populate({
+        path: "acceptedBy",
+        select: "firstName lastName emailAddress phoneNumber role",
       });
 
     if (!getData || getData.length === 0) {
@@ -71,7 +79,7 @@ module.exports.vacationGetById = async (req, res) => {
 exports.getAllVacations = async (req, res) => {
   try {
     const today = moment().format("YYYY-MM-DD");
-    const { officerId, userId, officer, page, limit } = req.query;
+    const { officerId, userId, officer, fromDate, toDate, page, limit } = req.query;
 
     const filter = { isDeleted: false };
     const selectedOfficer = officerId || userId || officer;
@@ -90,21 +98,63 @@ exports.getAllVacations = async (req, res) => {
       }
     }
 
-    const upcoming = await Vacation.find({
+    const normalizeDateStr = (val) => {
+      if (!val || typeof val !== "string") return null;
+      const trimmed = val.trim();
+      if (!trimmed) return null;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+      const parsed = moment(trimmed);
+      return parsed.isValid() ? parsed.format("YYYY-MM-DD") : trimmed;
+    };
+
+    let startStr = normalizeDateStr(fromDate);
+    let endStr = normalizeDateStr(toDate);
+
+    if (startStr && endStr && startStr > endStr) {
+      const temp = startStr;
+      startStr = endStr;
+      endStr = temp;
+    }
+
+    const dateConditions = [];
+    if (startStr && endStr) {
+      dateConditions.push(
+        { startDate: { $lte: endStr } },
+        { endDate: { $gte: startStr } }
+      );
+    } else if (startStr) {
+      dateConditions.push({ endDate: { $gte: startStr } });
+    } else if (endStr) {
+      dateConditions.push({ startDate: { $lte: endStr } });
+    }
+
+    const upcomingQuery = {
       ...filter,
-      endDate: { $gte: today }
-    })
-      .populate("userId", "firstName lastName")
+      $and: [
+        { endDate: { $gte: today } },
+        ...dateConditions
+      ]
+    };
+
+    const pastQuery = {
+      ...filter,
+      $and: [
+        { endDate: { $lt: today } },
+        ...dateConditions
+      ]
+    };
+
+    const upcoming = await Vacation.find(upcomingQuery)
+      .populate("userId", "firstName lastName emailAddress phoneNumber")
       .populate("relievingOfficerId", "firstName lastName emailAddress phoneNumber")
+      .populate("acceptedBy", "firstName lastName emailAddress phoneNumber role")
       .sort({ startDate: 1 })
       .lean();
 
-    const past = await Vacation.find({
-      ...filter,
-      endDate: { $lt: today }
-    })
-      .populate("userId", "firstName lastName")
+    const past = await Vacation.find(pastQuery)
+      .populate("userId", "firstName lastName emailAddress phoneNumber")
       .populate("relievingOfficerId", "firstName lastName emailAddress phoneNumber")
+      .populate("acceptedBy", "firstName lastName emailAddress phoneNumber role")
       .sort({ startDate: -1 })
       .lean();
 
@@ -155,7 +205,9 @@ exports.getAllVacations = async (req, res) => {
 module.exports.getAllVacationsByUserId = async (req, res) => {
   try {
     const { userId } = req.params;
-    const getData = await Vacation.find({ userId: userId });
+    const getData = await Vacation.find({ userId: userId })
+      .populate("relievingOfficerId", "firstName lastName emailAddress phoneNumber")
+      .populate("acceptedBy", "firstName lastName emailAddress phoneNumber role");
 
     if (!getData || getData.length === 0) {
       return res.status(404).json({
@@ -230,11 +282,51 @@ module.exports.updateStatus = async (req, res) => {
       query.vacationRequestStatus = { $ne: "Approved" };
     }
 
+    const updateData = { ...req.body };
+
+    if (vacationRequestStatus === "Approved") {
+      const authUser = req.info;
+      const isAdminRole = authUser && ["admin", "superadmin", "leadAdmin"].includes(authUser.role);
+      const isOfficerRole = authUser && authUser.role === "officer";
+
+      if (!updateData.acceptedByType) {
+        if (isAdminRole) {
+          updateData.acceptedByType = "admin";
+        } else if (isOfficerRole) {
+          updateData.acceptedByType = "relievingOfficer";
+        }
+      }
+
+      if (!updateData.acceptedBy && authUser?._id) {
+        updateData.acceptedBy = authUser._id;
+      }
+
+      if (!updateData.acceptedByRole && authUser?.role) {
+        updateData.acceptedByRole = authUser.role;
+      }
+
+      if (!updateData.acceptedAt) {
+        updateData.acceptedAt = new Date();
+      }
+
+      if (updateData.acceptedByType === "relievingOfficer" && !updateData.relievingOfficerId && authUser?._id) {
+        updateData.relievingOfficerId = authUser._id;
+      }
+    } else if (vacationRequestStatus === "Pending") {
+      updateData.acceptedBy = null;
+      updateData.acceptedByType = null;
+      updateData.acceptedByRole = null;
+      updateData.acceptedAt = null;
+    }
+
     const updatedVacation = await Vacation.findOneAndUpdate(
       query,
-      req.body,
+      updateData,
       { new: true }
-    );
+    )
+      .populate("userId", "firstName lastName emailAddress phoneNumber")
+      .populate("relievingOfficerId", "firstName lastName emailAddress phoneNumber")
+      .populate("acceptedBy", "firstName lastName emailAddress phoneNumber role");
 
     if (!updatedVacation) {
       const existingVacation = await Vacation.findById(_id).select("vacationRequestStatus");

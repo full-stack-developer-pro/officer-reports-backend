@@ -896,6 +896,20 @@ module.exports.getStatistics = async (req, res) => {
         }
       },
       {
+        $lookup: {
+          from: "officers",
+          localField: "acceptedBy",
+          foreignField: "_id",
+          as: "acceptedByOfficer"
+        }
+      },
+      {
+        $unwind: {
+          path: "$acceptedByOfficer",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      {
         $project: {
           _id: 1,
           firstName: "$officer.firstName",
@@ -910,7 +924,17 @@ module.exports.getStatistics = async (req, res) => {
             lastName: "$relievingOfficer.lastName",
             phoneNumber: "$relievingOfficer.phoneNumber",
             emailAddress: "$relievingOfficer.emailAddress"
-          }
+          },
+          acceptedBy: {
+            _id: "$acceptedByOfficer._id",
+            firstName: "$acceptedByOfficer.firstName",
+            lastName: "$acceptedByOfficer.lastName",
+            emailAddress: "$acceptedByOfficer.emailAddress",
+            role: "$acceptedByOfficer.role"
+          },
+          acceptedByType: "$acceptedByType",
+          acceptedByRole: "$acceptedByRole",
+          acceptedAt: "$acceptedAt"
         }
       }
     ]);

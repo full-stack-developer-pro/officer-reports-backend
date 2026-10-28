@@ -57,6 +57,24 @@ const vacationSchema = new mongoose.Schema({
     vacationRequestStatusId: {
         type: String
     },
+    acceptedBy: {
+        type: mongoose.Schema.ObjectId,
+        ref: "Officer",
+        default: null
+    },
+    acceptedByType: {
+        type: String,
+        enum: ["admin", "relievingOfficer", null],
+        default: null
+    },
+    acceptedByRole: {
+        type: String,
+        default: null
+    },
+    acceptedAt: {
+        type: Date,
+        default: null
+    },
     emailSent: {
         type: Boolean,
         default: false
