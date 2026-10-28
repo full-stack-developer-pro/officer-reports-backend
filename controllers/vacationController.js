@@ -4,7 +4,7 @@ const Officer = require("../models/officersModel");
 const response = require("../services/response");
 const moment = require("moment");
 const mongoose = require("mongoose");
-const { sendVacationRequestNotification } = require("../services/emailService");
+const { sendVacationRequestNotification, sendVacationCoverageCancelledEmail } = require("../services/emailService");
 
 module.exports.vacationRequestCreate = async (req, res) => {
   try {
@@ -421,9 +421,10 @@ module.exports.updateStatus = async (req, res) => {
 module.exports.deleteVacation = async (req, res) => {
   try {
     const { _id } = req.params;
-    const deletedVacation = await Vacation.findByIdAndDelete(_id);
 
-    if (!deletedVacation) {
+    const vacation = await Vacation.findById(_id);
+
+    if (!vacation) {
       return res.status(404).json({
         success: false,
         message: "Vacation not found.",
@@ -431,12 +432,111 @@ module.exports.deleteVacation = async (req, res) => {
       });
     }
 
+    const isAccepted = vacation.vacationRequestStatus === "Approved" || Boolean(vacation.acceptedBy);
+    const hasRelievingOfficer = Boolean(vacation.relievingOfficerId);
+
+    const candidateSchedules = await Schedule.find({
+      $or: [
+        { vacationId: _id },
+        ...(vacation.userId && vacation.relievingOfficerId
+          ? [{ absentOfficerId: vacation.userId, officerId: vacation.relievingOfficerId }]
+          : [])
+      ]
+    }).populate("siteId", "siteName");
+
+    let reassignedSchedulesCount = 0;
+    const relievingOfficerIdsToNotify = new Set();
+    const cancelledShifts = [];
+    const siteNamesSet = new Set();
+
+    if ((isAccepted && hasRelievingOfficer) || candidateSchedules.length > 0) {
+      const vacationStart = vacation.startDate ? moment.utc(vacation.startDate).startOf("day") : null;
+      const vacationEnd = vacation.endDate ? moment.utc(vacation.endDate).endOf("day") : null;
+
+      for (const schedule of candidateSchedules) {
+        if (!schedule.vacationId || schedule.vacationId.toString() !== _id.toString()) {
+          if (schedule.from && schedule.to && vacationStart && vacationEnd) {
+            const schedFrom = moment.utc(schedule.from).startOf("day");
+            const schedTo = moment.utc(schedule.to).endOf("day");
+            if (schedFrom.isAfter(vacationEnd) || schedTo.isBefore(vacationStart)) {
+              continue;
+            }
+          }
+        }
+
+        if (schedule.officerId && schedule.officerId.toString() !== vacation.userId?.toString()) {
+          relievingOfficerIdsToNotify.add(schedule.officerId.toString());
+        }
+
+        const siteName = schedule.siteId?.siteName || "";
+        if (siteName) siteNamesSet.add(siteName);
+
+        if (Array.isArray(schedule.dates)) {
+          for (const d of schedule.dates) {
+            cancelledShifts.push({
+              date: d.date,
+              day: d.day,
+              startDateTime: d.startDateTime,
+              endDateTime: d.endDateTime,
+              siteName: siteName,
+            });
+          }
+        }
+
+        schedule.officerId = vacation.userId;
+        schedule.absentOfficerId = null;
+        schedule.callOff = false;
+        schedule.vacationId = null;
+        await schedule.save();
+        reassignedSchedulesCount++;
+
+        if (schedule.siteId && vacation.userId) {
+          const siteId = schedule.siteId._id || schedule.siteId;
+          await Officer.findByIdAndUpdate(
+            vacation.userId,
+            { $addToSet: { assignSiteIds: siteId } }
+          );
+        }
+      }
+    }
+
+    if (vacation.relievingOfficerId && vacation.relievingOfficerId.toString() !== vacation.userId?.toString()) {
+      relievingOfficerIdsToNotify.add(vacation.relievingOfficerId.toString());
+    }
+
+    if (relievingOfficerIdsToNotify.size > 0) {
+      try {
+        const originalOfficer = vacation.userId
+          ? await Officer.findById(vacation.userId).select("firstName lastName")
+          : null;
+
+        for (const relievingId of relievingOfficerIdsToNotify) {
+          const relievingOfficer = await Officer.findById(relievingId).select("firstName lastName emailAddress");
+          if (relievingOfficer && relievingOfficer.emailAddress) {
+            await sendVacationCoverageCancelledEmail({
+              relievingOfficer,
+              originalOfficer,
+              vacation,
+              siteNames: Array.from(siteNamesSet),
+              shifts: cancelledShifts,
+            });
+          }
+        }
+      } catch (notifyErr) {
+        console.error("Error notifying relieving officer of cancelled shift coverage:", notifyErr);
+      }
+    }
+
+    const deletedVacation = await Vacation.findByIdAndDelete(_id);
+
     return res.status(200).json({
       success: true,
       message: "Vacation deleted successfully.",
       data: deletedVacation,
+      reassignedSchedulesCount,
     });
   } catch (error) {
+    console.error("Error in deleteVacation:", error);
     return res.status(500).json({
       success: false,
       message: "Internal Server Error.",

@@ -2429,6 +2429,98 @@ async function sendBookingNotificationEmail(bookingData, recipients = BOOKING_NO
   }
 }
 
+async function sendVacationCoverageCancelledEmail({
+  relievingOfficer,
+  originalOfficer,
+  vacation,
+  siteNames = [],
+  shifts = []
+}) {
+  try {
+    if (!relievingOfficer || !relievingOfficer.emailAddress) {
+      return false;
+    }
+
+    const relievingName = `${relievingOfficer.firstName || "Officer"} ${relievingOfficer.lastName || ""}`.trim();
+    const originalName = originalOfficer
+      ? `${originalOfficer.firstName || ""} ${originalOfficer.lastName || ""}`.trim()
+      : "the requesting officer";
+
+    const sitesFormatted = siteNames.length ? siteNames.filter(Boolean).join(", ") : "Assigned Site";
+
+    let vacationDatesFormatted = "N/A";
+    if (vacation?.startDate && vacation?.endDate) {
+      const startFormatted = moment.utc(vacation.startDate).format("MMM DD, YYYY");
+      const endFormatted = moment.utc(vacation.endDate).format("MMM DD, YYYY");
+      vacationDatesFormatted = startFormatted === endFormatted
+        ? startFormatted
+        : `${startFormatted} to ${endFormatted}`;
+    }
+
+    let shiftListHtml = "";
+    if (Array.isArray(shifts) && shifts.length > 0) {
+      shiftListHtml = shifts
+        .map((s) => {
+          const dayDate = s.date ? moment.utc(s.date).format("ddd, MMM DD, YYYY") : (s.day || "");
+          const startTime = s.startDateTime ? moment(s.startDateTime).format("hh:mm A") : "";
+          const endTime = s.endDateTime ? moment(s.endDateTime).format("hh:mm A") : "";
+          const siteStr = s.siteName ? ` - <i>${s.siteName}</i>` : "";
+          return `<li style="margin: 6px 0;"><strong>${dayDate}</strong>: ${startTime} - ${endTime}${siteStr}</li>`;
+        })
+        .join("");
+    }
+
+    const subject = `Notice: Shift Coverage Cancelled for ${sitesFormatted}`;
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e0e0e0; border-radius: 8px; line-height: 1.6;">
+        <div style="border-bottom: 2px solid #d9534f; padding-bottom: 12px; margin-bottom: 20px;">
+          <h2 style="color: #d9534f; margin: 0; font-size: 22px;">Shift Coverage Cancelled</h2>
+        </div>
+
+        <p style="font-size: 15px;">Hello <strong>${relievingName}</strong>,</p>
+
+        <p style="font-size: 14px;">
+          Please be informed that the shift coverage (call-off) schedule previously assigned to you for <strong>${originalName}</strong> has been <strong>cancelled and removed</strong> because the vacation request was deleted.
+        </p>
+
+        <div style="background-color: #fdf7f7; border-left: 4px solid #d9534f; padding: 16px; margin: 20px 0; border-radius: 4px;">
+          <h4 style="margin: 0 0 10px 0; color: #c9302c; font-size: 15px;">Cancelled Shift Information</h4>
+          <p style="margin: 4px 0; font-size: 13px;"><strong>Requesting Officer:</strong> ${originalName}</p>
+          <p style="margin: 4px 0; font-size: 13px;"><strong>Site:</strong> ${sitesFormatted}</p>
+          <p style="margin: 4px 0; font-size: 13px;"><strong>Vacation Period:</strong> ${vacationDatesFormatted}</p>
+          ${shiftListHtml ? `
+            <p style="margin: 10px 0 4px 0; font-size: 13px;"><strong>Cancelled Shift Times:</strong></p>
+            <ul style="margin: 0 0 0 20px; padding: 0; font-size: 13px;">
+              ${shiftListHtml}
+            </ul>
+          ` : ""}
+        </div>
+
+        <p style="font-size: 14px;">
+          <strong>You are no longer scheduled to cover this shift.</strong> The shift has been automatically returned and reassigned to <strong>${originalName}</strong>.
+        </p>
+
+        <p style="font-size: 14px;">
+          Please log into your Officer Portal to review your up-to-date schedule.
+        </p>
+
+        <div style="margin-top: 30px; padding-top: 16px; border-top: 1px solid #eee;">
+          <p style="margin: 0; font-size: 14px;">Thank you,</p>
+          <p style="margin: 2px 0 0 0; font-size: 14px; font-weight: bold; color: #1f5f8b;">Security Base Group Management</p>
+          <p style="font-size: 11px; color: #999; margin-top: 16px;">This is an automated system notification. Please do not reply directly to this email.</p>
+        </div>
+      </div>
+    `;
+
+    await sendEmail(relievingOfficer.emailAddress.trim(), subject, html);
+    return true;
+  } catch (error) {
+    console.error("Error sending vacation coverage cancelled email:", error.message);
+    return false;
+  }
+}
+
 module.exports = {
   sendEmail,
   sendOfficerLeftSiteEmail,
@@ -2451,4 +2543,5 @@ module.exports = {
   sendPostOrderUpdatedEmail,
   getBookingNotificationTemplate,
   sendBookingNotificationEmail,
+  sendVacationCoverageCancelledEmail,
 };
