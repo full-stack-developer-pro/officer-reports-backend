@@ -900,12 +900,27 @@ exports.exportLeads = async (req, res) => {
             req.query.reDownload === "true" ||
             req.body?.reDownload === true;
 
+        const industry = req.query.industry || req.body?.industry;
+        const city = req.query.city || req.body?.city;
+        const state = req.query.state || req.body?.state;
+
         const query = {};
 
         if (onlyDownloaded) {
             query.isDownloaded = true;
         } else if (!allowDownloaded) {
             query.isDownloaded = false;
+        }
+
+        // Apply industry, city, state filters
+        if (industry && typeof industry === "string" && industry.trim()) {
+            query.industry = new RegExp(industry.trim(), "i");
+        }
+        if (city && typeof city === "string" && city.trim()) {
+            query.city = new RegExp(city.trim(), "i");
+        }
+        if (state && typeof state === "string" && state.trim()) {
+            query.state = new RegExp(state.trim(), "i");
         }
 
         // Apply count range filter
@@ -932,11 +947,14 @@ exports.exportLeads = async (req, res) => {
                 success: false,
                 message: onlyDownloaded
                     ? "No downloaded entries found matching the requested criteria."
-                    : "No undownloaded entries found matching the requested count criteria. These entries may have already been downloaded or do not exist.",
+                    : "No undownloaded entries found matching the requested criteria. These entries may have already been downloaded or do not exist.",
                 criteria: {
                     fromCount: fromCount ? parseInt(fromCount) : null,
                     toCount: toCount ? parseInt(toCount) : null,
                     countRange: countRange || null,
+                    industry: industry || null,
+                    city: city || null,
+                    state: state || null,
                     onlyDownloaded,
                     onlyNotDownloaded: !allowDownloaded && !onlyDownloaded,
                 },
