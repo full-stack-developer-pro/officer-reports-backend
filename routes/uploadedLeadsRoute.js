@@ -44,6 +44,7 @@ app.post("/upload", optionalAuth, upload.any(), Controller.uploadLeads);
 app.post("/upload-file", optionalAuth, upload.any(), Controller.uploadLeads);
 
 app.get("/getAll", optionalAuth, Controller.getAllUploadedLeads);
+app.get("/filters", optionalAuth, Controller.getUploadedLeadFilterOptions);
 app.get("/get/:id", optionalAuth, Controller.getUploadedLeadById);
 app.post("/create", optionalAuth, Controller.createUploadedLead);
 app.put("/update/:id", optionalAuth, Controller.updateUploadedLead);

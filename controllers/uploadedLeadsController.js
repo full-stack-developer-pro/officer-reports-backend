@@ -552,6 +552,44 @@ exports.getAllUploadedLeads = async (req, res) => {
     }
 };
 
+exports.getUploadedLeadFilterOptions = async (req, res) => {
+    try {
+        const [cities, states, industries] = await Promise.all([
+            UploadedLead.distinct("city"),
+            UploadedLead.distinct("state"),
+            UploadedLead.distinct("industry"),
+        ]);
+
+        const getUniqueValues = (values) => {
+            const uniqueValues = new Map();
+            values.forEach((value) => {
+                if (typeof value !== "string") return;
+                const trimmedValue = value.trim();
+                if (trimmedValue && !uniqueValues.has(trimmedValue.toLowerCase())) {
+                    uniqueValues.set(trimmedValue.toLowerCase(), trimmedValue);
+                }
+            });
+            return Array.from(uniqueValues.values()).sort((a, b) => a.localeCompare(b));
+        };
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                city: getUniqueValues(cities),
+                state: getUniqueValues(states),
+                industry: getUniqueValues(industries),
+            },
+        });
+    } catch (error) {
+        console.error("Error in getUploadedLeadFilterOptions:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            error: error.message || error,
+        });
+    }
+};
+
 exports.getUploadedLeadById = async (req, res) => {
     try {
         const { id } = req.params;
