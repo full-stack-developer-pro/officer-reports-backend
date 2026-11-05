@@ -2525,6 +2525,7 @@ async function sendVacationCoverageAssignedEmail({
   relievingOfficer,
   originalOfficer,
   shifts = [],
+  vacation = {},
 }) {
   try {
     if (!relievingOfficer?.emailAddress?.trim()) {
@@ -2559,17 +2560,29 @@ async function sendVacationCoverageAssignedEmail({
       })
       .join("");
 
+    const vacationStart = vacation?.startDate
+      ? moment.utc(vacation.startDate).format("ddd, MMM DD, YYYY")
+      : "";
+    const vacationEnd = vacation?.endDate
+      ? moment.utc(vacation.endDate).format("ddd, MMM DD, YYYY")
+      : vacationStart;
+    const vacationStartTime = vacation?.startTime
+      ? moment(vacation.startTime, "HH:mm").format("hh:mm A")
+      : "";
+    const vacationEndTime = vacation?.endTime
+      ? moment(vacation.endTime, "HH:mm").format("hh:mm A")
+      : "";
+    const vacationInfo = vacationStart
+      ? `<p><strong>Vacation period:</strong> ${escapeHtml(vacationStart)}${vacationStartTime ? ` at ${escapeHtml(vacationStartTime)}` : ""} to ${escapeHtml(vacationEnd)}${vacationEndTime ? ` at ${escapeHtml(vacationEndTime)}` : ""}</p>`
+      : "";
     const subject = `Vacation Coverage Assigned for ${originalName}`;
     const html = `
       <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 24px; line-height: 1.6;">
         <h2 style="color: #1f5f8b;">Vacation Coverage Assignment</h2>
         <p>Hello <strong>${escapeHtml(relievingName)}</strong>,</p>
         <p>You have been assigned to cover the following shifts for <strong>${escapeHtml(originalName)}</strong>:</p>
-        ${
-          shiftList
-            ? `<ul>${shiftList}</ul>`
-            : "<p>Please review your Officer Portal for the shifts and site details assigned to you.</p>"
-        }
+        ${vacationInfo}
+        ${shiftList ? `<ul>${shiftList}</ul>` : "<p>Individual shift and site details are not available yet. Please review your Officer Portal for the latest schedule.</p>"}
         <p>Please review your schedule in the Officer Portal and contact management if any details need clarification.</p>
         <p>Thank you,<br><strong>Security Base Group Management</strong></p>
         <p style="font-size: 11px; color: #999;">This is an automated system notification. Please do not reply directly to this email.</p>

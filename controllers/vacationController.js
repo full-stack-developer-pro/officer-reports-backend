@@ -337,15 +337,45 @@ module.exports.updateStatus = async (req, res) => {
         //   1) Vacation is approved and relievingOfficerId is present
         //   2) A relievingOfficerId is supplied (assignment) regardless of status change
         const shouldNotify =
-          (vacationRequestStatus === "Approved" && updatedVacation.relievingOfficerId) ||
-          (!!req.body.relievingOfficerId);
-        if (shouldNotify) {
+          updatedVacation &&
+          ((vacationRequestStatus === "Approved" && updatedVacation.relievingOfficerId) ||
+            (!!req.body.relievingOfficerId));
+        if (updatedVacation && shouldNotify) {
           try {
+            const relievingOfficerId =
+              updatedVacation.relievingOfficerId?._id || updatedVacation.relievingOfficerId;
+            const assignedSchedules = relievingOfficerId
+              ? await Schedule.find({
+                vacationId: updatedVacation._id,
+                officerId: relievingOfficerId,
+              }).populate("siteId", "siteName address1 address2 city state postalCode")
+              : [];
+            const shifts = assignedSchedules.flatMap((schedule) => {
+              const site = schedule.siteId;
+              const siteAddress = site
+                ? [
+                  site.address1,
+                  site.address2,
+                  site.city,
+                  [site.state, site.postalCode].filter(Boolean).join(" "),
+                ]
+                  .filter(Boolean)
+                  .join(", ")
+                : "";
+
+              return schedule.dates.map((shift) => ({
+                startDateTime: shift.startDateTime,
+                endDateTime: shift.endDateTime,
+                siteName: site?.siteName,
+                siteAddress,
+              }));
+            });
+
             await sendVacationCoverageAssignedEmail({
               relievingOfficer: updatedVacation.relievingOfficerId,
               originalOfficer: updatedVacation.userId,
-              shifts: [], // no shift info needed for assignment notification
-              vacationId: updatedVacation._id,
+              shifts,
+              vacation: updatedVacation,
             });
           } catch (notifyError) {
             console.error('Error sending vacation coverage assignment email:', notifyError);
@@ -481,6 +511,7 @@ module.exports.updateStatus = async (req, res) => {
               relievingOfficer: officer,
               originalOfficer: updatedVacation.userId,
               shifts,
+              vacation: updatedVacation,
             });
           }
         } catch (notificationError) {
