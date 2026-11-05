@@ -52,11 +52,12 @@ async function calculateTotalMinutes(clientSiteId, firstClockEntry, lastClockEnt
     ? 0
     : Math.floor((lastClockEntry.outDate - firstClockEntry.inDate) / 60000);
 
-  if (site && site.excludeLunchBreakFromTimesheet) {
-    return Math.max(0, defaultTotalMinutes - 30);
-  } else {
-    return Math.max(0, defaultTotalMinutes);
-  }
+  const billableMinutes =
+    site && site.excludeLunchBreakFromTimesheet
+      ? Math.max(0, defaultTotalMinutes - 30)
+      : Math.max(0, defaultTotalMinutes);
+
+  return Math.round(billableMinutes / 60) * 60;
 }
 
 async function createOrUpdateTimeSheet({ userId, clientSiteId, endClock }) {
