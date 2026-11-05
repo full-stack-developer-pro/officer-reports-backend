@@ -2521,6 +2521,69 @@ async function sendVacationCoverageCancelledEmail({
   }
 }
 
+async function sendVacationCoverageAssignedEmail({
+  relievingOfficer,
+  originalOfficer,
+  shifts = [],
+}) {
+  try {
+    if (!relievingOfficer?.emailAddress?.trim()) {
+      return false;
+    }
+
+    const escapeHtml = (value) =>
+      String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    const relievingName =
+      `${relievingOfficer.firstName || "Officer"} ${relievingOfficer.lastName || ""}`.trim();
+    const originalName =
+      `${originalOfficer?.firstName || ""} ${originalOfficer?.lastName || ""}`.trim() ||
+      "the requesting officer";
+    const shiftList = shifts
+      .map((shift) => {
+        const shiftDate = moment.utc(shift.startDateTime).format("ddd, MMM DD, YYYY");
+        const startTime = moment(shift.startDateTime).format("hh:mm A");
+        const endTime = moment(shift.endDateTime).format("hh:mm A");
+        const site = shift.siteName
+          ? `<strong>${escapeHtml(shift.siteName)}</strong>`
+          : "Assigned Site";
+        const siteAddress = shift.siteAddress
+          ? ` — ${escapeHtml(shift.siteAddress)}`
+          : "";
+
+        return `<li><strong>${shiftDate}</strong>: ${startTime} - ${endTime} at ${site}${siteAddress}</li>`;
+      })
+      .join("");
+
+    const subject = `Vacation Coverage Assigned for ${originalName}`;
+    const html = `
+      <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 24px; line-height: 1.6;">
+        <h2 style="color: #1f5f8b;">Vacation Coverage Assignment</h2>
+        <p>Hello <strong>${escapeHtml(relievingName)}</strong>,</p>
+        <p>You have been assigned to cover the following shifts for <strong>${escapeHtml(originalName)}</strong>:</p>
+        ${
+          shiftList
+            ? `<ul>${shiftList}</ul>`
+            : "<p>Please review your Officer Portal for the shifts and site details assigned to you.</p>"
+        }
+        <p>Please review your schedule in the Officer Portal and contact management if any details need clarification.</p>
+        <p>Thank you,<br><strong>Security Base Group Management</strong></p>
+        <p style="font-size: 11px; color: #999;">This is an automated system notification. Please do not reply directly to this email.</p>
+      </div>
+    `;
+
+    await sendEmail(relievingOfficer.emailAddress.trim(), subject, html);
+    return true;
+  } catch (error) {
+    console.error("Error sending vacation coverage assignment email:", error.message);
+    return false;
+  }
+}
+
 module.exports = {
   sendEmail,
   sendOfficerLeftSiteEmail,
@@ -2544,4 +2607,5 @@ module.exports = {
   getBookingNotificationTemplate,
   sendBookingNotificationEmail,
   sendVacationCoverageCancelledEmail,
+  sendVacationCoverageAssignedEmail,
 };

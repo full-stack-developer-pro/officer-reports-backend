@@ -4,7 +4,11 @@ const Officer = require("../models/officersModel");
 const response = require("../services/response");
 const moment = require("moment");
 const mongoose = require("mongoose");
-const { sendVacationRequestNotification, sendVacationCoverageCancelledEmail } = require("../services/emailService");
+const {
+  sendVacationRequestNotification,
+  sendVacationCoverageCancelledEmail,
+  sendVacationCoverageAssignedEmail,
+} = require("../services/emailService");
 
 module.exports.vacationRequestCreate = async (req, res) => {
   try {
@@ -352,7 +356,10 @@ module.exports.updateStatus = async (req, res) => {
       const vacationStart = moment.utc(startDate).startOf("day");
       const vacationEnd = moment.utc(endDate).endOf("day");
 
-      const schedules = await Schedule.find({ officerId: userId });
+      const schedules = await Schedule.find({ officerId: userId }).populate(
+        "siteId",
+        "siteName address1 address2 city state postalCode"
+      );
 
       const hasTime = Boolean(startTime && endTime);
 
@@ -383,7 +390,10 @@ module.exports.updateStatus = async (req, res) => {
         } else {
           updatedDates = schedule.dates.filter((d) => {
             const slotDate = moment.utc(d.date || d.startDateTime).startOf("day");
-            return slotDate.isBefore(vacationStart, "day") || slotDate.isAfter(vacationEnd, "day");
+            const isCovered =
+              slotDate.isSameOrAfter(vacationStart, "day") &&
+              slotDate.isSameOrBefore(vacationEnd, "day");
+            return !isCovered;
           });
         }
 
@@ -399,6 +409,64 @@ module.exports.updateStatus = async (req, res) => {
         schedule.to = updatedDates[updatedDates.length - 1].date || updatedDates[updatedDates.length - 1].startDateTime;
 
         await schedule.save();
+      }
+
+      const originalOfficerId = updatedVacation.userId?._id || updatedVacation.userId;
+      if (
+        vacationRequestStatus === "Approved" &&
+        originalOfficerId
+      ) {
+        try {
+          const assignedSchedules = await Schedule.find({
+            vacationId: updatedVacation._id,
+            officerId: { $ne: originalOfficerId },
+          })
+            .populate("officerId", "firstName lastName emailAddress")
+            .populate("siteId", "siteName address1 address2 city state postalCode");
+          const shiftsByOfficer = new Map();
+
+          for (const schedule of assignedSchedules) {
+            const officer = schedule.officerId;
+            if (!officer?._id) continue;
+
+            const officerId = officer._id.toString();
+            if (!shiftsByOfficer.has(officerId)) {
+              shiftsByOfficer.set(officerId, { officer, shifts: [] });
+            }
+
+            const site = schedule.siteId;
+            const siteAddress = site
+              ? [
+                  site.address1,
+                  site.address2,
+                  site.city,
+                  [site.state, site.postalCode].filter(Boolean).join(" "),
+                ]
+                  .filter(Boolean)
+                  .join(", ")
+              : "";
+
+            for (const shift of schedule.dates) {
+              shiftsByOfficer.get(officerId).shifts.push({
+                startDateTime: shift.startDateTime,
+                endDateTime: shift.endDateTime,
+                siteName: site?.siteName,
+                siteAddress,
+              });
+            }
+          }
+
+          for (const { officer, shifts } of shiftsByOfficer.values()) {
+            if (!shifts.length) continue;
+            await sendVacationCoverageAssignedEmail({
+              relievingOfficer: officer,
+              originalOfficer: updatedVacation.userId,
+              shifts,
+            });
+          }
+        } catch (notificationError) {
+          console.error("Error retrieving assigned vacation coverage schedules:", notificationError);
+        }
       }
     }
 

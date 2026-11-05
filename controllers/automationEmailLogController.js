@@ -4,7 +4,10 @@ const Vacation = require("../models/vacationRequestModel");
 const populateVacationCoverageLog = (query) =>
     query
         .populate("officerId", "firstName lastName employeeNumber emailAddress")
-        .populate("siteId", "siteName")
+        .populate(
+            "siteId",
+            "siteName address1 address2 city state postalCode geofenceCenter"
+        )
         .populate("vacationId");
 
 module.exports.getVacationCoverageLogsByOfficer = async (req, res) => {
