@@ -288,7 +288,7 @@ module.exports.updateStatus = async (req, res) => {
 
     const updateData = { ...req.body };
 
-    if (vacationRequestStatus === "Approved") {
+    if (vacationRequestStatus === "Approved" || vacationRequestStatus === undefined) {
       const authUser = req.info;
       const isAdminRole = authUser && ["admin", "superadmin", "leadAdmin"].includes(authUser.role);
       const isOfficerRole = authUser && authUser.role === "officer";
@@ -301,7 +301,7 @@ module.exports.updateStatus = async (req, res) => {
         }
       }
 
-      if (!updateData.acceptedBy && authUser?._id) {
+      if ((vacationRequestStatus === undefined || !updateData.acceptedBy) && authUser?._id) {
         updateData.acceptedBy = authUser._id;
       }
 
