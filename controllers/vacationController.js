@@ -332,7 +332,26 @@ module.exports.updateStatus = async (req, res) => {
       .populate("relievingOfficerId", "firstName lastName emailAddress phoneNumber")
       .populate("acceptedBy", "firstName lastName emailAddress phoneNumber role");
 
-    if (!updatedVacation) {
+            // Send notification to the relieving officer whenever a relieving officer is assigned
+        // Covers two cases:
+        //   1) Vacation is approved and relievingOfficerId is present
+        //   2) A relievingOfficerId is supplied (assignment) regardless of status change
+        const shouldNotify =
+          (vacationRequestStatus === "Approved" && updatedVacation.relievingOfficerId) ||
+          (!!req.body.relievingOfficerId);
+        if (shouldNotify) {
+          try {
+            await sendVacationCoverageAssignedEmail({
+              relievingOfficer: updatedVacation.relievingOfficerId,
+              originalOfficer: updatedVacation.userId,
+              shifts: [], // no shift info needed for assignment notification
+              vacationId: updatedVacation._id,
+            });
+          } catch (notifyError) {
+            console.error('Error sending vacation coverage assignment email:', notifyError);
+          }
+        }
+        if (!updatedVacation) {
       const existingVacation = await Vacation.findById(_id).select("vacationRequestStatus");
 
       if (existingVacation?.vacationRequestStatus === "Approved") {
@@ -437,13 +456,13 @@ module.exports.updateStatus = async (req, res) => {
             const site = schedule.siteId;
             const siteAddress = site
               ? [
-                  site.address1,
-                  site.address2,
-                  site.city,
-                  [site.state, site.postalCode].filter(Boolean).join(" "),
-                ]
-                  .filter(Boolean)
-                  .join(", ")
+                site.address1,
+                site.address2,
+                site.city,
+                [site.state, site.postalCode].filter(Boolean).join(" "),
+              ]
+                .filter(Boolean)
+                .join(", ")
               : "";
 
             for (const shift of schedule.dates) {
