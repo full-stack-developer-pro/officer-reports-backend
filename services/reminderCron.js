@@ -514,7 +514,7 @@ async function processSecurityGuardJobApplicationsReminders(currentMoment) {
             );
 
             await sendEmail(
-                ["sales@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
+                ["careers@securitybasegroup.com", "gurleenkaur58881@gmail.com"],
                 `Security Guard Reminder - ${item.firstName} ${item.lastName}`,
                 html
             );
