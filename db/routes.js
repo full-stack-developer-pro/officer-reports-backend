@@ -59,6 +59,7 @@ module.exports.set_routes = (app) => {
   const openEmailLeads = require("../routes/openEmailLeadsRoute");
   const sentEmailLeads = require("../routes/sentEmailLeadsRoute");
   const contract = require("../routes/contractRoute");
+  const automatedContract = require("../routes/automatedContractRoute");
   const booking = require("../routes/bookingRoute");
   const emailRoute = require("../routes/emailRoute");
   const sendgridWebhooks = require("../routes/sendgridWebhookRoute");
@@ -136,6 +137,7 @@ module.exports.set_routes = (app) => {
   app.use("/api/open-email-leads", openEmailLeads);
   app.use("/api/sent-email-leads", sentEmailLeads);
   app.use("/api/contract", contract);
+  app.use("/api/automated-contracts", automatedContract);
   app.use("/api/booking", booking);
   app.use("/api/email", emailRoute);
   app.use("/api/sendgrid", sendgridWebhooks);
