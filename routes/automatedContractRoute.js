@@ -12,7 +12,7 @@ router.post(
     Controller.createAutomatedContract
 );
 router.get("/getAll", checkUserAuth, Controller.getAllAutomatedContracts);
-router.get("/get/:id", checkUserAuth, Controller.getAutomatedContractById);
+router.get("/get/:id", Controller.getAutomatedContractById);
 router.put(
     "/update/:id",
     upload.fields([{ name: "oldPdf", maxCount: 1 }, { name: "signedPdf", maxCount: 1 }]),
