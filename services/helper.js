@@ -57,7 +57,12 @@ async function calculateTotalMinutes(clientSiteId, firstClockEntry, lastClockEnt
       ? Math.max(0, defaultTotalMinutes - 30)
       : Math.max(0, defaultTotalMinutes);
 
-  return Math.round(billableMinutes / 60) * 60;
+  const fullHours = Math.floor(billableMinutes / 60);
+  const remainingMinutes = billableMinutes % 60;
+
+  return remainingMinutes === 59
+    ? (fullHours + 1) * 60
+    : billableMinutes;
 }
 
 async function createOrUpdateTimeSheet({ userId, clientSiteId, endClock }) {
