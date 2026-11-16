@@ -50,7 +50,8 @@ async function calculateTotalMinutes(clientSiteId, firstClockEntry, lastClockEnt
 
   const defaultTotalMinutes = (!firstClockEntry || !lastClockEntry || !firstClockEntry.inDate || !lastClockEntry.outDate)
     ? 0
-    : Math.floor((lastClockEntry.outDate - firstClockEntry.inDate) / 60000);
+    : Math.floor(lastClockEntry.outDate.getTime() / 60000) -
+      Math.floor(firstClockEntry.inDate.getTime() / 60000);
 
   const billableMinutes =
     site && site.excludeLunchBreakFromTimesheet
