@@ -70,6 +70,10 @@ const officersSchema = new mongoose.Schema(
       enum: ["Allied", "West Coast"],
       default: null,
     },
+    teamMemberRole: {
+      type: String,
+      default: null,
+    },
     role: {
       type: String,
       enum: [

@@ -4,7 +4,7 @@ const bcryptService = require("../services/bcryptService");
 module.exports.createTeamMember = async (req, res) => {
   try {
     const userName = (req.body.userName || req.body.username || "").trim();
-    const { password, confirmPassword } = req.body;
+    const { password, confirmPassword, teamMemberRole } = req.body;
 
     if (!userName || !password) {
       return res.status(400).json({
@@ -37,6 +37,7 @@ module.exports.createTeamMember = async (req, res) => {
       userName,
       password: hashedPassword,
       role: "teammember",
+      teamMemberRole: teamMemberRole || "teammember",
       adminId: req.info?._id || null,
       isActive: true,
     });
@@ -65,7 +66,7 @@ module.exports.createTeamMember = async (req, res) => {
 
 module.exports.getAllTeamMembers = async (req, res) => {
   try {
-    const { isActive, search, page = 1, limit = 50 } = req.query;
+    const { isActive, search, teamMemberRole, page = 1, limit = 50 } = req.query;
 
     const query = {
       role: "teammember",
@@ -73,6 +74,10 @@ module.exports.getAllTeamMembers = async (req, res) => {
 
     if (typeof isActive !== "undefined" && isActive !== "") {
       query.isActive = isActive === "true" || isActive === true;
+    }
+
+    if (teamMemberRole && teamMemberRole.trim()) {
+      query.teamMemberRole = teamMemberRole.trim();
     }
 
     if (search && search.trim()) {
@@ -151,7 +156,7 @@ module.exports.getTeamMemberById = async (req, res) => {
 module.exports.updateTeamMember = async (req, res) => {
   try {
     const { id } = req.params;
-    const { password, isActive } = req.body;
+    const { password, isActive, teamMemberRole } = req.body;
     const userName = (req.body.userName || req.body.username || "").trim();
 
     const user = await Officer.findOne({
@@ -188,6 +193,10 @@ module.exports.updateTeamMember = async (req, res) => {
 
     if (typeof isActive !== "undefined") {
       user.isActive = isActive === true || isActive === "true";
+    }
+
+    if (typeof teamMemberRole !== "undefined") {
+      user.teamMemberRole = teamMemberRole && teamMemberRole.trim() ? teamMemberRole.trim() : null;
     }
 
     const updatedUser = await user.save();
