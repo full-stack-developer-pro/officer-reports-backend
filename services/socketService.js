@@ -4,6 +4,38 @@ const Chat = require('../models/chatModel');
 const jwt = require("jsonwebtoken");
 const User = require("../models/officersModel");
 const ActiveSession = require('../models/activeStatusModel');
+const roleChat = require("./roleChatService");
+const NotificationService = require("./notificationService");
+const ROLE_CHAT_NOTIFICATION_LINK = "https://sbg-activity-panel.vercel.app/";
+
+async function sendRoleChatPushNotification({
+  sender,
+  recipientId,
+  messageId,
+  isFile,
+}) {
+  const senderName =
+    [sender.firstName, sender.lastName].filter(Boolean).join(" ") ||
+    sender.userName ||
+    "A user";
+
+  try {
+    await NotificationService.sendToMultipleUsers(
+      [recipientId],
+      `New message from ${senderName}`,
+      isFile ? "Sent you a file." : "Sent you a message.",
+      {
+        type: "role_chat",
+        messageId: messageId.toString(),
+        peerId: sender._id.toString(),
+        messageType: isFile ? "file" : "text",
+      },
+      ROLE_CHAT_NOTIFICATION_LINK
+    );
+  } catch (error) {
+    console.error("Error sending role chat push notification:", error);
+  }
+}
 
 class SocketService {
   constructor(server) {
@@ -12,6 +44,7 @@ class SocketService {
         origin: [
           "https://officer-panel.vercel.app",
           "https://officer-apps.vercel.app",
+          "https://sbg-activity-panel.vercel.app"
         ],
         methods: ["GET", "POST", "PUT", "DELETE"],
         credentials: true
@@ -24,32 +57,33 @@ class SocketService {
 
   setupSocketEvents() {
 
-    // this.io.use(async (socket, next) => {
-    //   try {
-    //     const token = socket.handshake.auth.token;
+    this.io.use(async (socket, next) => {
+      const providedToken = socket.handshake.auth?.token;
 
-    //     if (!token) {
-    //       return next(new Error("Authentication required"));
-    //     }
+      if (!providedToken || typeof providedToken !== "string") {
+        return next();
+      }
 
-    //     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      try {
+        const token = providedToken.replace(/^Bearer\s+/i, "");
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const user = await User.findById(decoded._id).select("_id role isActive");
 
-    //     const user = await User.findById(decoded.id);
+        if (!user || user.isActive === false) {
+          socket.roleChatAuthError = "Authenticated user not found or inactive.";
+          return next();
+        }
 
-    //     if (!user) {
-    //       return next(new Error("User not found"));
-    //     }
-
-    //     socket.user = {
-    //       id: user._id.toString(),
-    //       role: user.role
-    //     };
-
-    //     next();
-    //   } catch (err) {
-    //     next(new Error("Invalid token"));
-    //   }
-    // });
+        socket.user = {
+          id: user._id.toString(),
+          role: user.role,
+        };
+        return next();
+      } catch (error) {
+        socket.roleChatAuthError = "Invalid authentication token.";
+        return next();
+      }
+    });
 
     this.io.on('connection', (socket) => {
 
@@ -313,6 +347,162 @@ class SocketService {
         }
       });
 
+      socket.on("role-chat:join", async (payload = {}) => {
+        try {
+          if (!socket.user) {
+            socket.emit("role-chat:error", {
+              message:
+                socket.roleChatAuthError ||
+                "Authentication is required for role chat.",
+            });
+            return;
+          }
+
+          const { peerId } = payload || {};
+          await roleChat.getParticipants(socket.user.id, peerId);
+          socket.join(roleChat.getConversationRoom(socket.user.id, peerId));
+        } catch (error) {
+          if (!error.status) {
+            console.error("Error joining role chat:", error);
+          }
+          socket.emit("role-chat:error", {
+            message: error.status ? error.message : "Unable to join this chat.",
+          });
+        }
+      });
+
+      socket.on("role-chat:send-message", async (payload = {}) => {
+        try {
+          if (!socket.user) {
+            socket.emit("role-chat:error", {
+              message:
+                socket.roleChatAuthError ||
+                "Authentication is required for role chat.",
+            });
+            return;
+          }
+
+          const { peerId, message } = payload || {};
+          if (typeof message !== "string" || !message.trim()) {
+            socket.emit("role-chat:error", {
+              message: "A non-empty message is required.",
+            });
+            return;
+          }
+
+          const { firstUser: sender } = await roleChat.getParticipants(
+            socket.user.id,
+            peerId
+          );
+          const savedMessage = await Chat.create({
+            from: socket.user.id,
+            to: peerId,
+            message: message.trim(),
+          });
+          const room = roleChat.getConversationRoom(socket.user.id, peerId);
+
+          this.io.to(room).emit("role-chat:message", savedMessage);
+          await sendRoleChatPushNotification({
+            sender,
+            recipientId: peerId,
+            messageId: savedMessage._id,
+            isFile: false,
+          });
+        } catch (error) {
+          if (!error.status) {
+            console.error("Error sending role chat message:", error);
+          }
+          socket.emit("role-chat:error", {
+            message: error.status ? error.message : "Unable to send message.",
+          });
+        }
+      });
+
+      socket.on("role-chat:send-file", async (payload = {}) => {
+        try {
+          if (!socket.user) {
+            socket.emit("role-chat:error", {
+              message:
+                socket.roleChatAuthError ||
+                "Authentication is required for role chat.",
+            });
+            return;
+          }
+
+          const { peerId, file } = payload || {};
+          if (typeof file !== "string" || !file.trim()) {
+            socket.emit("role-chat:error", {
+              message: "A file URL is required.",
+            });
+            return;
+          }
+
+          const { firstUser: sender } = await roleChat.getParticipants(
+            socket.user.id,
+            peerId
+          );
+          const savedMessage = await Chat.create({
+            from: socket.user.id,
+            to: peerId,
+            file: file.trim(),
+          });
+          const room = roleChat.getConversationRoom(socket.user.id, peerId);
+
+          this.io.to(room).emit("role-chat:message", savedMessage);
+          await sendRoleChatPushNotification({
+            sender,
+            recipientId: peerId,
+            messageId: savedMessage._id,
+            isFile: true,
+          });
+        } catch (error) {
+          if (!error.status) {
+            console.error("Error sending role chat file:", error);
+          }
+          socket.emit("role-chat:error", {
+            message: error.status ? error.message : "Unable to send file.",
+          });
+        }
+      });
+
+      socket.on("role-chat:mark-read", async (payload = {}) => {
+        try {
+          if (!socket.user) {
+            socket.emit("role-chat:error", {
+              message:
+                socket.roleChatAuthError ||
+                "Authentication is required for role chat.",
+            });
+            return;
+          }
+
+          const { peerId } = payload || {};
+          await roleChat.getParticipants(socket.user.id, peerId);
+          await Chat.updateMany(
+            {
+              from: peerId,
+              to: socket.user.id,
+              isRead: false,
+            },
+            { $set: { isRead: true } }
+          );
+
+          this.io
+            .to(roleChat.getConversationRoom(socket.user.id, peerId))
+            .emit("role-chat:messages-read", {
+              from: peerId,
+              to: socket.user.id,
+            });
+        } catch (error) {
+          if (!error.status) {
+            console.error("Error marking role chat messages as read:", error);
+          }
+          socket.emit("role-chat:error", {
+            message: error.status ? error.message : "Unable to mark messages as read.",
+          });
+        }
+      });
+
       socket.on('disconnect', () => {
         this.handleOfficerDisconnect(socket.id);
       });
@@ -413,5 +603,39 @@ module.exports.fileSend = async (req, res) => {
     });
   } catch (err) {
     return res.status(500).json({ message: "File upload failed, Internal Server Error" });
+  }
+};
+
+module.exports.getRoleChatMessages = async (req, res) => {
+  try {
+    const { peerId } = req.params;
+    await roleChat.getParticipants(req.info._id, peerId);
+
+    const messages = await Chat.find({
+      $or: [
+        { from: req.info._id, to: peerId },
+        { from: peerId, to: req.info._id },
+      ],
+    })
+      .sort({ createdAt: 1 })
+      .populate("from to", "firstName lastName userName role");
+
+    return res.status(200).json({
+      success: true,
+      messages,
+    });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    console.error("Error fetching role chat messages:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
   }
 };
