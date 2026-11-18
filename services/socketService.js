@@ -609,20 +609,62 @@ module.exports.fileSend = async (req, res) => {
 module.exports.getRoleChatMessages = async (req, res) => {
   try {
     const { peerId } = req.params;
+    const { page, limit } = req.query;
     await roleChat.getParticipants(req.info._id, peerId);
 
-    const messages = await Chat.find({
+    const filter = {
       $or: [
         { from: req.info._id, to: peerId },
         { from: peerId, to: req.info._id },
       ],
-    })
+    };
+
+    const totalMessages = await Chat.countDocuments(filter);
+
+    if (limit) {
+      const limitNum = Math.max(1, parseInt(limit, 10) || 40);
+      const pageNum = Math.max(1, parseInt(page, 10) || 1);
+      const skip = (pageNum - 1) * limitNum;
+
+      // Fetch newest messages first (descending), skip/limit, then reverse to chronological order
+      const rawMessages = await Chat.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limitNum)
+        .populate("from to", "firstName lastName userName role")
+        .lean();
+
+      const messages = rawMessages.reverse();
+      const hasMore = skip + rawMessages.length < totalMessages;
+
+      return res.status(200).json({
+        success: true,
+        messages,
+        pagination: {
+          total: totalMessages,
+          page: pageNum,
+          limit: limitNum,
+          hasMore,
+          totalPages: Math.ceil(totalMessages / limitNum),
+        },
+      });
+    }
+
+    // Default: fetch all if no limit specified
+    const messages = await Chat.find(filter)
       .sort({ createdAt: 1 })
       .populate("from to", "firstName lastName userName role");
 
     return res.status(200).json({
       success: true,
       messages,
+      pagination: {
+        total: totalMessages,
+        page: 1,
+        limit: totalMessages,
+        hasMore: false,
+        totalPages: 1,
+      },
     });
   } catch (error) {
     if (error.status) {
