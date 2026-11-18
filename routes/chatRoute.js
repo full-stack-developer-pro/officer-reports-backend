@@ -7,6 +7,7 @@ const upload = require('../services/multerService');
 
 
 app.get('/get', checkUserAuth, Socket.getChatBetweenUsers); 
+app.get('/unread-counts', checkUserAuth, Socket.getUnreadCounts);
 app.get('/role-messages/:peerId', checkUserAuth, Socket.getRoleChatMessages);
 app.post('/file-send', checkUserAuth, upload.single("file"), Socket.fileSend);
 

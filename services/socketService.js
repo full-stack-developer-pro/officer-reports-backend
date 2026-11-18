@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const socketIO = require('socket.io');
 const ClockInOut = require('../models/clockInOutModel');
 const Chat = require('../models/chatModel');
@@ -6,7 +7,7 @@ const User = require("../models/officersModel");
 const ActiveSession = require('../models/activeStatusModel');
 const roleChat = require("./roleChatService");
 const NotificationService = require("./notificationService");
-const ROLE_CHAT_NOTIFICATION_LINK = "https://sbg-activity-panel.vercel.app/";
+const ROLE_CHAT_NOTIFICATION_LINK = process.env.ROLE_CHAT_NOTIFICATION_LINK || "https://sbg-activity-panel.vercel.app/chat";
 
 async function sendRoleChatPushNotification({
   sender,
@@ -86,6 +87,18 @@ class SocketService {
     });
 
     this.io.on('connection', (socket) => {
+
+      if (socket.user?.id) {
+        socket.join(`user_${socket.user.id}`);
+        socket.join(`user-${socket.user.id}`);
+      }
+
+      socket.on('user-join', (userId) => {
+        if (userId) {
+          socket.join(`user_${userId}`);
+          socket.join(`user-${userId}`);
+        }
+      });
 
       socket.on('admin-join', () => {
         socket.join('admin-room');
@@ -399,9 +412,19 @@ class SocketService {
             to: peerId,
             message: message.trim(),
           });
+          const populatedMessage = await Chat.findById(savedMessage._id)
+            .populate("from to", "firstName lastName userName role");
+
           const room = roleChat.getConversationRoom(socket.user.id, peerId);
 
-          this.io.to(room).emit("role-chat:message", savedMessage);
+          this.io
+            .to(room)
+            .to(`user_${peerId}`)
+            .to(`user-${peerId}`)
+            .to(`user_${socket.user.id}`)
+            .to(`user-${socket.user.id}`)
+            .emit("role-chat:message", populatedMessage || savedMessage);
+
           await sendRoleChatPushNotification({
             sender,
             recipientId: peerId,
@@ -446,9 +469,19 @@ class SocketService {
             to: peerId,
             file: file.trim(),
           });
+          const populatedMessage = await Chat.findById(savedMessage._id)
+            .populate("from to", "firstName lastName userName role");
+
           const room = roleChat.getConversationRoom(socket.user.id, peerId);
 
-          this.io.to(room).emit("role-chat:message", savedMessage);
+          this.io
+            .to(room)
+            .to(`user_${peerId}`)
+            .to(`user-${peerId}`)
+            .to(`user_${socket.user.id}`)
+            .to(`user-${socket.user.id}`)
+            .emit("role-chat:message", populatedMessage || savedMessage);
+
           await sendRoleChatPushNotification({
             sender,
             recipientId: peerId,
@@ -489,6 +522,10 @@ class SocketService {
 
           this.io
             .to(roleChat.getConversationRoom(socket.user.id, peerId))
+            .to(`user_${peerId}`)
+            .to(`user-${peerId}`)
+            .to(`user_${socket.user.id}`)
+            .to(`user-${socket.user.id}`)
             .emit("role-chat:messages-read", {
               from: peerId,
               to: socket.user.id,
@@ -678,6 +715,77 @@ module.exports.getRoleChatMessages = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Internal Server Error",
+    });
+  }
+};
+
+module.exports.getUnreadCounts = async (req, res) => {
+  try {
+    const userId = new mongoose.Types.ObjectId(req.info._id);
+
+    const conversations = await Chat.aggregate([
+      {
+        $match: {
+          $or: [{ from: userId }, { to: userId }]
+        }
+      },
+      {
+        $sort: { createdAt: -1 }
+      },
+      {
+        $group: {
+          _id: {
+            $cond: [{ $eq: ["$from", userId] }, "$to", "$from"]
+          },
+          lastMessage: { $first: "$message" },
+          lastFile: { $first: "$file" },
+          lastCreatedAt: { $first: "$createdAt" },
+          lastSender: { $first: "$from" },
+          unreadCount: {
+            $sum: {
+              $cond: [
+                { $and: [{ $eq: ["$to", userId] }, { $eq: ["$isRead", false] }] },
+                1,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        $sort: { lastCreatedAt: -1 }
+      }
+    ]);
+
+    let totalUnread = 0;
+    const unreadMap = {};
+    const conversationsMap = {};
+
+    conversations.forEach((item) => {
+      const peerIdStr = item._id.toString();
+      totalUnread += item.unreadCount || 0;
+      unreadMap[peerIdStr] = item.unreadCount || 0;
+      conversationsMap[peerIdStr] = {
+        lastMessage: item.lastMessage || (item.lastFile ? "Attachment" : ""),
+        lastFile: item.lastFile || null,
+        lastCreatedAt: item.lastCreatedAt,
+        lastSender: item.lastSender ? item.lastSender.toString() : null,
+        unreadCount: item.unreadCount || 0,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      totalUnread,
+      unreadMap,
+      conversations: conversationsMap,
+    });
+  } catch (error) {
+    console.error("Error fetching unread counts:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message,
     });
   }
 };
