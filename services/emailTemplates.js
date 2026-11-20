@@ -2912,6 +2912,38 @@ const automatedContractEmailTemplate = (signingLink) => ({
     `,
 });
 
+const automatedPaymentPdfEmailTemplate = (signingLink) => ({
+    subject: "Action requested: Please review and sign your payment document",
+    text: [
+        "Hello,",
+        "",
+        "Please review the attached payment document. When you are ready, use the secure link below to review and sign it:",
+        "",
+        signingLink,
+        "",
+        "The payment document is also attached for your reference.",
+        "",
+        "Kind regards,",
+        "Security Base Group",
+    ].join("\n"),
+    html: `
+        <div style="margin:0;padding:32px 16px;background-color:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#263238;">
+            <div style="max-width:600px;margin:0 auto;padding:32px;background-color:#ffffff;border:1px solid #e1e6eb;border-radius:8px;">
+                <h1 style="margin:0 0 24px;font-size:22px;line-height:1.3;color:#173b57;">Payment document review and signature requested</h1>
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Hello,</p>
+                <p style="margin:0 0 24px;font-size:15px;line-height:1.6;">Please review the attached payment document. When you are ready, use the secure link below to review and sign it.</p>
+                <p style="margin:0 0 24px;text-align:center;">
+                    <a href="${escapeHtml(signingLink)}" style="display:inline-block;padding:13px 22px;background-color:#1769aa;border-radius:4px;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;">Review and sign payment document</a>
+                </p>
+                <p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#52616b;">If the button does not work, copy and paste this link into your browser:</p>
+                <p style="margin:0 0 24px;font-size:13px;line-height:1.6;word-break:break-all;"><a href="${escapeHtml(signingLink)}" style="color:#1769aa;">${escapeHtml(signingLink)}</a></p>
+                <p style="margin:0 0 24px;font-size:14px;line-height:1.6;">The payment document is attached for your reference.</p>
+                <p style="margin:0;font-size:14px;line-height:1.6;">Kind regards,<br><strong>Security Base Group</strong></p>
+            </div>
+        </div>
+    `,
+});
+
 module.exports = {
     dailyActivityTemplate,
     incidentReportTemplate,
@@ -2939,4 +2971,5 @@ module.exports = {
     populateSecurityGuardTemplate,
     SECURITY_GUARD_REMINDER_TEMPLATE,
     automatedContractEmailTemplate,
+    automatedPaymentPdfEmailTemplate,
 };

@@ -1,22 +1,33 @@
 const AutomatedContract = require("../models/automatedContractModel");
 const axios = require("axios");
 const sendgridService = require("../services/sendgridService");
-const { automatedContractEmailTemplate } = require("../services/emailTemplates");
+const {
+    automatedContractEmailTemplate,
+    automatedPaymentPdfEmailTemplate,
+} = require("../services/emailTemplates");
 
-const editableFields = ["oldPdf", "signedPdf", "recipients", "clientSigned", "signedDate"];
+const editableFields = [
+    "oldPdf",
+    "paymentPdf",
+    "signedPdf",
+    "recipients",
+    "clientSigned",
+    "signedDate",
+    "includePaymentPages",
+];
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const getPdfAttachment = async (pdfUrl) => {
+const getPdfAttachment = async (pdfUrl, fieldName = "oldPdf", filename = "contract.pdf") => {
     let url;
     try {
         url = new URL(pdfUrl);
-    } catch (error) {
-        throw new Error("oldPdf must be a Cloudinary PDF URL.");
+    } catch {
+        throw new Error(`${fieldName} must be a Cloudinary PDF URL.`);
     }
 
     if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com" || !url.pathname.includes("/raw/upload/")) {
-        throw new Error("oldPdf must be a Cloudinary PDF URL.");
+        throw new Error(`${fieldName} must be a Cloudinary PDF URL.`);
     }
 
     const response = await axios.get(url.toString(), {
@@ -28,7 +39,7 @@ const getPdfAttachment = async (pdfUrl) => {
 
     return {
         content: Buffer.from(response.data).toString("base64"),
-        name: "contract.pdf",
+        name: filename,
         contentType: "application/pdf",
     };
 };
@@ -42,7 +53,7 @@ const getPayload = (body = {}, files = {}) => {
         }
     }
 
-    for (const field of ["oldPdf", "signedPdf"]) {
+    for (const field of ["oldPdf", "paymentPdf", "signedPdf"]) {
         if (files[field] && files[field][0]) {
             payload[field] = files[field][0].path;
         }
@@ -61,11 +72,13 @@ const getPayload = (body = {}, files = {}) => {
         }
     }
 
-    if (Object.prototype.hasOwnProperty.call(payload, "clientSigned")) {
-        if (payload.clientSigned === "true") payload.clientSigned = true;
-        if (payload.clientSigned === "false") payload.clientSigned = false;
-        if (typeof payload.clientSigned !== "boolean") {
-            return { error: "clientSigned must be a boolean." };
+    for (const field of ["clientSigned", "includePaymentPages"]) {
+        if (Object.prototype.hasOwnProperty.call(payload, field)) {
+            if (payload[field] === "true") payload[field] = true;
+            if (payload[field] === "false") payload[field] = false;
+            if (typeof payload[field] !== "boolean") {
+                return { error: `${field} must be a boolean.` };
+            }
         }
     }
 
@@ -77,7 +90,7 @@ const getPayload = (body = {}, files = {}) => {
         payload.signedDate = signedDate;
     }
 
-    for (const field of ["oldPdf", "signedPdf"]) {
+    for (const field of ["oldPdf", "paymentPdf", "signedPdf"]) {
         if (Object.prototype.hasOwnProperty.call(payload, field) && typeof payload[field] !== "string") {
             return { error: `${field} must be a string.` };
         }
@@ -150,6 +163,74 @@ exports.createAutomatedContract = async (req, res) => {
         return res.status(400).json({
             success: false,
             message: "Unable to create automated contract.",
+            error: error.message,
+        });
+    }
+};
+
+exports.sendAutomatedPaymentPdf = async (req, res) => {
+    try {
+        const automatedContract = await AutomatedContract.findById(req.params.id);
+        if (!automatedContract) {
+            return res.status(404).json({
+                success: false,
+                message: "Automated contract not found.",
+            });
+        }
+
+        if (typeof automatedContract.paymentPdf !== "string" || !automatedContract.paymentPdf.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "A paymentPdf must be saved on the automated contract before sending.",
+            });
+        }
+
+        if (
+            !Array.isArray(automatedContract.recipients) ||
+            automatedContract.recipients.length === 0 ||
+            automatedContract.recipients.some((email) => typeof email !== "string" || !email.trim())
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "At least one valid recipient email address is required.",
+            });
+        }
+
+        const attachment = await getPdfAttachment(
+            automatedContract.paymentPdf,
+            "paymentPdf",
+            "payment.pdf"
+        );
+        const signingLink = `https://sbg-leads-panel.vercel.app/sign-payment-form/${automatedContract._id}`;
+        const emailContent = automatedPaymentPdfEmailTemplate(signingLink);
+
+        try {
+            await sendgridService.sendEmail({
+                to: automatedContract.recipients.map((email) => email.trim()),
+                ...emailContent,
+                attachments: [attachment],
+            });
+        } catch (emailError) {
+            console.error("Automated payment PDF email failed:", emailError.response?.body || emailError.message);
+            return res.status(502).json({
+                success: false,
+                message: "The payment PDF could not be sent by email.",
+                error: emailError.message,
+                emailSent: false,
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Payment PDF sent to recipients successfully.",
+            data: automatedContract,
+            emailSent: true,
+        });
+    } catch (error) {
+        console.error("Unable to send automated payment PDF:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Unable to send payment PDF.",
             error: error.message,
         });
     }
