@@ -45,7 +45,8 @@ class SocketService {
         origin: [
           "https://officer-panel.vercel.app",
           "https://officer-apps.vercel.app",
-          "https://sbg-activity-panel.vercel.app"
+          "https://sbg-activity-panel.vercel.app",
+          "https://sbg-leads-panel.vercel.app"
         ],
         methods: ["GET", "POST", "PUT", "DELETE"],
         credentials: true
@@ -663,7 +664,6 @@ module.exports.getRoleChatMessages = async (req, res) => {
       const pageNum = Math.max(1, parseInt(page, 10) || 1);
       const skip = (pageNum - 1) * limitNum;
 
-      // Fetch newest messages first (descending), skip/limit, then reverse to chronological order
       const rawMessages = await Chat.find(filter)
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -687,7 +687,6 @@ module.exports.getRoleChatMessages = async (req, res) => {
       });
     }
 
-    // Default: fetch all if no limit specified
     const messages = await Chat.find(filter)
       .sort({ createdAt: 1 })
       .populate("from to", "firstName lastName userName role");

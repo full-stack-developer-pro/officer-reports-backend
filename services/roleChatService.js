@@ -5,6 +5,9 @@ const allowedRoles = new Set([
   "activityadmin",
   "activitysuperadmin",
   "teammember",
+  "leadAdmin",
+  "marketing",
+  "salesperson",
 ]);
 
 module.exports.isAllowedRole = (role) => allowedRoles.has(role);
@@ -44,7 +47,7 @@ module.exports.getParticipants = async (firstUserId, secondUserId) => {
     !allowedRoles.has(secondUser.role)
   ) {
     const error = new Error(
-      "Chat is available only between activityadmin, activitysuperadmin, and teammember accounts."
+      "Chat is available only between activityadmin, activitysuperadmin, teammember, leadAdmin, marketing, and salesperson accounts."
     );
     error.status = 403;
     throw error;
