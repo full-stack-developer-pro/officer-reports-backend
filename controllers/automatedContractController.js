@@ -12,7 +12,9 @@ const editableFields = [
     "signedPdf",
     "recipients",
     "clientSigned",
+    "clientSignedPaymentPdf",
     "signedDate",
+    "signedPaymentDate",
     "includePaymentPages",
 ];
 
@@ -72,7 +74,7 @@ const getPayload = (body = {}, files = {}) => {
         }
     }
 
-    for (const field of ["clientSigned", "includePaymentPages"]) {
+    for (const field of ["clientSigned", "clientSignedPaymentPdf", "includePaymentPages"]) {
         if (Object.prototype.hasOwnProperty.call(payload, field)) {
             if (payload[field] === "true") payload[field] = true;
             if (payload[field] === "false") payload[field] = false;
@@ -82,12 +84,14 @@ const getPayload = (body = {}, files = {}) => {
         }
     }
 
-    if (Object.prototype.hasOwnProperty.call(payload, "signedDate")) {
-        const signedDate = new Date(payload.signedDate);
-        if (Number.isNaN(signedDate.getTime())) {
-            return { error: "signedDate must be a valid date." };
+    for (const field of ["signedDate", "signedPaymentDate"]) {
+        if (Object.prototype.hasOwnProperty.call(payload, field)) {
+            const date = new Date(payload[field]);
+            if (Number.isNaN(date.getTime())) {
+                return { error: `${field} must be a valid date.` };
+            }
+            payload[field] = date;
         }
-        payload.signedDate = signedDate;
     }
 
     for (const field of ["oldPdf", "paymentPdf", "signedPdf"]) {
