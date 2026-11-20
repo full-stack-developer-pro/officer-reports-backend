@@ -73,6 +73,7 @@ module.exports.set_routes = (app) => {
   const masterLead = require("../routes/masterLeadRoute");
   const teamMember = require("../routes/teamMemberRoute");
   const teamMemberActivity = require("../routes/teamMemberActivityRoute");
+  const marketingSalesPerson = require("../routes/marketingSalesPersonRoute");
   const uploadedLeads = require("../routes/uploadedLeadsRoute");
   const county = require("../routes/countyRoute");
   const city = require("../routes/cityRoute");
@@ -151,6 +152,7 @@ module.exports.set_routes = (app) => {
   app.use("/api/master-lead", masterLead);
   app.use("/api/team-member", teamMember);
   app.use("/api/team-member-activity", teamMemberActivity);
+  app.use("/api/marketing-sales-person", marketingSalesPerson);
   app.use("/api/uploaded-leads", uploadedLeads);
   app.use("/api/upload-leads", uploadedLeads);
   app.use("/api/county", county);
