@@ -118,6 +118,21 @@ module.exports.officerCreate = async (req, res) => {
       (file) => file.fieldname === "profileImage",
     );
 
+    const fixedDocuments = [
+      "handbook",
+      "i9",
+      "w4",
+      "employeeRecord",
+      "anti_harassment",
+      "zero_tolerance",
+    ];
+    const fixedDocumentFiles = {};
+    fixedDocuments.forEach((field) => {
+      fixedDocumentFiles[field] = req.files.find(
+        (file) => file.fieldname === field,
+      ) || null;
+    });
+
     const files = req.files.filter((file) =>
       file.fieldname.startsWith("documentFile["),
     );
@@ -183,6 +198,7 @@ module.exports.officerCreate = async (req, res) => {
       isArmed,
       organizationGroup: normalizedGroup,
       profileImage: profileImageFile,
+      ...fixedDocumentFiles
     });
 
     const savedUser = await newUser.save();
@@ -239,7 +255,9 @@ module.exports.officerUpdate = async (req, res) => {
       organizationGroup,
       isArmed,
       anti_harassment_sign,
-      anti_harassment_signed_date
+      anti_harassment_signed_date,
+      zero_tolerance_sign,
+      zero_tolerance_signed_date
     } = req.body;
 
     const normalizedGroup = organizationGroup === "" ? null : organizationGroup;
@@ -309,7 +327,9 @@ module.exports.officerUpdate = async (req, res) => {
       notes,
       isArmed,
       anti_harassment_sign,
-      anti_harassment_signed_date
+      anti_harassment_signed_date,
+      zero_tolerance_sign,
+      zero_tolerance_signed_date
     };
 
     const updateQuery = { $set: updateFields };
@@ -329,7 +349,7 @@ module.exports.officerUpdate = async (req, res) => {
     const profileImageFile = files.find((f) => f.fieldname === "profileImage");
     updateQuery.$set.profileImage = profileImageFile || officer.profileImage;
 
-    const fixedDocuments = ["handbook", "i9", "w4", "employeeRecord", "anti_harassment"];
+    const fixedDocuments = ["handbook", "i9", "w4", "employeeRecord", "anti_harassment", "zero_tolerance"];
     fixedDocuments.forEach((field) => {
       const file = files.find((f) => f.fieldname === field);
       updateQuery.$set[field] = file || officer[field];
@@ -553,7 +573,7 @@ module.exports.getAllOfficers = async (req, res) => {
 
     if (!includeSignatures) {
       officerQuery = officerQuery.select(
-        "-officerSign -anti_harassment_sign",
+        "-officerSign -anti_harassment_sign -zero_tolerance_sign",
       );
     }
 

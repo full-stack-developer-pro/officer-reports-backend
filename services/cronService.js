@@ -2551,9 +2551,34 @@ const antiHarassmentPolicyCheck = async () => {
   }
 };
 
+const zeroTolerancePolicyCheck = async () => {
+  try {
+    const threeMonthsAgo = moment().subtract(3, "months").toDate();
+
+    await Officer.updateMany(
+      {
+        zero_tolerance_signed_date: {
+          $ne: null,
+          $lte: threeMonthsAgo,
+        },
+      },
+      {
+        $set: {
+          zero_tolerance: null,
+          zero_tolerance_sign: null,
+          zero_tolerance_signed_date: null,
+        },
+      }
+    );
+  } catch (error) {
+    console.error("Zero Tolerance Policy cleanup cron error:", error);
+  }
+};
+
 cron.schedule("0 0 * * *", async () => {
   await deleteOldSessionsAndNotificationsRecords();
   await antiHarassmentPolicyCheck();
+  await zeroTolerancePolicyCheck();
 });
 
 module.exports = {

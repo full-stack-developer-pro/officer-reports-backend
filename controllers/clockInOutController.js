@@ -129,6 +129,19 @@ module.exports.startShift = async (req, res) => {
       });
     }
 
+    if (
+      !officer.zero_tolerance ||
+      !officer.zero_tolerance_sign ||
+      !officer.zero_tolerance_signed_date
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Your Zero Tolerance Policy document has expired or is not signed. Please sign it before starting your shift.",
+        data: null,
+      });
+    }
+
     const clockinoutCount = await ClockInOut.countDocuments({ userId });
 
     if (!officer.handbook && clockinoutCount === 0) {
