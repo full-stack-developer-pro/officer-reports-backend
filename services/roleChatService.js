@@ -10,7 +10,26 @@ const allowedRoles = new Set([
   "salesperson",
 ]);
 
-module.exports.isAllowedRole = (role) => allowedRoles.has(role);
+const adminRoles = new Set(["admin", "superadmin"]);
+
+const canChatPair = (firstRole, secondRole) => {
+  if (allowedRoles.has(firstRole) && allowedRoles.has(secondRole)) {
+    return true;
+  }
+  if (
+    (firstRole === "officer" && adminRoles.has(secondRole)) ||
+    (secondRole === "officer" && adminRoles.has(firstRole))
+  ) {
+    return true;
+  }
+  if (adminRoles.has(firstRole) && adminRoles.has(secondRole)) {
+    return true;
+  }
+  return false;
+};
+
+module.exports.isAllowedRole = (role) =>
+  allowedRoles.has(role) || adminRoles.has(role) || role === "officer";
 
 module.exports.getConversationRoom = (firstUserId, secondUserId) => {
   const sortedIds = [String(firstUserId), String(secondUserId)].sort();
@@ -42,12 +61,9 @@ module.exports.getParticipants = async (firstUserId, secondUserId) => {
     throw error;
   }
 
-  if (
-    !allowedRoles.has(firstUser.role) ||
-    !allowedRoles.has(secondUser.role)
-  ) {
+  if (!canChatPair(firstUser.role, secondUser.role)) {
     const error = new Error(
-      "Chat is available only between activityadmin, activitysuperadmin, teammember, leadAdmin, marketing, and salesperson accounts."
+      "Chat is not permitted between these user roles."
     );
     error.status = 403;
     throw error;

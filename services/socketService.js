@@ -9,8 +9,26 @@ const roleChat = require("./roleChatService");
 const NotificationService = require("./notificationService");
 const ROLE_CHAT_NOTIFICATION_LINK = process.env.ROLE_CHAT_NOTIFICATION_LINK || "https://sbg-activity-panel.vercel.app/chat";
 
+const getNotificationLinkByRole = (role) => {
+  if (role === "officer") {
+    return "https://officer-panel.vercel.app/dashboard/chat";
+  }
+  if (role === "admin" || role === "superadmin") {
+    return "https://officer-apps.vercel.app/chat";
+  }
+  if (
+    role === "leadAdmin" ||
+    role === "marketing" ||
+    role === "salesperson"
+  ) {
+    return "https://sbg-leads-panel.vercel.app/chat";
+  }
+  return ROLE_CHAT_NOTIFICATION_LINK;
+};
+
 async function sendRoleChatPushNotification({
   sender,
+  recipient,
   recipientId,
   messageId,
   isFile,
@@ -19,6 +37,7 @@ async function sendRoleChatPushNotification({
     [sender.firstName, sender.lastName].filter(Boolean).join(" ") ||
     sender.userName ||
     "A user";
+  const notificationLink = getNotificationLinkByRole(recipient?.role);
 
   try {
     await NotificationService.sendToMultipleUsers(
@@ -31,7 +50,7 @@ async function sendRoleChatPushNotification({
         peerId: sender._id.toString(),
         messageType: isFile ? "file" : "text",
       },
-      ROLE_CHAT_NOTIFICATION_LINK
+      notificationLink
     );
   } catch (error) {
     console.error("Error sending role chat push notification:", error);
@@ -404,10 +423,8 @@ class SocketService {
             return;
           }
 
-          const { firstUser: sender } = await roleChat.getParticipants(
-            socket.user.id,
-            peerId
-          );
+          const { firstUser: sender, secondUser: recipient } =
+            await roleChat.getParticipants(socket.user.id, peerId);
           const savedMessage = await Chat.create({
             from: socket.user.id,
             to: peerId,
@@ -428,6 +445,7 @@ class SocketService {
 
           await sendRoleChatPushNotification({
             sender,
+            recipient,
             recipientId: peerId,
             messageId: savedMessage._id,
             isFile: false,
@@ -461,10 +479,8 @@ class SocketService {
             return;
           }
 
-          const { firstUser: sender } = await roleChat.getParticipants(
-            socket.user.id,
-            peerId
-          );
+          const { firstUser: sender, secondUser: recipient } =
+            await roleChat.getParticipants(socket.user.id, peerId);
           const savedMessage = await Chat.create({
             from: socket.user.id,
             to: peerId,
@@ -485,6 +501,7 @@ class SocketService {
 
           await sendRoleChatPushNotification({
             sender,
+            recipient,
             recipientId: peerId,
             messageId: savedMessage._id,
             isFile: true,
