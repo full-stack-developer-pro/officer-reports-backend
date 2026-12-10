@@ -31,6 +31,7 @@ const PhoneCallLead = require("../models/phoneCallLeadsModel");
 const EmailEnquiryLead = require("../models/emailEnquiryLeadsModel");
 const OpenEmailLead = require("../models/openEmailsLeadsModel");
 const Contractor = require("../models/contractModel");
+const DisciplinaryAction = require("../models/disciplinaryActionReport");
 
 module.exports.login = async (req, res) => {
   try {
@@ -974,6 +975,150 @@ module.exports.getStatistics = async (req, res) => {
 
     const pendingVacationRequests = pendingVacationRequestList.length;
 
+    const unsignedDisciplinaryActionList = await DisciplinaryAction.find({
+      $or: [
+        { employeeSignature: { $exists: false } },
+        { employeeSignature: null },
+        { employeeSignature: "" },
+        { employeeSignature: { $type: "string", $regex: "^\\s*$" } },
+        { "employeeSignature.name": { $exists: false } },
+        { "employeeSignature.name": null },
+        { "employeeSignature.name": "" },
+        { "employeeSignature.name": { $regex: "^\\s*$" } },
+      ],
+    })
+      .select("-supervisorSignature")
+      .populate("officerId", "firstName lastName isActive isPermanent")
+      .populate("siteId", "siteName")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const formattedUnsignedDisciplinaryActionList =
+      unsignedDisciplinaryActionList.map((action) => ({
+        ...action,
+        status: "pending",
+        reportStatus: "pending",
+      }));
+    const unsignedDisciplinaryActionCount =
+      formattedUnsignedDisciplinaryActionList.length;
+
+    const unsignedSiteMemoList = await Schedule.aggregate([
+      {
+        $lookup: {
+          from: "sites",
+          localField: "siteId",
+          foreignField: "_id",
+          as: "site",
+        },
+      },
+      { $unwind: "$site" },
+      {
+        $match: {
+          "site.memoContent": { $exists: true, $ne: "" },
+        },
+      },
+      {
+        $lookup: {
+          from: "officers",
+          localField: "officerId",
+          foreignField: "_id",
+          as: "officer",
+        },
+      },
+      { $unwind: "$officer" },
+      {
+        $lookup: {
+          from: "sitememos",
+          let: {
+            officerId: "$officerId",
+            siteId: "$siteId",
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$officerId", "$$officerId"] },
+                    { $eq: ["$siteId", "$$siteId"] },
+                  ],
+                },
+              },
+            },
+          ],
+          as: "siteMemo",
+        },
+      },
+      {
+        $unwind: {
+          path: "$siteMemo",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $addFields: {
+          finalIsSigned: {
+            $ifNull: ["$siteMemo.isSigned", false],
+          },
+        },
+      },
+      { $match: { finalIsSigned: false } },
+      {
+        $group: {
+          _id: {
+            officerId: "$officer._id",
+            siteId: "$site._id",
+          },
+          officer: { $first: "$officer" },
+          site: { $first: "$site" },
+          siteMemo: { $first: "$siteMemo" },
+          finalIsSigned: { $first: "$finalIsSigned" },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          officerId: "$officer._id",
+          officerFirstName: "$officer.firstName",
+          officerLastName: "$officer.lastName",
+          officerEmail: "$officer.emailAddress",
+          siteId: "$site._id",
+          siteName: "$site.siteName",
+          signature: "$siteMemo.signature",
+          isSigned: "$finalIsSigned",
+          createdAt: "$siteMemo.createdAt",
+        },
+      },
+      { $sort: { createdAt: -1, officerFirstName: 1, officerLastName: 1 } },
+    ]);
+    const unsignedSiteMemoCount = unsignedSiteMemoList.length;
+
+    const [maintenanceReportList, passOnLogList] = await Promise.all([
+      Maintenance_Report.find({
+        createdAt: {
+          $gte: todayStart,
+          $lte: todayEnd,
+        },
+      })
+        .sort({ createdAt: -1 })
+        .populate({ path: "userId", select: "firstName lastName" })
+        .populate({ path: "clientSiteId", select: "siteName address1" })
+        .populate({ path: "maintenanceTypeId", select: "typeName" }),
+      PassOnLog.find({
+        createdAt: {
+          $gte: todayStart,
+          $lte: todayEnd,
+        },
+        isDeleted: { $ne: true },
+      })
+        .sort({ createdAt: -1 })
+        .populate({ path: "userId", select: "firstName lastName" })
+        .populate({ path: "clientSiteId", select: "siteName address1" })
+        .populate({ path: "clientId", select: "companyName" }),
+    ]);
+
+    const maintenanceReportCounts = maintenanceReportList.length;
+    const passOnLogCounts = passOnLogList.length;
+
     const incidentReportList = await Incedent_Report.aggregate([
       {
         $match: {
@@ -1378,6 +1523,18 @@ module.exports.getStatistics = async (req, res) => {
 
         pendingVacationRequests,
         pendingVacationRequestList,
+
+        unsignedDisciplinaryActionCount,
+        unsignedDisciplinaryActionList: formattedUnsignedDisciplinaryActionList,
+
+        unsignedSiteMemoCount,
+        unsignedSiteMemoList,
+
+        maintenanceReportCounts,
+        maintenanceReportList,
+
+        passOnLogCounts,
+        passOnLogList,
 
         incidentReportCounts,
         incidentReportList,
