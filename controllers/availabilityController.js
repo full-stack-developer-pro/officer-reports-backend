@@ -29,10 +29,17 @@ const getTimesheetMinutes = (timesheet, elapsedMinutes) => {
     return elapsedMinutes;
 };
 
-const formatDuration = (minutes) => ({
-    minutes,
-    hours: Number((minutes / 60).toFixed(2)),
-});
+const formatDuration = (minutes) => {
+    const wholeHours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+
+    return {
+        minutes,
+        hours: `${wholeHours} ${wholeHours === 1 ? "hour" : "hours"} ` +
+            `${remainingMinutes} ${remainingMinutes === 1 ? "minute" : "minutes"}`,
+        decimalHours: Number((minutes / 60).toFixed(2)),
+    };
+};
 
 exports.createAvailabilitySchedule = async (req, res) => {
     try {
@@ -396,7 +403,8 @@ exports.getOfficerCurrentWeekAvailability = async (req, res) => {
                     !end.isValid() ||
                     !end.isAfter(start) ||
                     !start.isBefore(weekEnd) ||
-                    !end.isAfter(weekStart)
+                    !end.isAfter(weekStart) ||
+                    end.isAfter(weekEnd)
                 ) {
                     continue;
                 }
@@ -460,6 +468,8 @@ exports.getOfficerCurrentWeekAvailability = async (req, res) => {
             (a, b) => new Date(a.startDateTime) - new Date(b.startDateTime)
         );
 
+        const combinedDuration = formatDuration(attendedMinutes + scheduledMinutes);
+
         return res.status(200).json({
             success: true,
             message: "Officer current-week hours fetched successfully.",
@@ -483,9 +493,9 @@ exports.getOfficerCurrentWeekAvailability = async (req, res) => {
                     ...formatDuration(scheduledMinutes),
                     shifts: upcomingShifts,
                 },
-                combinedHours: Number(
-                    ((attendedMinutes + scheduledMinutes) / 60).toFixed(2)
-                ),
+                combinedHours: combinedDuration.hours,
+                combinedMinutes: combinedDuration.minutes,
+                combinedDecimalHours: combinedDuration.decimalHours,
             },
         });
     } catch (error) {
