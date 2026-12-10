@@ -1568,6 +1568,144 @@ const getOfficerScheduledMinutesByWeek = (schedules, weekStarts) => {
   return minutesByWeek;
 };
 
+const getVacationScheduledMinutesByWeek = (vacation, schedule, weekStarts) => {
+  const minutesByWeek = new Map(
+    weekStarts.map((weekStart) => [weekStart.format("YYYY-MM-DD"), 0])
+  );
+  const vacationStart = moment.utc(vacation.startDate).startOf("day");
+  const vacationEnd = moment
+    .utc(vacation.endDate || vacation.startDate)
+    .endOf("day");
+
+  if (
+    !vacationStart.isValid() ||
+    !vacationEnd.isValid() ||
+    vacationEnd.isBefore(vacationStart)
+  ) {
+    return minutesByWeek;
+  }
+
+  for (const shift of schedule.dates || []) {
+    if (!shift.startDateTime || !shift.endDateTime) {
+      continue;
+    }
+
+    const shiftStart = moment.utc(shift.startDateTime);
+    const shiftEnd = moment.utc(shift.endDateTime);
+
+    if (
+      !shiftStart.isValid() ||
+      !shiftEnd.isValid() ||
+      !shiftEnd.isAfter(shiftStart)
+    ) {
+      continue;
+    }
+
+    for (const weekStart of weekStarts) {
+      const weekEnd = weekStart.clone().add(1, "week");
+      const overlapStart = moment.max(shiftStart, vacationStart, weekStart);
+      const overlapEnd = moment.min(shiftEnd, vacationEnd, weekEnd);
+
+      if (overlapEnd.isAfter(overlapStart)) {
+        const key = weekStart.format("YYYY-MM-DD");
+        minutesByWeek.set(
+          key,
+          minutesByWeek.get(key) + overlapEnd.diff(overlapStart, "minutes")
+        );
+      }
+    }
+  }
+
+  return minutesByWeek;
+};
+
+const getVacationScheduledDateKeys = (vacation, schedule) => {
+  const dateKeys = new Set();
+  const vacationStart = moment.utc(vacation.startDate).startOf("day");
+  const vacationEnd = moment
+    .utc(vacation.endDate || vacation.startDate)
+    .endOf("day");
+
+  if (
+    !vacationStart.isValid() ||
+    !vacationEnd.isValid() ||
+    vacationEnd.isBefore(vacationStart)
+  ) {
+    return dateKeys;
+  }
+
+  for (const shift of schedule.dates || []) {
+    if (!shift.startDateTime || !shift.endDateTime) {
+      continue;
+    }
+
+    const shiftStart = moment.utc(shift.startDateTime);
+    const shiftEnd = moment.utc(shift.endDateTime);
+
+    if (
+      !shiftStart.isValid() ||
+      !shiftEnd.isValid() ||
+      !shiftEnd.isAfter(shiftStart)
+    ) {
+      continue;
+    }
+
+    const firstShiftDay = moment.max(
+      shiftStart.clone().startOf("day"),
+      vacationStart
+    );
+    const lastShiftDay = moment.min(
+      shiftEnd.clone().subtract(1, "millisecond").startOf("day"),
+      vacationEnd
+    );
+
+    for (
+      let day = firstShiftDay.clone();
+      day.isSameOrBefore(lastShiftDay, "day");
+      day.add(1, "day")
+    ) {
+      dateKeys.add(day.format("YYYY-MM-DD"));
+    }
+  }
+
+  return dateKeys;
+};
+
+const hasEightHourShiftOnDates = (schedules, dateKeys) => {
+  for (const schedule of schedules) {
+    for (const shift of schedule.dates || []) {
+      if (!shift.startDateTime || !shift.endDateTime) {
+        continue;
+      }
+
+      const shiftStart = moment.utc(shift.startDateTime);
+      const shiftEnd = moment.utc(shift.endDateTime);
+
+      if (
+        !shiftStart.isValid() ||
+        !shiftEnd.isValid() ||
+        !shiftEnd.isAfter(shiftStart) ||
+        shiftEnd.diff(shiftStart, "minutes") < 8 * 60
+      ) {
+        continue;
+      }
+
+      const lastShiftDay = shiftEnd.clone().subtract(1, "millisecond").startOf("day");
+      for (
+        let day = shiftStart.clone().startOf("day");
+        day.isSameOrBefore(lastShiftDay, "day");
+        day.add(1, "day")
+      ) {
+        if (dateKeys.has(day.format("YYYY-MM-DD"))) {
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
+};
+
 let isVacationCoverageEmailRunning = false;
 
 async function sendVacationCoverageEmails() {
@@ -1617,18 +1755,40 @@ async function sendVacationCoverageEmails() {
         }
 
         const siteId = schedule.siteId.toString();
+        const vacationMinutesByWeek = getVacationScheduledMinutesByWeek(
+          vacation,
+          schedule,
+          affectedWeeks
+        );
+        const vacationDateKeys = getVacationScheduledDateKeys(vacation, schedule);
         if (!siteSchedules.has(siteId)) {
           siteSchedules.set(siteId, {
             siteId: schedule.siteId,
             weekStarts: new Map(),
+            vacationMinutesByWeek: new Map(),
+            vacationDateKeys: new Set(),
           });
         }
 
+        const siteVacationDateKeys = siteSchedules.get(siteId).vacationDateKeys;
+        for (const dateKey of vacationDateKeys) {
+          siteVacationDateKeys.add(dateKey);
+        }
+
         for (const weekStart of affectedWeeks) {
-          weekStarts.set(weekStart.format("YYYY-MM-DD"), weekStart);
+          const weekKey = weekStart.format("YYYY-MM-DD");
+          weekStarts.set(weekKey, weekStart);
           siteSchedules
             .get(siteId)
             .weekStarts.set(weekStart.format("YYYY-MM-DD"), weekStart);
+          const siteVacationMinutesByWeek = siteSchedules
+            .get(siteId)
+            .vacationMinutesByWeek;
+          siteVacationMinutesByWeek.set(
+            weekKey,
+            (siteVacationMinutesByWeek.get(weekKey) || 0) +
+              vacationMinutesByWeek.get(weekKey)
+          );
         }
       }
 
@@ -1700,14 +1860,24 @@ async function sendVacationCoverageEmails() {
             continue;
           }
 
+          if (
+            hasEightHourShiftOnDates(
+              schedulesByOfficer.get(candidateId) || [],
+              siteSchedule.vacationDateKeys
+            )
+          ) {
+            continue;
+          }
+
           const scheduledMinutes = getOfficerScheduledMinutesByWeek(
             schedulesByOfficer.get(candidateId) || [],
             siteWeekStarts
           );
-          const isUnderWeeklyLimit = [...scheduledMinutes.values()].some(
-            (minutes) => minutes < 40 * 60
+          const isWithinWeeklyLimit = [...scheduledMinutes.entries()].some(
+            ([weekKey, minutes]) =>
+              minutes + siteSchedule.vacationMinutesByWeek.get(weekKey) <= 40 * 60
           );
-          if (!isUnderWeeklyLimit) {
+          if (!isWithinWeeklyLimit) {
             continue;
           }
 

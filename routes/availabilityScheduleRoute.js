@@ -11,5 +11,6 @@ app.get('/get/:id', checkUserAuth, Controller.getAvailability);
 app.put('/update/:id', checkUserAuth, Controller.updateAvailabilitySchedule);
 app.delete('/delete/:id', checkUserAuth, Controller.deleteAvailabilitySchedule);
 app.get('/getByOfficeId/:officeId', checkUserAuth, Controller.getAvailabilityByOfficeId);
+app.get('/current-week', checkUserAuth, Controller.getOfficerCurrentWeekAvailability);
 
 module.exports = (app);
