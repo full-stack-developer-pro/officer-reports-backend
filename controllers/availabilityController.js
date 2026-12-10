@@ -68,10 +68,122 @@ exports.createAvailabilitySchedule = async (req, res) => {
     }
 };
 
+const SHIFT_WINDOWS = {
+    day: { start: "06:00", end: "14:00" },
+    swing: { start: "14:00", end: "22:00" },
+    graveyard: { start: "22:00", end: "06:00" },
+};
+
+const toMinutes = (hhmm) => {
+    if (!hhmm || typeof hhmm !== "string") return null;
+    const parts = hhmm.split(":");
+    if (parts.length < 2) return null;
+    const h = Number(parts[0]);
+    const m = Number(parts[1]);
+    if (Number.isNaN(h) || Number.isNaN(m)) return null;
+    return h * 60 + m;
+};
+
 exports.getAllAvailabilitySchedules = async (req, res) => {
     try {
-        const schedules = await Availability.find();
-        res.status(200).json({ message: 'Availability schedules fetched successfully', schedules });
+        const {
+            search = "",
+            city = "",
+            day = "",
+            shift = "",
+            startTime = "",
+            endTime = "",
+            page,
+            limit,
+        } = req.query;
+
+        const query = {};
+
+        if (typeof search === "string" && search.trim()) {
+            const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const regex = new RegExp(escaped, "i");
+            query.$or = [{ officerName: regex }, { email: regex }];
+        }
+
+        if (typeof city === "string" && city.trim()) {
+            const escapedCity = city.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            query.city = new RegExp(escapedCity, "i");
+        }
+
+        if (typeof day === "string" && day.trim()) {
+            query.days = day.trim();
+        }
+
+        let schedules = await Availability.find(query)
+            .sort({ createdAt: -1 })
+            .lean();
+
+        let effectiveStart = typeof startTime === "string" ? startTime.trim() : "";
+        let effectiveEnd = typeof endTime === "string" ? endTime.trim() : "";
+        const normalizedShift = typeof shift === "string" ? shift.trim().toLowerCase() : "";
+
+        if (normalizedShift && SHIFT_WINDOWS[normalizedShift]) {
+            effectiveStart = SHIFT_WINDOWS[normalizedShift].start;
+            effectiveEnd = SHIFT_WINDOWS[normalizedShift].end;
+        }
+
+        if (normalizedShift || effectiveStart || effectiveEnd) {
+            const reqStartMin = toMinutes(effectiveStart);
+            const reqEndMin = toMinutes(effectiveEnd);
+
+            schedules = schedules.filter((record) => {
+                const daysToCheck = day.trim() ? [day.trim()] : (record.days || []);
+                return daysToCheck.some((d) => {
+                    const avail = record.schedules?.[d];
+                    if (!avail) return false;
+
+                    if (normalizedShift === "graveyard") {
+                        return (avail.start >= "22:00") || (avail.end <= "06:00");
+                    }
+
+                    const availStartMin = toMinutes(avail.start);
+                    const availEndMin = toMinutes(avail.end);
+                    if (availStartMin === null || availEndMin === null) return false;
+
+                    const startMatch = reqStartMin === null || availStartMin <= reqStartMin;
+                    const endMatch = reqEndMin === null || availEndMin >= reqEndMin;
+                    return startMatch && endMatch;
+                });
+            });
+        }
+
+        const total = schedules.length;
+
+        if (page !== undefined || limit !== undefined) {
+            const pageNum = Math.max(1, parseInt(page, 10) || 1);
+            const limitNum = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
+            const totalPages = Math.max(1, Math.ceil(total / limitNum));
+            const safePage = Math.min(pageNum, totalPages);
+            const startIndex = (safePage - 1) * limitNum;
+            const paginated = schedules.slice(startIndex, startIndex + limitNum);
+
+            return res.status(200).json({
+                message: 'Availability schedules fetched successfully',
+                schedules: paginated,
+                pagination: {
+                    total,
+                    page: safePage,
+                    limit: limitNum,
+                    totalPages,
+                },
+            });
+        }
+
+        res.status(200).json({
+            message: 'Availability schedules fetched successfully',
+            schedules,
+            pagination: {
+                total,
+                page: 1,
+                limit: total || 20,
+                totalPages: 1,
+            },
+        });
     } catch (error) {
         res.status(500).json({ message: 'Internal server error', error });
     }
