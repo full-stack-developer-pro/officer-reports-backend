@@ -236,6 +236,25 @@ const sitesSchema = new Schema({
     equipments: [{
         type: String,
     }],
+    scheduleRequirements: [
+        {
+            startDate: { type: Date, default: null },
+            endDate: { type: Date, default: null },
+            isOngoing: { type: Boolean, default: false },
+            rules: [
+                {
+                    days: [{ type: String }],
+                    shifts: [
+                        {
+                            startTime: { type: String },
+                            endTime: { type: String },
+                            officersRequired: { type: Number, default: 1, min: 1 },
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
 }, {
     timestamps: true
 });
