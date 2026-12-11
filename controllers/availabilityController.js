@@ -271,7 +271,7 @@ exports.getAvailabilityByOfficeId = async (req, res) => {
 
 exports.getOfficerCurrentWeekAvailability = async (req, res) => {
     try {
-        const { officerId } = req.query;
+        const { officerId, startDate, endDate } = req.query;
         if (!mongoose.isValidObjectId(officerId)) {
             return res.status(400).json({
                 success: false,
@@ -291,8 +291,27 @@ exports.getOfficerCurrentWeekAvailability = async (req, res) => {
         }
 
         const now = moment().tz(SITE_TZ);
-        const weekStart = now.clone().startOf("isoWeek");
-        const weekEnd = weekStart.clone().add(1, "week");
+        const hasCustomRange = Boolean(startDate && moment(startDate, "YYYY-MM-DD", true).isValid());
+
+        let weekStart;
+        let weekEnd;
+        if (hasCustomRange) {
+            const parsedStart = moment.tz(startDate, "YYYY-MM-DD", SITE_TZ).startOf("day");
+            const parsedEnd =
+                endDate && moment(endDate, "YYYY-MM-DD", true).isValid()
+                    ? moment.tz(endDate, "YYYY-MM-DD", SITE_TZ).startOf("day")
+                    : parsedStart.clone().add(6, "days");
+            const safeEndDay = parsedEnd.isBefore(parsedStart) ? parsedStart.clone() : parsedEnd;
+            const maxEndDay = parsedStart.clone().add(60, "days");
+            const finalEndDay = safeEndDay.isAfter(maxEndDay) ? maxEndDay : safeEndDay;
+
+            weekStart = parsedStart.clone().startOf("isoWeek");
+            weekEnd = finalEndDay.clone().endOf("isoWeek").add(1, "millisecond");
+        } else {
+            weekStart = now.clone().startOf("isoWeek");
+            weekEnd = weekStart.clone().add(1, "week");
+        }
+
         const weekStartDate = weekStart.toDate();
         const weekEndDate = weekEnd.toDate();
         const scheduleWeekStartDate = moment
@@ -348,6 +367,25 @@ exports.getOfficerCurrentWeekAvailability = async (req, res) => {
                 .populate("siteId", "siteName"),
         ]);
 
+        // Initialize ISO week buckets covering [weekStart, weekEnd)
+        const weekBuckets = [];
+        let wCursor = weekStart.clone().startOf("isoWeek");
+        while (wCursor.isBefore(weekEnd)) {
+            const wEnd = wCursor.clone().add(1, "week");
+            weekBuckets.push({
+                startMoment: wCursor.clone(),
+                endMoment: wEnd,
+                attendedMinutes: 0,
+                attendedShifts: [],
+                scheduledMinutes: 0,
+                upcomingShifts: [],
+            });
+            wCursor = wEnd;
+        }
+
+        const findBucket = (m) =>
+            weekBuckets.find((b) => !m.isBefore(b.startMoment) && m.isBefore(b.endMoment));
+
         let attendedMinutes = 0;
         const attendedShifts = [];
         for (const timesheet of timesheets) {
@@ -374,8 +412,7 @@ exports.getOfficerCurrentWeekAvailability = async (req, res) => {
                 ? fullShiftMinutes
                 : Math.round(fullShiftMinutes * overlapMinutes / elapsedMinutes);
 
-            attendedMinutes += minutes;
-            attendedShifts.push({
+            const shiftObj = {
                 startDateTime: timesheet.startDateTime,
                 endDateTime: timesheet.endDateTime,
                 site: timesheet.clientSiteId
@@ -385,7 +422,16 @@ exports.getOfficerCurrentWeekAvailability = async (req, res) => {
                     }
                     : null,
                 ...formatDuration(minutes),
-            });
+            };
+
+            attendedMinutes += minutes;
+            attendedShifts.push(shiftObj);
+
+            const bucket = findBucket(start.clone().tz(SITE_TZ));
+            if (bucket) {
+                bucket.attendedMinutes += minutes;
+                bucket.attendedShifts.push(shiftObj);
+            }
         }
 
         let scheduledMinutes = 0;
@@ -403,8 +449,7 @@ exports.getOfficerCurrentWeekAvailability = async (req, res) => {
                     !end.isValid() ||
                     !end.isAfter(start) ||
                     !start.isBefore(weekEnd) ||
-                    !end.isAfter(weekStart) ||
-                    end.isAfter(weekEnd)
+                    !end.isAfter(weekStart)
                 ) {
                     continue;
                 }
@@ -424,8 +469,7 @@ exports.getOfficerCurrentWeekAvailability = async (req, res) => {
                         Math.floor((overlapEnd - overlapStart) / 60000)
                     );
 
-                    attendedMinutes += minutes;
-                    attendedShifts.push({
+                    const shiftObj = {
                         startDateTime: moment
                             .max(start, weekStart)
                             .tz(SITE_TZ)
@@ -438,7 +482,16 @@ exports.getOfficerCurrentWeekAvailability = async (req, res) => {
                         source: "schedule",
                         site,
                         ...formatDuration(minutes),
-                    });
+                    };
+
+                    attendedMinutes += minutes;
+                    attendedShifts.push(shiftObj);
+
+                    const bucket = findBucket(start);
+                    if (bucket) {
+                        bucket.attendedMinutes += minutes;
+                        bucket.attendedShifts.push(shiftObj);
+                    }
                     continue;
                 }
 
@@ -450,13 +503,21 @@ exports.getOfficerCurrentWeekAvailability = async (req, res) => {
                     }
 
                     const minutes = Math.floor((overlapEnd - overlapStart) / 60000);
-                    scheduledMinutes += minutes;
-                    upcomingShifts.push({
+                    const shiftObj = {
                         startDateTime: start.clone().tz(SITE_TZ).format(),
                         endDateTime: end.clone().tz(SITE_TZ).format(),
                         site,
                         ...formatDuration(minutes),
-                    });
+                    };
+
+                    scheduledMinutes += minutes;
+                    upcomingShifts.push(shiftObj);
+
+                    const bucket = findBucket(start);
+                    if (bucket) {
+                        bucket.scheduledMinutes += minutes;
+                        bucket.upcomingShifts.push(shiftObj);
+                    }
                 }
             }
         }
@@ -467,6 +528,31 @@ exports.getOfficerCurrentWeekAvailability = async (req, res) => {
         attendedShifts.sort(
             (a, b) => new Date(a.startDateTime) - new Date(b.startDateTime)
         );
+
+        const weeklyBreakdown = weekBuckets.map((b) => {
+            b.upcomingShifts.sort((x, y) => new Date(x.startDateTime) - new Date(y.startDateTime));
+            b.attendedShifts.sort((x, y) => new Date(x.startDateTime) - new Date(y.startDateTime));
+            const totalMin = b.attendedMinutes + b.scheduledMinutes;
+            const totalDur = formatDuration(totalMin);
+            const displayEnd = b.endMoment.clone().subtract(1, "millisecond");
+            return {
+                start: b.startMoment.format(),
+                end: displayEnd.format(),
+                label: `${b.startMoment.format("MMM D")} – ${displayEnd.format("MMM D, YYYY")}`,
+                attended: {
+                    ...formatDuration(b.attendedMinutes),
+                    shifts: b.attendedShifts,
+                },
+                scheduled: {
+                    ...formatDuration(b.scheduledMinutes),
+                    shifts: b.upcomingShifts,
+                },
+                combinedHours: totalDur.hours,
+                combinedMinutes: totalDur.minutes,
+                combinedDecimalHours: totalDur.decimalHours,
+                isOvertime: totalMin >= 40 * 60,
+            };
+        });
 
         const combinedDuration = formatDuration(attendedMinutes + scheduledMinutes);
 
@@ -493,6 +579,7 @@ exports.getOfficerCurrentWeekAvailability = async (req, res) => {
                     ...formatDuration(scheduledMinutes),
                     shifts: upcomingShifts,
                 },
+                weeklyBreakdown,
                 combinedHours: combinedDuration.hours,
                 combinedMinutes: combinedDuration.minutes,
                 combinedDecimalHours: combinedDuration.decimalHours,
