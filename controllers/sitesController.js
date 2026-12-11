@@ -609,60 +609,92 @@ module.exports.getSiteScheduleCoverage = async (req, res) => {
             : [];
 
         const dailyCoverage = [];
+        const ruleCoverage = [];
         let totalRequiredSlots = 0;
         let totalAssignedSlots = 0;
         let totalLeftSlots = 0;
 
-        const curr = rangeStart.clone();
-        while (curr.isSameOrBefore(finalEnd, "day")) {
-            const dateStr = curr.format("YYYY-MM-DD");
-            const dayName = curr.format("dddd");
+        requirements.forEach((period) => {
+            const pStart = period.startDate
+                ? moment.utc(period.startDate).format("YYYY-MM-DD")
+                : null;
+            const pEnd = period.endDate
+                ? moment.utc(period.endDate).format("YYYY-MM-DD")
+                : null;
 
-            requirements.forEach((period) => {
-                const pStart = period.startDate
-                    ? moment.utc(period.startDate).format("YYYY-MM-DD")
-                    : null;
-                const pEnd = period.endDate
-                    ? moment.utc(period.endDate).format("YYYY-MM-DD")
-                    : null;
+            (period.rules || []).forEach((rule) => {
+                const ruleDays = Array.isArray(rule.days) ? rule.days : [];
+                if (ruleDays.length === 0) return;
 
-                if (pStart && dateStr < pStart) return;
-                if (!period.isOngoing && pEnd && dateStr > pEnd) return;
+                (rule.shifts || []).forEach((shift) => {
+                    const required = Number(shift.officersRequired) || 1;
+                    const uniqueOfficers = new Map();
+                    let minAssigned = Infinity;
+                    let maxAssigned = 0;
+                    let maxLeft = 0;
+                    let matchingDaysCount = 0;
 
-                (period.rules || []).forEach((rule) => {
-                    if (!Array.isArray(rule.days) || !rule.days.includes(dayName)) {
-                        return;
+                    const dCurr = rangeStart.clone();
+                    while (dCurr.isSameOrBefore(finalEnd, "day")) {
+                        const dateStr = dCurr.format("YYYY-MM-DD");
+                        const dayName = dCurr.format("dddd");
+
+                        const inPeriod =
+                            (!pStart || dateStr >= pStart) &&
+                            (period.isOngoing || !pEnd || dateStr <= pEnd);
+
+                        if (inPeriod && ruleDays.includes(dayName)) {
+                            matchingDaysCount++;
+                            const key = `${dateStr}|${shift.startTime}|${shift.endTime}`;
+                            const assignedOfficers = assignedMap[key]
+                                ? Array.from(assignedMap[key].values())
+                                : [];
+                            const assigned = assignedOfficers.length;
+                            const left = Math.max(0, required - assigned);
+
+                            assignedOfficers.forEach((o) => uniqueOfficers.set(o.id, o));
+                            if (assigned < minAssigned) minAssigned = assigned;
+                            if (assigned > maxAssigned) maxAssigned = assigned;
+                            if (left > maxLeft) maxLeft = left;
+
+                            totalRequiredSlots += required;
+                            totalAssignedSlots += Math.min(required, assigned);
+                            totalLeftSlots += left;
+
+                            dailyCoverage.push({
+                                date: dateStr,
+                                day: dayName,
+                                startTime: shift.startTime,
+                                endTime: shift.endTime,
+                                required,
+                                assigned,
+                                left,
+                                assignedOfficers,
+                            });
+                        }
+
+                        dCurr.add(1, "day");
                     }
 
-                    (rule.shifts || []).forEach((shift) => {
-                        const required = Number(shift.officersRequired) || 1;
-                        const key = `${dateStr}|${shift.startTime}|${shift.endTime}`;
-                        const assignedOfficers = assignedMap[key]
-                            ? Array.from(assignedMap[key].values())
-                            : [];
-                        const assigned = assignedOfficers.length;
-                        const left = Math.max(0, required - assigned);
-
-                        totalRequiredSlots += required;
-                        totalAssignedSlots += Math.min(required, assigned);
-                        totalLeftSlots += left;
-
-                        dailyCoverage.push({
-                            date: dateStr,
-                            day: dayName,
+                    if (matchingDaysCount > 0) {
+                        ruleCoverage.push({
+                            periodStartDate: pStart,
+                            periodEndDate: pEnd,
+                            isOngoing: Boolean(period.isOngoing || !pEnd),
+                            days: ruleDays,
                             startTime: shift.startTime,
                             endTime: shift.endTime,
                             required,
-                            assigned,
-                            left,
-                            assignedOfficers,
+                            minAssigned: minAssigned === Infinity ? 0 : minAssigned,
+                            maxAssigned,
+                            left: maxLeft,
+                            matchingDaysCount,
+                            assignedOfficers: Array.from(uniqueOfficers.values()),
                         });
-                    });
+                    }
                 });
             });
-
-            curr.add(1, "day");
-        }
+        });
 
         return res.status(200).json({
             success: true,
@@ -682,6 +714,7 @@ module.exports.getSiteScheduleCoverage = async (req, res) => {
                     totalAssignedSlots,
                     totalLeftSlots,
                 },
+                ruleCoverage,
                 dailyCoverage,
             },
         });
