@@ -537,15 +537,23 @@ module.exports.getSiteScheduleCoverage = async (req, res) => {
         const defaultStart = moment().tz(tz).startOf("isoWeek");
         const defaultEnd = defaultStart.clone().endOf("isoWeek");
 
+        const firstPeriod = Array.isArray(site.scheduleRequirements) && site.scheduleRequirements.length > 0
+            ? site.scheduleRequirements[0]
+            : null;
+
         const rangeStart = startDate && moment(startDate).isValid()
             ? moment.utc(startDate).startOf("day")
-            : moment.utc(defaultStart.format("YYYY-MM-DD")).startOf("day");
+            : (firstPeriod?.startDate
+                ? moment.utc(firstPeriod.startDate).startOf("day")
+                : moment.utc(defaultStart.format("YYYY-MM-DD")).startOf("day"));
 
         const rangeEnd = endDate && moment(endDate).isValid()
             ? moment.utc(endDate).endOf("day")
             : (startDate && moment(startDate).isValid()
                 ? rangeStart.clone().add(6, "days").endOf("day")
-                : moment.utc(defaultEnd.format("YYYY-MM-DD")).endOf("day"));
+                : (firstPeriod && !firstPeriod.isOngoing && firstPeriod.endDate
+                    ? moment.utc(firstPeriod.endDate).endOf("day")
+                    : moment.utc(defaultEnd.format("YYYY-MM-DD")).endOf("day")));
 
         const safeEnd = rangeEnd.isBefore(rangeStart)
             ? rangeStart.clone().endOf("day")
