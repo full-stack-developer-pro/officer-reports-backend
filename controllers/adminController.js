@@ -1567,9 +1567,13 @@ module.exports.getNotifications = async (req, res) => {
     const { page = 1, limit = 10 } = req.query;
 
     const skip = (Number(page) - 1) * Number(limit);
+    const filter = {
+      isRead: false,
+      type: { $nin: ["quote_request", "reminder", "job_request"] }
+    };
 
     const [notifications, total] = await Promise.all([
-      Notification.find({ isRead: false })
+      Notification.find(filter)
         .populate("officerId", "firstName lastName")
         .populate("toolId", "toolName")
         .populate("siteId", "siteName address1")
@@ -1577,7 +1581,7 @@ module.exports.getNotifications = async (req, res) => {
         .skip(skip)
         .limit(Number(limit)),
 
-      Notification.countDocuments({ isRead: false })
+      Notification.countDocuments(filter)
     ]);
 
     return res.status(200).json({
