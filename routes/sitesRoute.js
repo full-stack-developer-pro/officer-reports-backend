@@ -18,5 +18,6 @@ app.get("/getMaps", Controller.getMaps);
 app.get("/getForAttendence/:_id", Controller.siteAndUserLocationCheck);
 app.get('/officer/:officerId', checkUserAuth, Controller.getAssignedSites);
 app.get('/posts/:siteId', Controller.getAvailableSitePosts);
+app.get('/schedule-coverage/:siteId', checkUserAuth, Controller.getSiteScheduleCoverage);
 
 module.exports = (app);

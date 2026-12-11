@@ -507,3 +507,182 @@ module.exports.getAvailableSitePosts = async (req, res) => {
         });
     }
 };
+
+module.exports.getSiteScheduleCoverage = async (req, res) => {
+    try {
+        const { siteId } = req.params;
+        const { startDate, endDate } = req.query;
+
+        if (!mongoose.Types.ObjectId.isValid(siteId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid siteId is required.",
+                data: null,
+            });
+        }
+
+        const site = await Sites.findById(siteId)
+            .select("siteName clientId scheduleRequirements")
+            .lean();
+
+        if (!site) {
+            return res.status(404).json({
+                success: false,
+                message: "Site not found.",
+                data: null,
+            });
+        }
+
+        const tz = "America/Los_Angeles";
+        const defaultStart = moment().tz(tz).startOf("isoWeek");
+        const defaultEnd = defaultStart.clone().endOf("isoWeek");
+
+        const rangeStart = startDate && moment(startDate).isValid()
+            ? moment.utc(startDate).startOf("day")
+            : moment.utc(defaultStart.format("YYYY-MM-DD")).startOf("day");
+
+        const rangeEnd = endDate && moment(endDate).isValid()
+            ? moment.utc(endDate).endOf("day")
+            : (startDate && moment(startDate).isValid()
+                ? rangeStart.clone().add(6, "days").endOf("day")
+                : moment.utc(defaultEnd.format("YYYY-MM-DD")).endOf("day"));
+
+        const safeEnd = rangeEnd.isBefore(rangeStart)
+            ? rangeStart.clone().endOf("day")
+            : rangeEnd;
+
+        const maxEnd = rangeStart.clone().add(30, "days").endOf("day");
+        const finalEnd = safeEnd.isAfter(maxEnd) ? maxEnd : safeEnd;
+
+        const rangeStartStr = rangeStart.format("YYYY-MM-DD");
+        const rangeEndStr = finalEnd.format("YYYY-MM-DD");
+
+        const schedules = await Schedule.find({
+            siteId,
+            status: { $ne: false },
+            officerId: { $ne: null },
+            "dates.startDateTime": { $lte: finalEnd.clone().add(1, "day").toDate() },
+            "dates.endDateTime": { $gte: rangeStart.toDate() },
+        })
+            .select("officerId dates")
+            .populate("officerId", "firstName lastName userName")
+            .lean();
+
+        const assignedMap = {};
+        schedules.forEach((sched) => {
+            if (!sched.officerId) return;
+            const officerIdStr = String(sched.officerId._id || sched.officerId);
+            const officerName =
+                [sched.officerId.firstName, sched.officerId.lastName]
+                    .filter(Boolean)
+                    .join(" ") ||
+                sched.officerId.userName ||
+                "Officer";
+
+            (sched.dates || []).forEach((d) => {
+                if (!d.startDateTime || !d.endDateTime) return;
+                const dateStr = moment.utc(d.date || d.startDateTime).format("YYYY-MM-DD");
+                if (dateStr < rangeStartStr || dateStr > rangeEndStr) return;
+
+                const slotStart = moment.utc(d.startDateTime).format("HH:mm");
+                const slotEnd = moment.utc(d.endDateTime).format("HH:mm");
+                const key = `${dateStr}|${slotStart}|${slotEnd}`;
+
+                if (!assignedMap[key]) assignedMap[key] = new Map();
+                assignedMap[key].set(officerIdStr, {
+                    id: officerIdStr,
+                    name: officerName,
+                });
+            });
+        });
+
+        const requirements = Array.isArray(site.scheduleRequirements)
+            ? site.scheduleRequirements
+            : [];
+
+        const dailyCoverage = [];
+        let totalRequiredSlots = 0;
+        let totalAssignedSlots = 0;
+        let totalLeftSlots = 0;
+
+        const curr = rangeStart.clone();
+        while (curr.isSameOrBefore(finalEnd, "day")) {
+            const dateStr = curr.format("YYYY-MM-DD");
+            const dayName = curr.format("dddd");
+
+            requirements.forEach((period) => {
+                const pStart = period.startDate
+                    ? moment.utc(period.startDate).format("YYYY-MM-DD")
+                    : null;
+                const pEnd = period.endDate
+                    ? moment.utc(period.endDate).format("YYYY-MM-DD")
+                    : null;
+
+                if (pStart && dateStr < pStart) return;
+                if (!period.isOngoing && pEnd && dateStr > pEnd) return;
+
+                (period.rules || []).forEach((rule) => {
+                    if (!Array.isArray(rule.days) || !rule.days.includes(dayName)) {
+                        return;
+                    }
+
+                    (rule.shifts || []).forEach((shift) => {
+                        const required = Number(shift.officersRequired) || 1;
+                        const key = `${dateStr}|${shift.startTime}|${shift.endTime}`;
+                        const assignedOfficers = assignedMap[key]
+                            ? Array.from(assignedMap[key].values())
+                            : [];
+                        const assigned = assignedOfficers.length;
+                        const left = Math.max(0, required - assigned);
+
+                        totalRequiredSlots += required;
+                        totalAssignedSlots += Math.min(required, assigned);
+                        totalLeftSlots += left;
+
+                        dailyCoverage.push({
+                            date: dateStr,
+                            day: dayName,
+                            startTime: shift.startTime,
+                            endTime: shift.endTime,
+                            required,
+                            assigned,
+                            left,
+                            assignedOfficers,
+                        });
+                    });
+                });
+            });
+
+            curr.add(1, "day");
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Site schedule coverage fetched successfully.",
+            data: {
+                site: {
+                    _id: site._id,
+                    siteName: site.siteName,
+                    scheduleRequirements: requirements,
+                },
+                range: {
+                    startDate: rangeStartStr,
+                    endDate: rangeEndStr,
+                },
+                totals: {
+                    totalRequiredSlots,
+                    totalAssignedSlots,
+                    totalLeftSlots,
+                },
+                dailyCoverage,
+            },
+        });
+    } catch (error) {
+        console.error("Error fetching site schedule coverage:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            data: null,
+        });
+    }
+};
