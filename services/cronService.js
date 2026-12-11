@@ -26,7 +26,6 @@ const {
   createOrUpdateTimeSheet,
 } = require("./helper");
 const TimeSheet = require("../models/timesheetModel");
-const Client = require("../models/clientModel");
 
 const logAutomationEmail = async (emailData) => {
   try {
@@ -52,17 +51,18 @@ const sendClientStartDateReminderEmails = async () => {
     const nowLa = moment().tz("America/Los_Angeles");
     const nowLaMinute = nowLa.clone().startOf("minute");
 
-    const clients = await Client.find({
+    const sites = await Site.find({
       startDateTime: { $ne: null },
-      isDeleted: false,
-    }).select("clientName companyName emailAddress startDateTime");
+    })
+      .select("clientId companyName displayName siteName startDateTime")
+      .populate("clientId", "clientName companyName isDeleted");
 
-    for (const client of clients) {
-      if (!client.startDateTime) {
+    for (const site of sites) {
+      if (!site.startDateTime || site.clientId?.isDeleted) {
         continue;
       }
 
-      const startUtc = moment.utc(client.startDateTime);
+      const startUtc = moment.utc(site.startDateTime);
       if (!startUtc.isValid()) {
         continue;
       }
@@ -77,7 +77,13 @@ const sendClientStartDateReminderEmails = async () => {
         continue;
       }
 
-      const clientName = client.clientName || client.companyName || "Client";
+      const clientName =
+        site.clientId?.clientName ||
+        site.clientId?.companyName ||
+        site.displayName ||
+        site.siteName ||
+        site.companyName ||
+        "Client";
       const formattedStart = startLa.format("DD MMMM YYYY hh:mm A");
       const formattedReminder = reminderLa.format("DD MMMM YYYY hh:mm A");
 
@@ -131,8 +137,8 @@ const sendClientStartDateReminderEmails = async () => {
       try {
         await emailService.sendEmail(recipientEmails, subject, html);
 
-        await Client.updateOne(
-          { _id: client._id },
+        await Site.updateOne(
+          { _id: site._id },
           { $set: { startDateTime: null } }
         );
 

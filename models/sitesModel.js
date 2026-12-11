@@ -143,6 +143,10 @@ const sitesSchema = new Schema({
     siteName: {
         type: String,
     },
+    startDateTime: {
+        type: Date,
+        default: null
+    },
     siteVisited: {
         type: Boolean,
         default: false

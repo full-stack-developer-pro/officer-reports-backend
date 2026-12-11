@@ -90,10 +90,6 @@ const clientSchema = new mongoose.Schema({
     useCleryReport: {
         type: Boolean,
         default: false
-    },
-    startDateTime: {
-        type: Date,
-        default: null
     }
 },
 {timestamps:true},

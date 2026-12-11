@@ -32,6 +32,7 @@ const EmailEnquiryLead = require("../models/emailEnquiryLeadsModel");
 const OpenEmailLead = require("../models/openEmailsLeadsModel");
 const Contractor = require("../models/contractModel");
 const DisciplinaryAction = require("../models/disciplinaryActionReport");
+const Site = require("../models/sitesModel");
 
 module.exports.login = async (req, res) => {
   try {
@@ -522,10 +523,36 @@ module.exports.getStatistics = async (req, res) => {
     const timezone = 'America/Los_Angeles';
     const todayStart = moment.tz(timezone).startOf("day").utc().toDate();
     const todayEnd = moment.tz(timezone).endOf("day").utc().toDate();
+    const threeDaysFromToday = moment.tz(timezone).startOf("day").add(3, "days").utc().toDate();
 
     const nowPT = moment().tz(timezone);
 
     const now = moment.utc(nowPT.format("YYYY-MM-DDTHH:mm:ss")).toDate();
+
+    const clientStartDateReminderList = await Site.find({
+      startDateTime: {
+        $gte: todayStart,
+        $lt: threeDaysFromToday
+      }
+    })
+      .select("clientId siteName address1 city state postalCode startDateTime")
+      .populate("clientId", "clientName companyName")
+      .sort({ startDateTime: 1 });
+
+    const formattedClientStartDateReminderList = clientStartDateReminderList.map((site) => ({
+      siteId: site._id,
+      siteName: site.siteName,
+      address1: site.address1,
+      city: site.city,
+      state: site.state,
+      postalCode: site.postalCode,
+      startDateTime: site.startDateTime,
+      clientName:
+        site.clientId?.clientName ||
+        site.clientId?.companyName ||
+        site.siteName ||
+        ""
+    }));
 
     const dutyList = await ActiveSession.aggregate([
       { $match: { isActive: true } },
@@ -1514,6 +1541,9 @@ module.exports.getStatistics = async (req, res) => {
       data: {
         onDutyCount,
         onDutyOfficers: dutyList,
+
+        clientStartDateReminderCount: formattedClientStartDateReminderList.length,
+        clientStartDateReminderList: formattedClientStartDateReminderList,
 
         lateArrivalCount,
         lateArrivalList,
