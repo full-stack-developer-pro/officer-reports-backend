@@ -5,6 +5,7 @@ const response = require("../services/response");
 const haversine = require('haversine');
 const { sitesAddSchema, sitesUpdateSchema } = require('../validatorModels/sitesValidator');
 const SiteMemo = require('../models/siteMemoModel');
+const SiteVisitModel = require('../models/siteVisitModel');
 const { sendSiteMemoUpdatedEmail } = require('../services/emailService');
 const ActiveSession = require('../models/activeStatusModel');
 const Schedule = require('../models/scheduleModel');
@@ -210,11 +211,18 @@ module.exports.siteGetById = async (req, res) => {
 
 module.exports.getAllSites = async (req, res) => {
     try {
-        const { isTemporary, isActive } = req.query;
+        const { isTemporary, isActive, isVisited } = req.query;
         const matchStage = {};
 
         if (isTemporary !== undefined) {
             matchStage.isTemporary = isTemporary === "true";
+        }
+
+        if (isVisited !== undefined && isVisited !== "") {
+            const visitedSiteIds = await SiteVisitModel.distinct("siteId");
+            matchStage._id = isVisited === "true"
+                ? { $in: visitedSiteIds }
+                : { $nin: visitedSiteIds };
         }
 
         if (isActive !== undefined && isActive !== "") {

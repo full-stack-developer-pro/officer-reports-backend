@@ -398,14 +398,14 @@ module.exports.startShift = async (req, res) => {
 
       if (nearestUpcomingDate) {
         const shiftStart = moment.utc(nearestUpcomingDate.startDateTime);
-        const allowedStartTime = shiftStart.clone().subtract(5, "minutes");
+        const allowedStartTime = shiftStart.clone();
 
         const allowedStartDisplay = formatFakeTime(allowedStartTime);
 
         if (nowFakeUTC.isBefore(allowedStartTime)) {
           return res.status(400).json({
             success: false,
-            message: `You can start shift after ${allowedStartDisplay} on ${shiftStart.format("YYYY-MM-DD")}. Please wait until then to clock in.`,
+            message: `You can start shift at or after ${allowedStartDisplay} on ${shiftStart.format("YYYY-MM-DD")}. Please wait until then to clock in.`,
             data: null,
           });
         }
