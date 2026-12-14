@@ -95,9 +95,19 @@ exports.getAllMasterLeads = async (req, res) => {
     try {
         const page = req.query.page ? parseInt(req.query.page) : null;
         const limit = req.query.limit ? parseInt(req.query.limit) : null;
-        const { search, city, marketingStatus, salesStatus, leadSource, industryId, industryServiceCategoryId } = req.query;
+        const { search, city, marketingStatus, salesStatus, leadSource, industryId, industryServiceCategoryId, isArchived } = req.query;
 
-        const filter = {};
+        if (isArchived !== undefined && !["true", "false"].includes(isArchived)) {
+            return res.status(400).json({
+                success: false,
+                message: "isArchived must be true or false.",
+            });
+        }
+
+        const filter = { isArchived: { $ne: true } };
+        if (isArchived === "true") {
+            filter.isArchived = true;
+        }
         const andConditions = [];
 
         if (search) {

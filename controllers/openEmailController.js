@@ -25,7 +25,7 @@ exports.getAllOpenEmailLeads = async (req, res) => {
         const page = req.query.page ? parseInt(req.query.page) : null;
         const limit = req.query.limit ? parseInt(req.query.limit) : null;
 
-        const filter = {};
+        const filter = { isArchived: { $ne: true } };
 
         const pipeline = [
             { $match: filter },
@@ -175,8 +175,21 @@ exports.filterOpenEmailLeads = async (req, res) => {
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 10;
         const skip = (page - 1) * limit;
-        const { status, type, name } = req.query;
+        const { status, type, name, isArchived } = req.query;
         const filter = {};
+
+        if (isArchived !== undefined && !["true", "false"].includes(isArchived)) {
+            return res.status(400).json({
+                success: false,
+                message: "isArchived must be true or false.",
+            });
+        }
+
+        if (isArchived === "true") {
+            filter.isArchived = true;
+        } else if (isArchived === "false") {
+            filter.isArchived = { $ne: true };
+        }
 
         if (status) {
             filter.status = status;
