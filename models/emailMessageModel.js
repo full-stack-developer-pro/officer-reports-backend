@@ -50,4 +50,9 @@ const emailMessageSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+emailMessageSchema.index({ createdAt: -1 });
+emailMessageSchema.index({ direction: 1, createdAt: -1 });
+emailMessageSchema.index({ contextId: 1, createdAt: -1 });
+emailMessageSchema.index({ thread: 1, createdAt: -1 });
+
 module.exports = mongoose.model("EmailMessage", emailMessageSchema);

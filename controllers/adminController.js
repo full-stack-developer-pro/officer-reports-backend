@@ -1991,7 +1991,7 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
       contractFacetRes,
       unsignedContractsRaw,
       recentBookingsRaw,
-      candidateThreads,
+      inboundMessagesList,
     ] = await Promise.all([
       Promise.all(
         MODELS.map(async (item) => {
@@ -2117,28 +2117,57 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
         )
         .lean(),
 
-      EmailMessage.aggregate([
-        {
-          $match: {
-            $or: [
-              {
-                contextId: { $ne: null },
-                notificationLinkType: {
-                  $nin: ["Officer", "Client", "Individual", "Job", "JobIndividual"],
-                },
-                contextModel: {
-                  $nin: ["Officer", "Job", "Individual", "JobIndividual"],
-                },
-              },
-              {
-                notificationLinkType: "QuoteIndividual",
-              },
-              {
-                contextModel: "QuoteIndividual",
-              },
-            ],
-          },
+      EmailMessage.find({
+        direction: "inbound",
+        notificationLinkType: {
+          $nin: ["Officer", "Client", "Individual", "Job", "JobIndividual"],
         },
+        contextModel: {
+          $nin: ["Officer", "Job", "Individual", "JobIndividual"],
+        },
+      })
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .select("contextId thread notificationLinkType contextModel")
+        .lean(),
+    ]);
+
+    let candidateThreads = [];
+    const inboundContextIds = [
+      ...new Set(
+        (inboundMessagesList || [])
+          .map((m) => m.contextId)
+          .filter(Boolean)
+          .map((id) => id.toString())
+      ),
+    ].map((id) => new mongoose.Types.ObjectId(id));
+
+    const quoteIndivThreadIds = [
+      ...new Set(
+        (inboundMessagesList || [])
+          .filter(
+            (m) =>
+              !m.contextId &&
+              (m.notificationLinkType === "QuoteIndividual" ||
+                m.contextModel === "QuoteIndividual")
+          )
+          .map((m) => m.thread)
+          .filter(Boolean)
+          .map((id) => id.toString())
+      ),
+    ].map((id) => new mongoose.Types.ObjectId(id));
+
+    if (inboundContextIds.length > 0 || quoteIndivThreadIds.length > 0) {
+      const orClauses = [];
+      if (inboundContextIds.length > 0) {
+        orClauses.push({ contextId: { $in: inboundContextIds } });
+      }
+      if (quoteIndivThreadIds.length > 0) {
+        orClauses.push({ thread: { $in: quoteIndivThreadIds } });
+      }
+
+      candidateThreads = await EmailMessage.aggregate([
+        { $match: { $or: orClauses } },
         { $sort: { createdAt: -1 } },
         {
           $group: {
@@ -2149,7 +2178,6 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
             latestFrom: { $first: "$from" },
             latestSubject: { $first: "$subject" },
             latestText: { $first: "$text" },
-            latestHtml: { $first: "$html" },
             latestCreatedAt: { $first: "$createdAt" },
             notificationLinkType: { $first: "$notificationLinkType" },
             contextModel: { $first: "$contextModel" },
@@ -2167,9 +2195,11 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
           },
         },
         { $sort: { latestDirection: 1, latestCreatedAt: -1 } },
-        { $limit: 50 },
-      ]),
-    ]);
+        { $limit: 20 },
+      ]);
+    } else {
+      candidateThreads = [];
+    }
 
     const followUpNeededCount = followUpCounts.reduce(
       (sum, count) => sum + count,
