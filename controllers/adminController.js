@@ -34,6 +34,7 @@ const SentEmailLead = require("../models/sentEmailLeadsModel");
 const MasterLead = require("../models/masterLeadModel");
 const UploadedLead = require("../models/uploadedLeadsModel");
 const ProspectClientDoc = require("../models/prospectClientDocModel");
+const Booking = require("../models/bookingModel");
 const AutomatedContract = require("../models/automatedContractModel");
 const EmailThread = require("../models/emailThreadModel");
 const EmailMessage = require("../models/emailMessageModel");
@@ -1859,6 +1860,11 @@ const MODELS = [
     label: "Prospect Intake Form",
   },
   {
+    model: Booking,
+    key: "onlineBookings",
+    label: "Online Booking",
+  },
+  {
     model: UploadedLead,
     key: "apolloLeads",
     label: "Apollo Lead",
@@ -1915,6 +1921,29 @@ const formatLeadSummary = (doc, item) => {
       status: "Submitted",
     };
   }
+  if (item.key === "onlineBookings") {
+    const fullName = [doc.userDetails?.firstName, doc.userDetails?.lastName]
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+    const amount =
+      typeof doc.payment?.totalAmount === "number"
+        ? `$${doc.payment.totalAmount.toFixed(2)}`
+        : null;
+    return {
+      name: fullName || doc.userDetails?.email || "Online Booking",
+      details:
+        [
+          doc.siteDetails?.serviceType,
+          doc.siteDetails?.guardType,
+          doc.siteDetails?.address?.city,
+          amount,
+        ]
+          .filter(Boolean)
+          .join(" • ") || "Website Online Booking",
+      status: String(doc.payment?.paymentStatus || "pending").toUpperCase(),
+    };
+  }
   if (item.key === "apolloLeads") {
     const fullName = [doc.firstName, doc.lastName].filter(Boolean).join(" ").trim();
     return {
@@ -1947,7 +1976,7 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
     const todayCounts = {};
 
     const followUpModels = MODELS.filter(
-      (item) => !["coldPhoneCallLeads", "prospectClientDocs", "apolloLeads", "jobQuotes"].includes(item.key)
+      (item) => !["coldPhoneCallLeads", "prospectClientDocs", "onlineBookings", "apolloLeads", "jobQuotes"].includes(item.key)
     );
     const recentLeadModels = MODELS.filter((item) => item.key !== "jobQuotes");
     const reminderModels = followUpModels;
@@ -1960,6 +1989,7 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
       reminderData,
       contractFacetRes,
       unsignedContractsRaw,
+      recentBookingsRaw,
       candidateThreads,
     ] = await Promise.all([
       Promise.all(
@@ -1999,7 +2029,7 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
             .sort({ createdAt: -1 })
             .limit(5)
             .select(
-              "name company companyName contactName firstName lastName title email selectService guardNeeds notes status salesStatus marketingStatus isDownloaded typeOfBusiness city locations.contactInformation.contactName locations.city createdAt"
+              "name company companyName contactName firstName lastName title email selectService guardNeeds notes status salesStatus marketingStatus isDownloaded typeOfBusiness city locations.contactInformation.contactName locations.city userDetails.firstName userDetails.lastName userDetails.email siteDetails.serviceType siteDetails.guardType siteDetails.address.city payment.totalAmount payment.paymentStatus createdAt"
             )
             .lean();
 
@@ -2078,6 +2108,14 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
         )
         .lean(),
 
+      Booking.find({})
+        .sort({ createdAt: -1 })
+        .limit(8)
+        .select(
+          "userDetails.firstName userDetails.lastName userDetails.email userDetails.phone siteDetails.serviceType siteDetails.guardType siteDetails.isEmergency siteDetails.address.city siteDetails.address.state jobDetails.guards jobDetails.hours jobDetails.date payment.totalAmount payment.paymentStatus createdAt"
+        )
+        .lean(),
+
       EmailThread.find({ notificationLinkType: { $in: leadLinkTypes } })
         .sort({ lastMessageAt: -1, createdAt: -1 })
         .limit(25)
@@ -2118,6 +2156,31 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
       createdAt: c.createdAt,
       time: moment(c.createdAt).fromNow(),
     }));
+
+    const recentBookings = (recentBookingsRaw || []).map((b) => {
+      const customerName = [b.userDetails?.firstName, b.userDetails?.lastName]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+      return {
+        _id: b._id,
+        customerName: customerName || b.userDetails?.email || "Guest",
+        email: b.userDetails?.email || "",
+        phone: b.userDetails?.phone || "",
+        serviceType: b.siteDetails?.serviceType || "Security Service",
+        guardType: b.siteDetails?.guardType || "",
+        isEmergency: Boolean(b.siteDetails?.isEmergency),
+        city: b.siteDetails?.address?.city || "",
+        state: b.siteDetails?.address?.state || "",
+        guards: b.jobDetails?.guards || null,
+        hours: b.jobDetails?.hours || null,
+        jobDate: b.jobDetails?.date || null,
+        totalAmount: b.payment?.totalAmount ?? null,
+        paymentStatus: b.payment?.paymentStatus || "pending",
+        createdAt: b.createdAt,
+        time: moment(b.createdAt).fromNow(),
+      };
+    });
 
     let emailThreadResponses = [];
     if (candidateThreads.length > 0) {
@@ -2214,6 +2277,7 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
         followUpNeededCount,
         contractsSummary,
         unsignedContracts,
+        recentBookings,
         emailThreadResponses,
         unrepliedEmailCount,
         recentActivity,
