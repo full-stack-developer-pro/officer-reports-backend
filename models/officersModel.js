@@ -88,6 +88,7 @@ const officersSchema = new mongoose.Schema(
         "jobAdmin",
         "marketing",
         "salesperson",
+        "operations",
         "activityadmin",
         "activitysuperadmin",
         "teammember",

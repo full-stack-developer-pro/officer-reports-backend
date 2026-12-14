@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 const Officer = require("../models/officersModel");
 const GroupChat = require("../models/groupChatModel");
 
-const allowedMemberRoles = new Set(["marketing", "salesperson"]);
+const allowedMemberRoles = new Set(["marketing", "salesperson", "operations"]);
 
 const createError = (status, message) => {
   const error = new Error(message);
@@ -56,7 +56,10 @@ const resolveMemberIds = async (memberIds, creatorId) => {
   }
 
   if (users.some((user) => !allowedMemberRoles.has(user.role))) {
-    throw createError(400, "Group members must have the marketing or salesperson role.");
+    throw createError(
+      400,
+      "Group members must have the marketing, salesperson, or operations role."
+    );
   }
 
   return users.map((user) => user._id);

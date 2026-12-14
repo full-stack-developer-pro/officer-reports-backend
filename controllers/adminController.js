@@ -54,6 +54,7 @@ module.exports.login = async (req, res) => {
           "jobAdmin",
           "marketing",
           "salesperson",
+          "operations",
           "activityadmin",
           "activitysuperadmin",
           "teammember",

@@ -1,7 +1,7 @@
 const Officer = require("../models/officersModel");
 const bcryptService = require("../services/bcryptService");
 
-const marketingSalesRoles = ["marketing", "salesperson"];
+const marketingSalesRoles = ["marketing", "salesperson", "operations"];
 const sensitiveFields = ["password", "resetPasswordOTP", "resetPasswordOTPExpires"];
 
 const isMarketingSalesRole = (role) => marketingSalesRoles.includes(role);
@@ -38,7 +38,7 @@ module.exports.createMarketingSalesPerson = async (req, res) => {
     if (!isMarketingSalesRole(role)) {
       return res.status(400).json({
         success: false,
-        message: "Role must be either marketing or salesperson.",
+        message: "Role must be marketing, salesperson, or operations.",
         data: null,
       });
     }
@@ -95,7 +95,7 @@ module.exports.getAllMarketingSalesPersons = async (req, res) => {
       if (!isMarketingSalesRole(role)) {
         return res.status(400).json({
           success: false,
-          message: "Role must be either marketing or salesperson.",
+          message: "Role must be marketing, salesperson, or operations.",
           data: null,
         });
       }
@@ -246,7 +246,7 @@ module.exports.updateMarketingSalesPerson = async (req, res) => {
       if (!isMarketingSalesRole(body.role)) {
         return res.status(400).json({
           success: false,
-          message: "Role must be either marketing or salesperson.",
+          message: "Role must be marketing, salesperson, or operations.",
           data: null,
         });
       }

@@ -8,6 +8,7 @@ const allowedRoles = new Set([
   "leadAdmin",
   "marketing",
   "salesperson",
+  "operations",
 ]);
 
 const adminRoles = new Set(["admin", "superadmin"]);

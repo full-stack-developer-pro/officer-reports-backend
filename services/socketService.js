@@ -22,7 +22,8 @@ const getNotificationLinkByRole = (role) => {
   if (
     role === "leadAdmin" ||
     role === "marketing" ||
-    role === "salesperson"
+    role === "salesperson" ||
+    role === "operations"
   ) {
     return "https://sbg-leads-panel.vercel.app/chat";
   }
