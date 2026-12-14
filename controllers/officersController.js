@@ -12,6 +12,7 @@ const UserToken = require("../models/fcmTokenModel");
 const WorkorderSign = require("../models/workorderSignModel");
 const moment = require("moment-timezone");
 const mongoose = require("mongoose");
+const { deleteEmailThreadsByContext } = require("../services/emailThreadCleanupService");
 
 module.exports.officerCreate = async (req, res) => {
   try {
@@ -745,7 +746,16 @@ module.exports.getCCRUsers = async (req, res) => {
 module.exports.officerDelete = async (req, res) => {
   try {
     const { _id } = req.params;
-    const deletedOfficer = await Officer.findByIdAndDelete(_id);
+    const officer = await Officer.findById(_id);
+
+    if (!officer) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Officer Not Found", data: null });
+    }
+
+    await deleteEmailThreadsByContext(officer._id, ["Officer"]);
+    const deletedOfficer = await Officer.findByIdAndDelete(officer._id);
 
     if (!deletedOfficer) {
       return res

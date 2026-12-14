@@ -34,6 +34,12 @@ const notificationSchema = new mongoose.Schema(
         siteId: { type: mongoose.Schema.Types.ObjectId, ref: "Site", default: null },
         toolId: { type: mongoose.Schema.Types.ObjectId, ref: "Tool", default: null },
         quoteFormId: { type: mongoose.Schema.Types.ObjectId, ref: "QuoteForm", default: null },
+        contextId: { type: mongoose.Schema.Types.ObjectId, default: null },
+        contextModel: {
+            type: String,
+            enum: ["PhoneCall", "EmailEnquiry", "OpenEmail", "SentEmail"],
+            default: null,
+        },
         isRead: { type: Boolean, default: false },
     },
     { timestamps: true }

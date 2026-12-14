@@ -1,5 +1,6 @@
 const Officer = require("../models/officersModel");
 const bcryptService = require("../services/bcryptService");
+const { deleteEmailThreadsByContext } = require("../services/emailThreadCleanupService");
 
 const marketingSalesRoles = ["marketing", "salesperson", "operations"];
 const sensitiveFields = ["password", "resetPasswordOTP", "resetPasswordOTPExpires"];
@@ -271,8 +272,22 @@ module.exports.updateMarketingSalesPerson = async (req, res) => {
 
 module.exports.deleteMarketingSalesPerson = async (req, res) => {
   try {
-    const deletedUser = await Officer.findOneAndDelete({
+    const user = await Officer.findOne({
       _id: req.params.id,
+      role: { $in: marketingSalesRoles },
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Marketing or sales person not found.",
+        data: null,
+      });
+    }
+
+    await deleteEmailThreadsByContext(user._id, ["Officer"]);
+    const deletedUser = await Officer.findOneAndDelete({
+      _id: user._id,
       role: { $in: marketingSalesRoles },
     });
 

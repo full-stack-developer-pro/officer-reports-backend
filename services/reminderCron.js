@@ -33,13 +33,15 @@ const SITE_TZ = "America/Los_Angeles";
 
 let isReminderRunning = false;
 
-async function sendReminderNotification({ roles, title, body, notificationType, quoteFormId, link, extraData = {} }) {
+async function sendReminderNotification({ roles, title, body, notificationType, quoteFormId, contextId, contextModel, link, extraData = {} }) {
     try {
         await NotificationService.createNotification({
             title,
             message: body,
             type: notificationType,
             quoteFormId: quoteFormId || null,
+            contextId: contextId || null,
+            contextModel: contextModel || null,
         });
 
         const adminUsers = await Officer.find({
@@ -237,6 +239,8 @@ async function processPhoneCallLeadReminders(currentMoment) {
                 title,
                 body,
                 notificationType: isJob ? "job_request" : "quote_request",
+                contextId: item._id,
+                contextModel: "PhoneCall",
                 link,
                 extraData: { leadId: item._id.toString() },
             });
@@ -296,6 +300,8 @@ async function processEmailEnquiryLeadReminders(currentMoment) {
                 title,
                 body,
                 notificationType: isJob ? "job_request" : "quote_request",
+                contextId: item._id,
+                contextModel: "EmailEnquiry",
                 link,
                 extraData: { leadId: item._id.toString() },
             });
@@ -355,6 +361,8 @@ async function processOpenEmailLeadReminders(currentMoment) {
                 title,
                 body,
                 notificationType: isJob ? "job_request" : "quote_request",
+                contextId: item._id,
+                contextModel: "OpenEmail",
                 link,
                 extraData: { leadId: item._id.toString() },
             });
@@ -414,6 +422,8 @@ async function processSentEmailLeadReminders(currentMoment) {
                 title,
                 body,
                 notificationType: isJob ? "job_request" : "quote_request",
+                contextId: item._id,
+                contextModel: "SentEmail",
                 link,
                 extraData: { leadId: item._id.toString() },
             });

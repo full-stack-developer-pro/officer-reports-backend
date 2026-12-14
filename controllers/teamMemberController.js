@@ -1,5 +1,6 @@
 const Officer = require("../models/officersModel");
 const bcryptService = require("../services/bcryptService");
+const { deleteEmailThreadsByContext } = require("../services/emailThreadCleanupService");
 
 module.exports.createTeamMember = async (req, res) => {
   try {
@@ -225,8 +226,22 @@ module.exports.deleteTeamMember = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const deleted = await Officer.findOneAndDelete({
+    const teamMember = await Officer.findOne({
       _id: id,
+      role: "teammember",
+    });
+
+    if (!teamMember) {
+      return res.status(404).json({
+        success: false,
+        message: "Team member not found.",
+        data: null,
+      });
+    }
+
+    await deleteEmailThreadsByContext(teamMember._id, ["Officer"]);
+    const deleted = await Officer.findOneAndDelete({
+      _id: teamMember._id,
       role: "teammember",
     });
 
