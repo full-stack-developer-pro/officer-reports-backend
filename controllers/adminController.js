@@ -1941,151 +1941,135 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
   try {
     const startOfToday = moment().startOf("day").toDate();
     const endOfToday = moment().endOf("day").toDate();
+    const fiveDaysAgo = moment().subtract(5, "days").toDate();
     const sevenDaysAgo = moment().subtract(7, "days").toDate();
     const counts = {};
     const todayCounts = {};
 
-    await Promise.all(
-      MODELS.map(async (item) => {
-        const totalFilter = {};
-        const todayFilter = {
-          createdAt: {
-            $gte: startOfToday,
-            $lte: endOfToday,
-          },
-        };
-
-        if (item.type) {
-          totalFilter.type = item.type;
-          todayFilter.type = item.type;
-        }
-
-        const [total, today] = await Promise.all([
-          item.model.countDocuments(totalFilter),
-          item.model.countDocuments(todayFilter),
-        ]);
-
-        counts[item.key] = total;
-        todayCounts[item.key] = today;
-      })
-    );
-
     const followUpModels = MODELS.filter(
       (item) => !["coldPhoneCallLeads", "prospectClientDocs", "apolloLeads", "jobQuotes"].includes(item.key)
     );
-    const followUpCounts = await Promise.all(
-      followUpModels.map(async (item) => {
-        const filter = {
-          status: "followUpNeeded",
-        };
-
-        if (item.type) {
-          filter.type = item.type;
-        }
-
-        return await item.model.countDocuments(filter);
-      })
-    );
-
-    const followUpNeededCount = followUpCounts.reduce(
-      (sum, count) => sum + count,
-      0
-    );
-
-    // Recent leads across all lead sources (excluding jobQuotes)
     const recentLeadModels = MODELS.filter((item) => item.key !== "jobQuotes");
-    const recentActivityData = await Promise.all(
-      recentLeadModels.map(async (item) => {
-        const filter = {};
-        if (item.type) {
-          filter.type = item.type;
-        }
+    const reminderModels = followUpModels;
+    const leadLinkTypes = Object.keys(LEAD_NOTIFICATION_LINK_LABELS);
 
-        const data = await item.model
-          .find(filter)
-          .sort({ createdAt: -1 })
-          .limit(5)
-          .lean();
-
-        return data.map((doc) => {
-          const summary = formatLeadSummary(doc, item);
-          return {
-            id: doc._id,
-            key: item.key,
-            name: summary.name,
-            type: item.label,
-            details: summary.details,
-            time: moment(doc.createdAt).fromNow(),
-            status: summary.status,
-            createdAt: doc.createdAt,
-          };
-        });
-      })
-    );
-
-    const recentActivity = recentActivityData
-      .flat()
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-      .slice(0, 25);
-
-    const reminderModels = MODELS.filter(
-      (item) => !["coldPhoneCallLeads", "prospectClientDocs", "apolloLeads", "jobQuotes"].includes(item.key)
-    );
-    const reminderData = await Promise.all(
-      reminderModels.map(async (item) => {
-        const filter = {
-          reminderStatus: true,
-          reminderTime: { $ne: null },
-          reminderDuration: { $ne: "none" },
-        };
-
-        if (item.type) {
-          filter.type = item.type;
-        }
-
-        const data = await item.model
-          .find(filter)
-          .sort({ reminderTime: 1 })
-          .limit(5)
-          .lean();
-
-        return data.map((doc) => ({
-          id: doc._id,
-          name: `${doc.company || doc.name} (${item.label} Follow-up)`,
-          time: moment(
-            doc.reminderTime,
-            "YYYY-MM-DD hh:mm A"
-          ).format("MMMM D, YYYY h:mm A"),
-          notes: doc.reminderComment || "",
-          contact: `${doc.name || ""} (${doc.phoneNumber || ""})`,
-          reminderDate: moment(
-            doc.reminderTime,
-            "YYYY-MM-DD hh:mm A"
-          ).toDate(),
-        }));
-      })
-    );
-
-    const upcomingReminders = reminderData
-      .flat()
-      .sort((a, b) => new Date(a.reminderDate) - new Date(b.reminderDate))
-      .slice(0, 10);
-
-    // Automated Contracts Summary & Unsigned Contracts
     const [
-      totalContracts,
-      signedContracts,
-      unsignedContractsCount,
-      pendingPaymentContractsCount,
+      ,
+      followUpCounts,
+      recentActivityData,
+      reminderData,
+      contractFacetRes,
       unsignedContractsRaw,
+      candidateThreads,
     ] = await Promise.all([
-      AutomatedContract.countDocuments({}),
-      AutomatedContract.countDocuments({ clientSigned: true }),
-      AutomatedContract.countDocuments({ clientSigned: false }),
-      AutomatedContract.countDocuments({
-        includePaymentPages: true,
-        clientSignedPaymentPdf: false,
-      }),
+      Promise.all(
+        MODELS.map(async (item) => {
+          const todayFilter = {
+            createdAt: { $gte: startOfToday, $lte: endOfToday },
+          };
+          if (item.type) todayFilter.type = item.type;
+
+          const [total, today] = await Promise.all([
+            item.type
+              ? item.model.countDocuments({ type: item.type })
+              : item.model.estimatedDocumentCount(),
+            item.model.countDocuments(todayFilter),
+          ]);
+
+          counts[item.key] = total;
+          todayCounts[item.key] = today;
+        })
+      ),
+
+      Promise.all(
+        followUpModels.map((item) => {
+          const filter = { status: "followUpNeeded" };
+          if (item.type) filter.type = item.type;
+          return item.model.countDocuments(filter);
+        })
+      ),
+
+      Promise.all(
+        recentLeadModels.map(async (item) => {
+          const filter = { createdAt: { $gte: fiveDaysAgo } };
+          if (item.type) filter.type = item.type;
+
+          const data = await item.model
+            .find(filter)
+            .sort({ createdAt: -1 })
+            .limit(5)
+            .select(
+              "name company companyName contactName firstName lastName title email selectService guardNeeds notes status salesStatus marketingStatus isDownloaded typeOfBusiness city locations.contactInformation.contactName locations.city createdAt"
+            )
+            .lean();
+
+          return data.map((doc) => {
+            const summary = formatLeadSummary(doc, item);
+            return {
+              id: doc._id,
+              key: item.key,
+              name: summary.name,
+              type: item.label,
+              details: summary.details,
+              time: moment(doc.createdAt).fromNow(),
+              status: summary.status,
+              createdAt: doc.createdAt,
+            };
+          });
+        })
+      ),
+
+      Promise.all(
+        reminderModels.map(async (item) => {
+          const filter = {
+            reminderStatus: true,
+            reminderTime: { $ne: null },
+            reminderDuration: { $ne: "none" },
+          };
+          if (item.type) filter.type = item.type;
+
+          const data = await item.model
+            .find(filter)
+            .sort({ reminderTime: 1 })
+            .limit(5)
+            .select("company name reminderTime reminderComment phoneNumber")
+            .lean();
+
+          return data.map((doc) => ({
+            id: doc._id,
+            name: `${doc.company || doc.name} (${item.label} Follow-up)`,
+            time: moment(doc.reminderTime, "YYYY-MM-DD hh:mm A").format(
+              "MMMM D, YYYY h:mm A"
+            ),
+            notes: doc.reminderComment || "",
+            contact: `${doc.name || ""} (${doc.phoneNumber || ""})`,
+            reminderDate: moment(
+              doc.reminderTime,
+              "YYYY-MM-DD hh:mm A"
+            ).toDate(),
+          }));
+        })
+      ),
+
+      AutomatedContract.aggregate([
+        {
+          $facet: {
+            total: [{ $count: "c" }],
+            signed: [{ $match: { clientSigned: true } }, { $count: "c" }],
+            unsigned: [{ $match: { clientSigned: false } }, { $count: "c" }],
+            pendingPayment: [
+              {
+                $match: {
+                  includePaymentPages: true,
+                  clientSignedPaymentPdf: false,
+                },
+              },
+              { $count: "c" },
+            ],
+          },
+        },
+      ]),
+
       AutomatedContract.find({ clientSigned: false })
         .sort({ createdAt: -1 })
         .limit(15)
@@ -2093,13 +2077,35 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
           "_id recipients clientSigned clientSignedPaymentPdf includePaymentPages oldPdf createdAt"
         )
         .lean(),
+
+      EmailThread.find({ notificationLinkType: { $in: leadLinkTypes } })
+        .sort({ lastMessageAt: -1, createdAt: -1 })
+        .limit(25)
+        .select("_id contextId notificationLinkType subject participants lastMessageAt")
+        .lean(),
     ]);
 
+    const followUpNeededCount = followUpCounts.reduce(
+      (sum, count) => sum + count,
+      0
+    );
+
+    const recentActivity = recentActivityData
+      .flat()
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 25);
+
+    const upcomingReminders = reminderData
+      .flat()
+      .sort((a, b) => new Date(a.reminderDate) - new Date(b.reminderDate))
+      .slice(0, 10);
+
+    const facetCounts = contractFacetRes?.[0] || {};
     const contractsSummary = {
-      total: totalContracts,
-      signed: signedContracts,
-      unsigned: unsignedContractsCount,
-      pendingPayment: pendingPaymentContractsCount,
+      total: facetCounts.total?.[0]?.c || 0,
+      signed: facetCounts.signed?.[0]?.c || 0,
+      unsigned: facetCounts.unsigned?.[0]?.c || 0,
+      pendingPayment: facetCounts.pendingPayment?.[0]?.c || 0,
     };
 
     const unsignedContracts = unsignedContractsRaw.map((c) => ({
@@ -2113,55 +2119,44 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
       time: moment(c.createdAt).fromNow(),
     }));
 
-    // Email Thread Prospect Responses (unreplied inbound OR inbound in last 7 days)
-    const leadLinkTypes = Object.keys(LEAD_NOTIFICATION_LINK_LABELS);
-    const candidateThreads = await EmailThread.find({
-      notificationLinkType: { $in: leadLinkTypes },
-    })
-      .sort({ lastMessageAt: -1, createdAt: -1 })
-      .limit(40)
-      .lean();
-
     let emailThreadResponses = [];
     if (candidateThreads.length > 0) {
       const threadIds = candidateThreads.map((t) => t._id);
-      const [latestMessages, latestInboundMessages] = await Promise.all([
-        EmailMessage.aggregate([
-          { $match: { thread: { $in: threadIds } } },
-          { $sort: { createdAt: -1 } },
-          {
-            $group: {
-              _id: "$thread",
-              direction: { $first: "$direction" },
-              from: { $first: "$from" },
-              subject: { $first: "$subject" },
-              text: { $first: "$text" },
-              html: { $first: "$html" },
-              createdAt: { $first: "$createdAt" },
-            },
+      const [msgFacet] = await EmailMessage.aggregate([
+        { $match: { thread: { $in: threadIds } } },
+        { $sort: { createdAt: -1 } },
+        {
+          $facet: {
+            latest: [
+              {
+                $group: {
+                  _id: "$thread",
+                  direction: { $first: "$direction" },
+                },
+              },
+            ],
+            latestInbound: [
+              { $match: { direction: "inbound" } },
+              {
+                $group: {
+                  _id: "$thread",
+                  from: { $first: "$from" },
+                  subject: { $first: "$subject" },
+                  text: { $first: "$text" },
+                  html: { $first: "$html" },
+                  createdAt: { $first: "$createdAt" },
+                },
+              },
+            ],
           },
-        ]),
-        EmailMessage.aggregate([
-          { $match: { thread: { $in: threadIds }, direction: "inbound" } },
-          { $sort: { createdAt: -1 } },
-          {
-            $group: {
-              _id: "$thread",
-              from: { $first: "$from" },
-              subject: { $first: "$subject" },
-              text: { $first: "$text" },
-              html: { $first: "$html" },
-              createdAt: { $first: "$createdAt" },
-            },
-          },
-        ]),
+        },
       ]);
 
       const latestMsgMap = new Map(
-        latestMessages.map((m) => [m._id.toString(), m])
+        (msgFacet?.latest || []).map((m) => [m._id.toString(), m])
       );
       const latestInboundMap = new Map(
-        latestInboundMessages.map((m) => [m._id.toString(), m])
+        (msgFacet?.latestInbound || []).map((m) => [m._id.toString(), m])
       );
 
       emailThreadResponses = candidateThreads
