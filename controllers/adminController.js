@@ -2120,10 +2120,12 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
       EmailMessage.aggregate([
         {
           $match: {
-            $or: [
-              { notificationLinkType: { $in: leadLinkTypes } },
-              { contextModel: { $in: ["Quote", "QuoteIndividual"] } },
-            ],
+            notificationLinkType: {
+              $nin: ["Officer", "Client", "Individual", "Job", "JobIndividual"],
+            },
+            contextModel: {
+              $nin: ["Officer", "Job", "Individual", "JobIndividual"],
+            },
           },
         },
         { $sort: { createdAt: -1 } },
