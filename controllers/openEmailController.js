@@ -1,4 +1,6 @@
 const OpenEmailLeads = require("../models/openEmailsLeadsModel");
+const { deleteEmailThreadsByContext } = require("../services/emailThreadCleanupService");
+const { deleteNotificationsByContext } = require("../services/notificationCleanupService");
 
 exports.createOpenEmailLead = async (req, res) => {
     try {
@@ -128,7 +130,7 @@ exports.updateOpenEmailLead = async (req, res) => {
 
 exports.deleteOpenEmailLead = async (req, res) => {
     try {
-        const openEmailLead = await OpenEmailLeads.findByIdAndDelete(req.params.id);
+        const openEmailLead = await OpenEmailLeads.findById(req.params.id);
 
         if (!openEmailLead) {
             return res.status(404).json({
@@ -137,9 +139,27 @@ exports.deleteOpenEmailLead = async (req, res) => {
             });
         }
 
+        const [deletedEmails, deletedNotifications] = await Promise.all([
+            deleteEmailThreadsByContext(openEmailLead._id, ["OpenEmail"]),
+            deleteNotificationsByContext(openEmailLead._id, "OpenEmail"),
+        ]);
+        const deletedOpenEmailLead = await OpenEmailLeads.findByIdAndDelete(
+            openEmailLead._id
+        );
+
+        if (!deletedOpenEmailLead) {
+            return res.status(404).json({
+                success: false,
+                message: "Open email lead not found."
+            });
+        }
+
         res.status(200).json({
             success: true,
-            message: "Open email lead deleted successfully."
+            message: "Open email lead deleted successfully.",
+            data: deletedOpenEmailLead,
+            ...deletedEmails,
+            ...deletedNotifications,
         });
     } catch (error) {
         res.status(400).json({

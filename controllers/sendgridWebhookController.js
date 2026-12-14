@@ -305,6 +305,8 @@ exports.receive = async (req, res) => {
         participants: [...new Set(inboundParticipants)],
         cc: [...new Set(parsedCc)],
         contextId: contextId || null,
+        contextModel: body.contextModel || null,
+        notificationLinkType: body.notificationLinkType || null,
       });
     } else {
       const updatedParticipants = [...new Set([...(thread.participants || []), ...inboundParticipants])];
@@ -318,6 +320,8 @@ exports.receive = async (req, res) => {
     const message = await EmailMessage.create({
       thread: thread._id,
       contextId: finalContextId,
+      contextModel: thread.contextModel,
+      notificationLinkType: thread.notificationLinkType,
       from,
       to: parsedTo,
       cc: parsedCc,

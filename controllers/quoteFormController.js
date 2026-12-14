@@ -4,6 +4,7 @@ const UserToken = require("../models/fcmTokenModel");
 const Notification = require("../models/notificationModel");
 const NotificationService = require("../services/notificationService");
 const { getQuoteRequestTemplate, sendEmail } = require("../services/emailService");
+const { deleteEmailThreadsByContext } = require("../services/emailThreadCleanupService");
 
 exports.createQuoteForm = async (req, res) => {
     try {
@@ -474,7 +475,7 @@ exports.filterQuoteForms = async (req, res) => {
 
 exports.deleteQuoteForm = async (req, res) => {
     try {
-        const quoteForm = await QuoteForm.findByIdAndDelete(req.params.id);
+        const quoteForm = await QuoteForm.findById(req.params.id);
 
         if (!quoteForm) {
             return res.status(404).json({
@@ -483,10 +484,24 @@ exports.deleteQuoteForm = async (req, res) => {
             });
         }
 
-        res.status(200).json({
+        const contextTypes = quoteForm.type === "job"
+            ? ["Job", "JobIndividual"]
+            : ["Quote", "QuoteIndividual"];
+        const deletedEmails = await deleteEmailThreadsByContext(
+            quoteForm._id,
+            contextTypes
+        );
+        const deletedNotifications = await Notification.deleteMany({
+            quoteFormId: quoteForm._id,
+        });
+        await QuoteForm.findByIdAndDelete(quoteForm._id);
+
+        return res.status(200).json({
             success: true,
-            message: "Quote form deleted successfully.",
-            data: quoteForm
+            message: "Quote form and related emails and notifications deleted successfully.",
+            data: quoteForm,
+            ...deletedEmails,
+            deletedNotifications: deletedNotifications.deletedCount,
         });
     } catch (error) {
         console.error(error);

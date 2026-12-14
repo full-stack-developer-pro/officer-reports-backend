@@ -1,4 +1,6 @@
 const SentEmailLeads = require("../models/sentEmailLeadsModel");
+const { deleteEmailThreadsByContext } = require("../services/emailThreadCleanupService");
+const { deleteNotificationsByContext } = require("../services/notificationCleanupService");
 
 exports.createSentEmailLead = async (req, res) => {
     try {
@@ -128,7 +130,7 @@ exports.updateSentEmailLead = async (req, res) => {
 
 exports.deleteSentEmailLead = async (req, res) => {
     try {
-        const sentEmailLead = await SentEmailLeads.findByIdAndDelete(req.params.id);
+        const sentEmailLead = await SentEmailLeads.findById(req.params.id);
 
         if (!sentEmailLead) {
             return res.status(404).json({
@@ -137,9 +139,27 @@ exports.deleteSentEmailLead = async (req, res) => {
             });
         }
 
+        const [deletedEmails, deletedNotifications] = await Promise.all([
+            deleteEmailThreadsByContext(sentEmailLead._id, ["SentEmail"]),
+            deleteNotificationsByContext(sentEmailLead._id, "SentEmail"),
+        ]);
+        const deletedSentEmailLead = await SentEmailLeads.findByIdAndDelete(
+            sentEmailLead._id
+        );
+
+        if (!deletedSentEmailLead) {
+            return res.status(404).json({
+                success: false,
+                message: "Sent email lead not found."
+            });
+        }
+
         res.status(200).json({
             success: true,
-            message: "Sent email lead deleted successfully."
+            message: "Sent email lead deleted successfully.",
+            data: deletedSentEmailLead,
+            ...deletedEmails,
+            ...deletedNotifications,
         });
     } catch (error) {
         res.status(400).json({

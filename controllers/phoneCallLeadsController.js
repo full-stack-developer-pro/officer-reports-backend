@@ -1,4 +1,6 @@
 const PhoneCallLead = require("../models/phoneCallLeadsModel");
+const { deleteEmailThreadsByContext } = require("../services/emailThreadCleanupService");
+const { deleteNotificationsByContext } = require("../services/notificationCleanupService");
 
 exports.createPhoneCallLead = async (req, res) => {
     try {
@@ -147,7 +149,7 @@ exports.updatePhoneCallLead = async (req, res) => {
 
 exports.deletePhoneCallLead = async (req, res) => {
     try {
-        const phoneCallLead = await PhoneCallLead.findByIdAndDelete(req.params.id);
+        const phoneCallLead = await PhoneCallLead.findById(req.params.id);
 
         if (!phoneCallLead) {
             return res.status(404).json({
@@ -156,10 +158,27 @@ exports.deletePhoneCallLead = async (req, res) => {
             });
         }
 
-        res.status(200).json({
+        const [deletedEmails, deletedNotifications] = await Promise.all([
+            deleteEmailThreadsByContext(phoneCallLead._id, ["PhoneCall"]),
+            deleteNotificationsByContext(phoneCallLead._id, "PhoneCall"),
+        ]);
+        const deletedPhoneCallLead = await PhoneCallLead.findByIdAndDelete(
+            phoneCallLead._id
+        );
+
+        if (!deletedPhoneCallLead) {
+            return res.status(404).json({
+                success: false,
+                message: "Phone call lead not found."
+            });
+        }
+
+        return res.status(200).json({
             success: true,
             message: "Phone call lead deleted successfully.",
-            data: phoneCallLead
+            data: deletedPhoneCallLead,
+            ...deletedEmails,
+            ...deletedNotifications,
         });
     } catch (error) {
         console.error(error);

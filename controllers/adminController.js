@@ -1889,6 +1889,7 @@ const LEAD_NOTIFICATION_LINK_LABELS = {
   OpenEmail: "Open Email Lead",
   SentEmail: "Sent Email Lead",
   QuoteIndividual: "Email Thread",
+  MasterLead: "Master Lead",
 };
 
 const stripHtmlTags = (html = "") =>
