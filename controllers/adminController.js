@@ -2120,25 +2120,37 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
       EmailMessage.aggregate([
         {
           $match: {
-            notificationLinkType: {
-              $nin: ["Officer", "Client", "Individual", "Job", "JobIndividual"],
-            },
-            contextModel: {
-              $nin: ["Officer", "Job", "Individual", "JobIndividual"],
-            },
+            $or: [
+              {
+                contextId: { $ne: null },
+                notificationLinkType: {
+                  $nin: ["Officer", "Client", "Individual", "Job", "JobIndividual"],
+                },
+                contextModel: {
+                  $nin: ["Officer", "Job", "Individual", "JobIndividual"],
+                },
+              },
+              {
+                notificationLinkType: "QuoteIndividual",
+              },
+              {
+                contextModel: "QuoteIndividual",
+              },
+            ],
           },
         },
         { $sort: { createdAt: -1 } },
         {
           $group: {
-            _id: "$thread",
+            _id: { $ifNull: ["$contextId", "$thread"] },
+            threadId: { $first: "$thread" },
+            contextId: { $first: "$contextId" },
             latestDirection: { $first: "$direction" },
             latestFrom: { $first: "$from" },
             latestSubject: { $first: "$subject" },
             latestText: { $first: "$text" },
             latestHtml: { $first: "$html" },
             latestCreatedAt: { $first: "$createdAt" },
-            contextId: { $first: "$contextId" },
             notificationLinkType: { $first: "$notificationLinkType" },
             contextModel: { $first: "$contextModel" },
             hasInbound: {
@@ -2155,7 +2167,7 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
           },
         },
         { $sort: { latestDirection: 1, latestCreatedAt: -1 } },
-        { $limit: 30 },
+        { $limit: 50 },
       ]),
     ]);
 
@@ -2218,31 +2230,122 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
       };
     });
 
-    const emailThreadResponses = (candidateThreads || []).map((t) => {
-      const needsReply = t.latestDirection === "inbound";
-      const rawText =
-        (t.latestText && t.latestText.trim()) ||
-        stripHtmlTags(t.latestHtml);
-      const snippet =
-        rawText.length > 140 ? `${rawText.slice(0, 140)}...` : rawText;
+    // Verify contextIds against actual Lead collections so no non-lead emails leak in
+    const contextIdsToVerify = (candidateThreads || [])
+      .map((t) => t.contextId)
+      .filter(Boolean);
 
-      const resolvedLinkType =
-        t.notificationLinkType ||
-        (t.contextModel === "Quote" ? "Quote" : "QuoteIndividual");
+    const contextLeadMap = new Map();
+    if (contextIdsToVerify.length > 0) {
+      const [
+        quoteDocs,
+        phoneDocs,
+        enquiryDocs,
+        openEmailDocs,
+        sentEmailDocs,
+        masterDocs,
+      ] = await Promise.all([
+        QuoteForm.find({ _id: { $in: contextIdsToVerify }, type: "quote" })
+          .select("_id")
+          .lean(),
+        PhoneCallLead.find({ _id: { $in: contextIdsToVerify } })
+          .select("_id")
+          .lean(),
+        EmailEnquiryLead.find({ _id: { $in: contextIdsToVerify } })
+          .select("_id")
+          .lean(),
+        OpenEmailLead.find({ _id: { $in: contextIdsToVerify } })
+          .select("_id")
+          .lean(),
+        SentEmailLead.find({ _id: { $in: contextIdsToVerify } })
+          .select("_id")
+          .lean(),
+        MasterLead.find({ _id: { $in: contextIdsToVerify } })
+          .select("_id")
+          .lean(),
+      ]);
 
-      return {
-        threadId: t._id,
-        contextId: t.contextId || null,
-        notificationLinkType: resolvedLinkType,
-        leadType: LEAD_NOTIFICATION_LINK_LABELS[resolvedLinkType] || "Lead",
-        subject: t.latestSubject || "(No Subject)",
-        from: t.latestFrom || "Prospect",
-        snippet: snippet || "Prospect replied to email thread.",
-        needsReply,
-        repliedAt: t.latestCreatedAt,
-        time: moment(t.latestCreatedAt).fromNow(),
-      };
-    });
+      quoteDocs.forEach((d) =>
+        contextLeadMap.set(d._id.toString(), {
+          linkType: "Quote",
+          label: "Quote Submission",
+        })
+      );
+      phoneDocs.forEach((d) =>
+        contextLeadMap.set(d._id.toString(), {
+          linkType: "PhoneCall",
+          label: "Phone Call Lead",
+        })
+      );
+      enquiryDocs.forEach((d) =>
+        contextLeadMap.set(d._id.toString(), {
+          linkType: "EmailEnquiry",
+          label: "Email Enquiry Lead",
+        })
+      );
+      openEmailDocs.forEach((d) =>
+        contextLeadMap.set(d._id.toString(), {
+          linkType: "OpenEmail",
+          label: "Open Email Lead",
+        })
+      );
+      sentEmailDocs.forEach((d) =>
+        contextLeadMap.set(d._id.toString(), {
+          linkType: "SentEmail",
+          label: "Sent Email Lead",
+        })
+      );
+      masterDocs.forEach((d) =>
+        contextLeadMap.set(d._id.toString(), {
+          linkType: "MasterLead",
+          label: "Cold Phone Call Lead",
+        })
+      );
+    }
+
+    const emailThreadResponses = (candidateThreads || [])
+      .map((t) => {
+        let resolvedLinkType = t.notificationLinkType;
+        let leadType = LEAD_NOTIFICATION_LINK_LABELS[resolvedLinkType];
+
+        if (t.contextId) {
+          const matchedLead = contextLeadMap.get(t.contextId.toString());
+          if (!matchedLead) {
+            return null;
+          }
+          resolvedLinkType = matchedLead.linkType;
+          leadType = matchedLead.label;
+        } else if (
+          t.notificationLinkType !== "QuoteIndividual" &&
+          t.contextModel !== "QuoteIndividual"
+        ) {
+          return null;
+        } else {
+          resolvedLinkType = "QuoteIndividual";
+          leadType = "Email Thread";
+        }
+
+        const needsReply = t.latestDirection === "inbound";
+        const rawText =
+          (t.latestText && t.latestText.trim()) ||
+          stripHtmlTags(t.latestHtml);
+        const snippet =
+          rawText.length > 140 ? `${rawText.slice(0, 140)}...` : rawText;
+
+        return {
+          threadId: t.threadId || t._id,
+          contextId: t.contextId || null,
+          notificationLinkType: resolvedLinkType,
+          leadType: leadType || "Lead",
+          subject: t.latestSubject || "(No Subject)",
+          from: t.latestFrom || "Prospect",
+          snippet: snippet || "Prospect replied to email thread.",
+          needsReply,
+          repliedAt: t.latestCreatedAt,
+          time: moment(t.latestCreatedAt).fromNow(),
+        };
+      })
+      .filter(Boolean);
 
     const unrepliedEmailCount = emailThreadResponses.filter(
       (r) => r.needsReply
