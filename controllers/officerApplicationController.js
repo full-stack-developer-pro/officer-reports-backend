@@ -7,6 +7,60 @@ const getCloudinaryResourceType = (fileUrl) => {
     return "image";
 };
 
+const parseSchedules = (schedules) => {
+    if (schedules === undefined || schedules === "") {
+        return undefined;
+    }
+    if (schedules === null) {
+        return schedules;
+    }
+
+    let parsedSchedules = schedules;
+    if (typeof parsedSchedules === "string") {
+        try {
+            parsedSchedules = JSON.parse(parsedSchedules);
+        } catch {
+            const error = new Error("schedules must be valid JSON.");
+            error.status = 400;
+            throw error;
+        }
+    }
+
+    if (
+        typeof parsedSchedules !== "object" ||
+        Array.isArray(parsedSchedules) ||
+        parsedSchedules === null
+    ) {
+        const error = new Error("schedules must be an object of start/end times.");
+        error.status = 400;
+        throw error;
+    }
+
+    const normalizedSchedules = {};
+    for (const [day, schedule] of Object.entries(parsedSchedules)) {
+        if (!schedule || typeof schedule !== "object" || Array.isArray(schedule)) {
+            const error = new Error("schedules must be an object of start/end times.");
+            error.status = 400;
+            throw error;
+        }
+
+        normalizedSchedules[day] = { ...schedule };
+        for (const key of ["start", "end"]) {
+            const value = schedule[key];
+            if (value !== undefined && value !== null) {
+                if (typeof value !== "string" && typeof value !== "number") {
+                    const error = new Error("Schedule start/end values must be strings or numbers.");
+                    error.status = 400;
+                    throw error;
+                }
+                normalizedSchedules[day][key] = String(value);
+            }
+        }
+    }
+
+    return normalizedSchedules;
+};
+
 module.exports.addOfficerApplication = async (req, res) => {
     try {
         const {
@@ -16,7 +70,7 @@ module.exports.addOfficerApplication = async (req, res) => {
             city,
             officerType,
             schedules
-        } = req.body;
+        } = req.body || {};
 
         const files = req.files || [];
         const resumeFile = files.find(file => file.fieldname === "resume");
@@ -28,7 +82,7 @@ module.exports.addOfficerApplication = async (req, res) => {
             phone,
             city,
             officerType,
-            schedules,
+            schedules: parseSchedules(schedules),
             resume: resumeFile ? resumeFile.path : null,
             resumePublicId: resumeFile ? resumeFile.filename : null,
             guardCard: guardCardFile ? guardCardFile.path : null,
@@ -43,9 +97,12 @@ module.exports.addOfficerApplication = async (req, res) => {
             data: savedData,
         });
     } catch (error) {
-        return res.status(500).json({
+        if (!error.status) {
+            console.error("Error adding officer application:", error);
+        }
+        return res.status(error.status || 500).json({
             success: false,
-            message: "Internal Server Error.",
+            message: error.status ? error.message : "Internal Server Error.",
             data: null,
         });
     }
@@ -129,7 +186,7 @@ module.exports.getOfficerApplication = async (req, res) => {
 module.exports.updateOfficerApplicationStatus = async (req, res) => {
     try {
         const { id } = req.params;
-        const { name, email, phone, city, officerType, schedules } = req.body;
+        const { name, email, phone, city, officerType, schedules } = req.body || {};
         const files = req.files || [];
         const resumeFile = files.find(file => file.fieldname === "resume");
         const guardCardFile = files.find(file => file.fieldname === "guardCard");
@@ -142,7 +199,7 @@ module.exports.updateOfficerApplicationStatus = async (req, res) => {
                 phone,
                 city,
                 officerType,
-                schedules,
+                schedules: parseSchedules(schedules),
                 ...(resumeFile && {
                     resume: resumeFile.path,
                     resumePublicId: resumeFile.filename,
@@ -170,9 +227,12 @@ module.exports.updateOfficerApplicationStatus = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(500).json({
+        if (!error.status) {
+            console.error("Error updating officer application:", error);
+        }
+        return res.status(error.status || 500).json({
             success: false,
-            message: "Internal Server Error.",
+            message: error.status ? error.message : "Internal Server Error.",
             data: null,
         });
     }
