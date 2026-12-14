@@ -61,6 +61,8 @@ const securityGuardSchema = new mongoose.Schema({
   guardCardDocumentPublicId: { type: String, default: null },
   driverLicenseDocument: { type: String, default: null },
   driverLicenseDocumentPublicId: { type: String, default: null },
+  resume: { type: String, default: null },
+  resumePublicId: { type: String, default: null },
 
   firearmsLicense: {
     hasLicense: { type: Boolean, default: false },

@@ -1,4 +1,11 @@
 const OfficerApplication = require("../models/officerApplicationModel");
+const { deleteCloudinaryFiles } = require("../services/multerService");
+
+const getCloudinaryResourceType = (fileUrl) => {
+    if (fileUrl && fileUrl.includes("/raw/upload/")) return "raw";
+    if (fileUrl && fileUrl.includes("/video/upload/")) return "video";
+    return "image";
+};
 
 module.exports.addOfficerApplication = async (req, res) => {
     try {
@@ -11,13 +18,21 @@ module.exports.addOfficerApplication = async (req, res) => {
             schedules
         } = req.body;
 
+        const files = req.files || [];
+        const resumeFile = files.find(file => file.fieldname === "resume");
+        const guardCardFile = files.find(file => file.fieldname === "guardCard");
+
         const addData = new OfficerApplication({
             name,
             email,
             phone,
             city,
             officerType,
-            schedules
+            schedules,
+            resume: resumeFile ? resumeFile.path : null,
+            resumePublicId: resumeFile ? resumeFile.filename : null,
+            guardCard: guardCardFile ? guardCardFile.path : null,
+            guardCardPublicId: guardCardFile ? guardCardFile.filename : null,
         });
 
         const savedData = await addData.save();
@@ -115,6 +130,9 @@ module.exports.updateOfficerApplicationStatus = async (req, res) => {
     try {
         const { id } = req.params;
         const { name, email, phone, city, officerType, schedules } = req.body;
+        const files = req.files || [];
+        const resumeFile = files.find(file => file.fieldname === "resume");
+        const guardCardFile = files.find(file => file.fieldname === "guardCard");
 
         const updatedData = await OfficerApplication.findByIdAndUpdate(
             id,
@@ -124,7 +142,15 @@ module.exports.updateOfficerApplicationStatus = async (req, res) => {
                 phone,
                 city,
                 officerType,
-                schedules
+                schedules,
+                ...(resumeFile && {
+                    resume: resumeFile.path,
+                    resumePublicId: resumeFile.filename,
+                }),
+                ...(guardCardFile && {
+                    guardCard: guardCardFile.path,
+                    guardCardPublicId: guardCardFile.filename,
+                }),
             },
             { new: true }
         );
@@ -165,6 +191,17 @@ module.exports.deleteOfficerApplication = async (req, res) => {
                 data: null,
             });
         }
+
+        await deleteCloudinaryFiles([
+            deletedData.resumePublicId && {
+                public_id: deletedData.resumePublicId,
+                resource_type: getCloudinaryResourceType(deletedData.resume),
+            },
+            deletedData.guardCardPublicId && {
+                public_id: deletedData.guardCardPublicId,
+                resource_type: getCloudinaryResourceType(deletedData.guardCard),
+            },
+        ].filter(Boolean));
 
         return res.status(200).json({
             success: true,

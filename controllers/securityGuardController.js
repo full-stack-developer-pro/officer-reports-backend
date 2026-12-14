@@ -55,6 +55,7 @@ module.exports.create = async (req, res) => {
     const photoFile = files.find(f => f.fieldname === 'photo');
     const guardCardFile = files.find(f => f.fieldname === 'guardCardDocument');
     const driverLicenseFile = files.find(f => f.fieldname === 'driverLicenseDocument');
+    const resumeFile = files.find(f => f.fieldname === 'resume');
 
     const parseJSON = (str) => {
       try {
@@ -89,6 +90,8 @@ module.exports.create = async (req, res) => {
       guardCardDocumentPublicId: guardCardFile ? guardCardFile.filename : null,
       driverLicenseDocument: driverLicenseFile ? driverLicenseFile.path : null,
       driverLicenseDocumentPublicId: driverLicenseFile ? driverLicenseFile.filename : null,
+      resume: resumeFile ? resumeFile.path : null,
+      resumePublicId: resumeFile ? resumeFile.filename : null,
       previousEmployment: parseJSON(previousEmployment) || [],
       previousSecurityClearance,
       militaryService: parseJSON(militaryService) || { served: false },
@@ -326,6 +329,7 @@ module.exports.update = async (req, res) => {
     const photoFile = files.find(f => f.fieldname === 'photo');
     const guardCardFile = files.find(f => f.fieldname === 'guardCardDocument');
     const driverLicenseFile = files.find(f => f.fieldname === 'driverLicenseDocument');
+    const resumeFile = files.find(f => f.fieldname === 'resume');
 
     if (photoFile && guard.photoPublicId) {
       await deleteFromCloudinary(guard.photoPublicId);
@@ -335,6 +339,9 @@ module.exports.update = async (req, res) => {
     }
     if (driverLicenseFile && guard.driverLicenseDocumentPublicId) {
       await deleteFromCloudinary(guard.driverLicenseDocumentPublicId);
+    }
+    if (resumeFile && guard.resumePublicId) {
+      await deleteFromCloudinary(guard.resumePublicId);
     }
 
     const updateFields = {
@@ -387,6 +394,8 @@ module.exports.update = async (req, res) => {
       guardCardDocumentPublicId: guardCardFile ? guardCardFile.filename : guard.guardCardDocumentPublicId,
       driverLicenseDocument: driverLicenseFile ? driverLicenseFile.path : guard.driverLicenseDocument,
       driverLicenseDocumentPublicId: driverLicenseFile ? driverLicenseFile.filename : guard.driverLicenseDocumentPublicId,
+      resume: resumeFile ? resumeFile.path : guard.resume,
+      resumePublicId: resumeFile ? resumeFile.filename : guard.resumePublicId,
     };
 
     const updatedGuard = await SecurityGuard.findByIdAndUpdate(id, updateFields, { new: true });
@@ -429,6 +438,9 @@ module.exports.delete = async (req, res) => {
     }
     if (guard.driverLicenseDocumentPublicId) {
       await deleteFromCloudinary(guard.driverLicenseDocumentPublicId);
+    }
+    if (guard.resumePublicId) {
+      await deleteFromCloudinary(guard.resumePublicId);
     }
 
     await SecurityGuard.findByIdAndDelete(id);

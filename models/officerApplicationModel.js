@@ -23,6 +23,22 @@ const officerApplicationSchema = new mongoose.Schema(
                 start: { type: String },
                 end: { type: String }
             }
+        },
+        resume: {
+            type: String,
+            default: null
+        },
+        resumePublicId: {
+            type: String,
+            default: null
+        },
+        guardCard: {
+            type: String,
+            default: null
+        },
+        guardCardPublicId: {
+            type: String,
+            default: null
         }
     },
     {

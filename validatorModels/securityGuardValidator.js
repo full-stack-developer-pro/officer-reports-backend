@@ -13,6 +13,7 @@ const createSchema = Joi.object({
   dateOfBirth: Joi.date().optional().allow('', null),
   ssn: Joi.string().optional().allow(''),
   photo: Joi.any().optional(),
+  resume: Joi.any().optional(),
 
   email: Joi.string().email().required().messages({
     'string.email': 'Please provide a valid email address',
