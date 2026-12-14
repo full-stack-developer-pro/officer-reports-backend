@@ -119,7 +119,7 @@ exports.getAllQuoteForms = async (req, res) => {
         const limit = req.query.limit ? parseInt(req.query.limit) : null;
 
         const { type } = req.query;
-        const filter = {};
+        const filter = { isArchived: { $ne: true } };
 
         if (type) {
             filter.type = type;
@@ -315,9 +315,22 @@ exports.filterQuoteForms = async (req, res) => {
         const page = req.query.page ? parseInt(req.query.page) : null;
         const limit = req.query.limit ? parseInt(req.query.limit) : null;
 
-        const { name, status, type } = req.query;
+        const { name, status, type, isArchived } = req.query;
 
         const filter = {};
+
+        if (isArchived !== undefined && !["true", "false"].includes(isArchived)) {
+            return res.status(400).json({
+                success: false,
+                message: "isArchived must be true or false.",
+            });
+        }
+
+        if (isArchived === "true") {
+            filter.isArchived = true;
+        } else if (isArchived === "false") {
+            filter.isArchived = { $ne: true };
+        }
 
         if (name) {
             filter.$or = [

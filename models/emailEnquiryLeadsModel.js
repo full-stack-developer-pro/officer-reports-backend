@@ -55,6 +55,10 @@ const emailEnquiryLeadSchema = new mongoose.Schema({
         enum: ["followUpNeeded", "followUpAdded"],
         default: "followUpNeeded",
     },
+    isArchived: {
+        type: Boolean,
+        default: false,
+    },
     type: {
         type: String,
         enum: ["quote", "job"],

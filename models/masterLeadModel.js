@@ -96,6 +96,10 @@ const masterLeadSchema = new mongoose.Schema(
             ],
             default: "New Opportunity",
         },
+        isArchived: {
+            type: Boolean,
+            default: false,
+        },
     },
     { timestamps: true }
 );
