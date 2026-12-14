@@ -2,10 +2,13 @@ const mongoose = require('mongoose');
 const socketIO = require('socket.io');
 const ClockInOut = require('../models/clockInOutModel');
 const Chat = require('../models/chatModel');
+const GroupChat = require("../models/groupChatModel");
+const GroupChatMessage = require("../models/groupChatMessageModel");
 const jwt = require("jsonwebtoken");
 const User = require("../models/officersModel");
 const ActiveSession = require('../models/activeStatusModel');
 const roleChat = require("./roleChatService");
+const groupChat = require("./groupChatService");
 const NotificationService = require("./notificationService");
 const ROLE_CHAT_NOTIFICATION_LINK = process.env.ROLE_CHAT_NOTIFICATION_LINK || "https://sbg-activity-panel.vercel.app/chat";
 
@@ -54,6 +57,41 @@ async function sendRoleChatPushNotification({
     );
   } catch (error) {
     console.error("Error sending role chat push notification:", error);
+  }
+}
+
+async function sendGroupChatPushNotification({
+  group,
+  sender,
+  messageId,
+  isFile,
+}) {
+  const recipientIds = group.members
+    .map((memberId) => memberId.toString())
+    .filter((memberId) => memberId !== sender._id.toString());
+
+  if (!recipientIds.length) return;
+
+  const senderName =
+    [sender.firstName, sender.lastName].filter(Boolean).join(" ") ||
+    sender.userName ||
+    "A user";
+
+  try {
+    await NotificationService.sendToMultipleUsers(
+      recipientIds,
+      `${senderName} in ${group.name}`,
+      isFile ? "Sent a file." : "Sent a message.",
+      {
+        type: "group_chat",
+        groupId: group._id.toString(),
+        messageId: messageId.toString(),
+        messageType: isFile ? "file" : "text",
+      },
+      ROLE_CHAT_NOTIFICATION_LINK
+    );
+  } catch (error) {
+    console.error("Error sending group chat push notification:", error);
   }
 }
 
@@ -554,6 +592,200 @@ class SocketService {
           }
           socket.emit("role-chat:error", {
             message: error.status ? error.message : "Unable to mark messages as read.",
+          });
+        }
+      });
+
+      socket.on("group-chat:join", async (payload = {}) => {
+        try {
+          if (!socket.user) {
+            socket.emit("group-chat:error", {
+              message:
+                socket.roleChatAuthError ||
+                "Authentication is required for group chat.",
+            });
+            return;
+          }
+
+          const group = await groupChat.getGroupForMember(
+            payload.groupId,
+            socket.user.id
+          );
+          socket.join(`group-chat:${group._id}`);
+          socket.emit("group-chat:joined", { groupId: group._id.toString() });
+        } catch (error) {
+          if (!error.status) {
+            console.error("Error joining group chat:", error);
+          }
+          socket.emit("group-chat:error", {
+            message: error.status ? error.message : "Unable to join this group chat.",
+          });
+        }
+      });
+
+      socket.on("group-chat:leave", (payload = {}) => {
+        if (payload.groupId) {
+          socket.leave(`group-chat:${payload.groupId}`);
+        }
+      });
+
+      socket.on("group-chat:send-message", async (payload = {}) => {
+        try {
+          if (!socket.user) {
+            socket.emit("group-chat:error", {
+              message:
+                socket.roleChatAuthError ||
+                "Authentication is required for group chat.",
+            });
+            return;
+          }
+
+          const { groupId, message } = payload;
+          if (typeof message !== "string" || !message.trim()) {
+            socket.emit("group-chat:error", {
+              message: "A non-empty message is required.",
+            });
+            return;
+          }
+          if (message.trim().length > 10000) {
+            socket.emit("group-chat:error", {
+              message: "Messages cannot exceed 10000 characters.",
+            });
+            return;
+          }
+
+          const group = await groupChat.getGroupForMember(groupId, socket.user.id);
+          const savedMessage = await GroupChatMessage.create({
+            groupId: group._id,
+            from: socket.user.id,
+            message: message.trim(),
+            readBy: [socket.user.id],
+          });
+          await GroupChat.updateOne(
+            { _id: group._id },
+            { $max: { lastMessageAt: savedMessage.createdAt } }
+          );
+          const populatedMessage = await GroupChatMessage.findById(savedMessage._id)
+            .populate("from", "firstName lastName userName role");
+
+          this.io
+            .to(`group-chat:${group._id}`)
+            .emit("group-chat:message", populatedMessage || savedMessage);
+
+          const sender = await User.findById(socket.user.id)
+            .select("_id firstName lastName userName");
+          if (sender) {
+            await sendGroupChatPushNotification({
+              group,
+              sender,
+              messageId: savedMessage._id,
+              isFile: false,
+            });
+          }
+        } catch (error) {
+          if (!error.status) {
+            console.error("Error sending group chat message:", error);
+          }
+          socket.emit("group-chat:error", {
+            message: error.status ? error.message : "Unable to send group message.",
+          });
+        }
+      });
+
+      socket.on("group-chat:send-file", async (payload = {}) => {
+        try {
+          if (!socket.user) {
+            socket.emit("group-chat:error", {
+              message:
+                socket.roleChatAuthError ||
+                "Authentication is required for group chat.",
+            });
+            return;
+          }
+
+          const { groupId, file } = payload;
+          if (typeof file !== "string" || !file.trim()) {
+            socket.emit("group-chat:error", {
+              message: "A file URL is required.",
+            });
+            return;
+          }
+
+          const group = await groupChat.getGroupForMember(groupId, socket.user.id);
+          const savedMessage = await GroupChatMessage.create({
+            groupId: group._id,
+            from: socket.user.id,
+            file: file.trim(),
+            readBy: [socket.user.id],
+          });
+          await GroupChat.updateOne(
+            { _id: group._id },
+            { $max: { lastMessageAt: savedMessage.createdAt } }
+          );
+          const populatedMessage = await GroupChatMessage.findById(savedMessage._id)
+            .populate("from", "firstName lastName userName role");
+
+          this.io
+            .to(`group-chat:${group._id}`)
+            .emit("group-chat:message", populatedMessage || savedMessage);
+
+          const sender = await User.findById(socket.user.id)
+            .select("_id firstName lastName userName");
+          if (sender) {
+            await sendGroupChatPushNotification({
+              group,
+              sender,
+              messageId: savedMessage._id,
+              isFile: true,
+            });
+          }
+        } catch (error) {
+          if (!error.status) {
+            console.error("Error sending group chat file:", error);
+          }
+          socket.emit("group-chat:error", {
+            message: error.status ? error.message : "Unable to send group file.",
+          });
+        }
+      });
+
+      socket.on("group-chat:mark-read", async (payload = {}) => {
+        try {
+          if (!socket.user) {
+            socket.emit("group-chat:error", {
+              message:
+                socket.roleChatAuthError ||
+                "Authentication is required for group chat.",
+            });
+            return;
+          }
+
+          const group = await groupChat.getGroupForMember(
+            payload.groupId,
+            socket.user.id
+          );
+          const result = await GroupChatMessage.updateMany(
+            {
+              groupId: group._id,
+              from: { $ne: socket.user.id },
+              readBy: { $ne: socket.user.id },
+            },
+            { $addToSet: { readBy: socket.user.id } }
+          );
+
+          this.io
+            .to(`group-chat:${group._id}`)
+            .emit("group-chat:messages-read", {
+              groupId: group._id.toString(),
+              userId: socket.user.id,
+              modifiedCount: result.modifiedCount,
+            });
+        } catch (error) {
+          if (!error.status) {
+            console.error("Error marking group messages as read:", error);
+          }
+          socket.emit("group-chat:error", {
+            message: error.status ? error.message : "Unable to mark group messages as read.",
           });
         }
       });
