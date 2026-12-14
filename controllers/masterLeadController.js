@@ -1,6 +1,7 @@
 const MasterLead = require("../models/masterLeadModel");
 const MasterLeadActivity = require("../models/masterLeadActivityModel");
 const Admin = require("../models/officersModel");
+const { deleteEmailThreadsByContext } = require("../services/emailThreadCleanupService");
 
 const getAdminInfoFromReq = async (req) => {
     let adminId = req.info?._id || req.info?.id || null;
@@ -274,7 +275,20 @@ exports.updateMasterLead = async (req, res) => {
 exports.deleteMasterLead = async (req, res) => {
     try {
         const { id } = req.params;
-        const deletedMasterLead = await MasterLead.findByIdAndDelete(id);
+        const masterLead = await MasterLead.findById(id);
+
+        if (!masterLead) {
+            return res.status(404).json({
+                success: false,
+                message: "Master prospect/lead record not found.",
+            });
+        }
+
+        const deletedEmails = await deleteEmailThreadsByContext(
+            masterLead._id,
+            ["MasterLead"]
+        );
+        const deletedMasterLead = await MasterLead.findByIdAndDelete(masterLead._id);
 
         if (!deletedMasterLead) {
             return res.status(404).json({
@@ -301,6 +315,7 @@ exports.deleteMasterLead = async (req, res) => {
             success: true,
             message: "Master prospect/lead record deleted successfully.",
             data: deletedMasterLead,
+            ...deletedEmails,
         });
     } catch (error) {
         console.error(error);

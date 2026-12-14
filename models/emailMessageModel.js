@@ -13,11 +13,11 @@ const emailMessageSchema = new mongoose.Schema(
     },
     contextModel: {
       type: String,
-      enum: ["Officer", "Quote", "Job", "Individual", "JobIndividual", "QuoteIndividual"],
+      enum: ["Officer", "Quote", "Job", "Individual", "JobIndividual", "QuoteIndividual", "MasterLead"],
     },
     notificationLinkType: {
       type: String,
-      enum: ["Officer", "Client", "Individual", "Quote", "Job", "PhoneCall", "EmailEnquiry", "OpenEmail", "SentEmail", "JobIndividual", "QuoteIndividual"],
+      enum: ["Officer", "Client", "Individual", "Quote", "Job", "PhoneCall", "EmailEnquiry", "OpenEmail", "SentEmail", "JobIndividual", "QuoteIndividual", "MasterLead"],
     },
     from: String,
     to: [String],
