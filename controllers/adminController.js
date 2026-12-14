@@ -2116,11 +2116,44 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
         )
         .lean(),
 
-      EmailThread.find({ notificationLinkType: { $in: leadLinkTypes } })
-        .sort({ lastMessageAt: -1, createdAt: -1 })
-        .limit(25)
-        .select("_id contextId notificationLinkType subject participants lastMessageAt")
-        .lean(),
+      EmailMessage.aggregate([
+        {
+          $match: {
+            $or: [
+              { notificationLinkType: { $in: leadLinkTypes } },
+              { contextModel: { $in: ["Quote", "QuoteIndividual"] } },
+            ],
+          },
+        },
+        { $sort: { createdAt: -1 } },
+        {
+          $group: {
+            _id: "$thread",
+            latestDirection: { $first: "$direction" },
+            latestFrom: { $first: "$from" },
+            latestSubject: { $first: "$subject" },
+            latestText: { $first: "$text" },
+            latestHtml: { $first: "$html" },
+            latestCreatedAt: { $first: "$createdAt" },
+            contextId: { $first: "$contextId" },
+            notificationLinkType: { $first: "$notificationLinkType" },
+            contextModel: { $first: "$contextModel" },
+            hasInbound: {
+              $max: { $cond: [{ $eq: ["$direction", "inbound"] }, 1, 0] },
+            },
+          },
+        },
+        {
+          $match: {
+            $or: [
+              { latestDirection: "inbound" },
+              { hasInbound: 1, latestCreatedAt: { $gte: sevenDaysAgo } },
+            ],
+          },
+        },
+        { $sort: { latestDirection: 1, latestCreatedAt: -1 } },
+        { $limit: 30 },
+      ]),
     ]);
 
     const followUpNeededCount = followUpCounts.reduce(
@@ -2182,87 +2215,31 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
       };
     });
 
-    let emailThreadResponses = [];
-    if (candidateThreads.length > 0) {
-      const threadIds = candidateThreads.map((t) => t._id);
-      const [msgFacet] = await EmailMessage.aggregate([
-        { $match: { thread: { $in: threadIds } } },
-        { $sort: { createdAt: -1 } },
-        {
-          $facet: {
-            latest: [
-              {
-                $group: {
-                  _id: "$thread",
-                  direction: { $first: "$direction" },
-                },
-              },
-            ],
-            latestInbound: [
-              { $match: { direction: "inbound" } },
-              {
-                $group: {
-                  _id: "$thread",
-                  from: { $first: "$from" },
-                  subject: { $first: "$subject" },
-                  text: { $first: "$text" },
-                  html: { $first: "$html" },
-                  createdAt: { $first: "$createdAt" },
-                },
-              },
-            ],
-          },
-        },
-      ]);
+    const emailThreadResponses = (candidateThreads || []).map((t) => {
+      const needsReply = t.latestDirection === "inbound";
+      const rawText =
+        (t.latestText && t.latestText.trim()) ||
+        stripHtmlTags(t.latestHtml);
+      const snippet =
+        rawText.length > 140 ? `${rawText.slice(0, 140)}...` : rawText;
 
-      const latestMsgMap = new Map(
-        (msgFacet?.latest || []).map((m) => [m._id.toString(), m])
-      );
-      const latestInboundMap = new Map(
-        (msgFacet?.latestInbound || []).map((m) => [m._id.toString(), m])
-      );
+      const resolvedLinkType =
+        t.notificationLinkType ||
+        (t.contextModel === "Quote" ? "Quote" : "QuoteIndividual");
 
-      emailThreadResponses = candidateThreads
-        .map((thread) => {
-          const tid = thread._id.toString();
-          const latestMsg = latestMsgMap.get(tid);
-          const inboundMsg = latestInboundMap.get(tid);
-          if (!inboundMsg) return null;
-
-          const needsReply = latestMsg?.direction === "inbound";
-          const isRecentInbound =
-            new Date(inboundMsg.createdAt) >= sevenDaysAgo;
-
-          if (!needsReply && !isRecentInbound) return null;
-
-          const rawText =
-            (inboundMsg.text && inboundMsg.text.trim()) ||
-            stripHtmlTags(inboundMsg.html);
-          const snippet =
-            rawText.length > 140 ? `${rawText.slice(0, 140)}...` : rawText;
-
-          return {
-            threadId: thread._id,
-            contextId: thread.contextId || null,
-            notificationLinkType: thread.notificationLinkType,
-            leadType:
-              LEAD_NOTIFICATION_LINK_LABELS[thread.notificationLinkType] ||
-              "Lead",
-            subject: inboundMsg.subject || thread.subject || "(No Subject)",
-            from: inboundMsg.from || thread.participants?.[0] || "Prospect",
-            snippet: snippet || "Prospect replied to email thread.",
-            needsReply,
-            repliedAt: inboundMsg.createdAt,
-            time: moment(inboundMsg.createdAt).fromNow(),
-          };
-        })
-        .filter(Boolean)
-        .sort((a, b) => {
-          if (a.needsReply !== b.needsReply) return a.needsReply ? -1 : 1;
-          return new Date(b.repliedAt) - new Date(a.repliedAt);
-        })
-        .slice(0, 20);
-    }
+      return {
+        threadId: t._id,
+        contextId: t.contextId || null,
+        notificationLinkType: resolvedLinkType,
+        leadType: LEAD_NOTIFICATION_LINK_LABELS[resolvedLinkType] || "Lead",
+        subject: t.latestSubject || "(No Subject)",
+        from: t.latestFrom || "Prospect",
+        snippet: snippet || "Prospect replied to email thread.",
+        needsReply,
+        repliedAt: t.latestCreatedAt,
+        time: moment(t.latestCreatedAt).fromNow(),
+      };
+    });
 
     const unrepliedEmailCount = emailThreadResponses.filter(
       (r) => r.needsReply
