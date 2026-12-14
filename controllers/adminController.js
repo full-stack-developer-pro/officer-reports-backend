@@ -30,6 +30,13 @@ const QuoteForm = require("../models/quoteFormModel");
 const PhoneCallLead = require("../models/phoneCallLeadsModel");
 const EmailEnquiryLead = require("../models/emailEnquiryLeadsModel");
 const OpenEmailLead = require("../models/openEmailsLeadsModel");
+const SentEmailLead = require("../models/sentEmailLeadsModel");
+const MasterLead = require("../models/masterLeadModel");
+const UploadedLead = require("../models/uploadedLeadsModel");
+const ProspectClientDoc = require("../models/prospectClientDocModel");
+const AutomatedContract = require("../models/automatedContractModel");
+const EmailThread = require("../models/emailThreadModel");
+const EmailMessage = require("../models/emailMessageModel");
 const Contractor = require("../models/contractModel");
 const DisciplinaryAction = require("../models/disciplinaryActionReport");
 const Site = require("../models/sitesModel");
@@ -1826,6 +1833,11 @@ const MODELS = [
     label: "Phone Call Lead",
   },
   {
+    model: MasterLead,
+    key: "coldPhoneCallLeads",
+    label: "Cold Phone Call Lead",
+  },
+  {
     model: EmailEnquiryLead,
     key: "emailEnquiryLeads",
     label: "Email Enquiry Lead",
@@ -1834,6 +1846,21 @@ const MODELS = [
     model: OpenEmailLead,
     key: "openEmailsLeads",
     label: "Open Email Lead",
+  },
+  {
+    model: SentEmailLead,
+    key: "sentEmailLeads",
+    label: "Sent Email Lead",
+  },
+  {
+    model: ProspectClientDoc,
+    key: "prospectClientDocs",
+    label: "Prospect Intake Form",
+  },
+  {
+    model: UploadedLead,
+    key: "apolloLeads",
+    label: "Apollo Lead",
   },
   {
     model: Contractor,
@@ -1848,10 +1875,72 @@ const MODELS = [
   },
 ];
 
+const LEAD_NOTIFICATION_LINK_LABELS = {
+  Quote: "Quote Submission",
+  PhoneCall: "Phone Call Lead",
+  EmailEnquiry: "Email Enquiry Lead",
+  OpenEmail: "Open Email Lead",
+  SentEmail: "Sent Email Lead",
+  QuoteIndividual: "Email Thread",
+};
+
+const stripHtmlTags = (html = "") =>
+  String(html || "")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const formatLeadSummary = (doc, item) => {
+  if (item.key === "coldPhoneCallLeads") {
+    const primaryContact = doc.locations?.[0]?.contactInformation?.contactName;
+    return {
+      name: doc.companyName || primaryContact || "Cold Lead",
+      details:
+        [primaryContact, doc.city || doc.locations?.[0]?.city]
+          .filter(Boolean)
+          .join(" • ") || "Cold Phone Call Lead",
+      status: doc.salesStatus || doc.marketingStatus || "New",
+    };
+  }
+  if (item.key === "prospectClientDocs") {
+    return {
+      name: doc.companyName || doc.contactName || "Prospect Intake",
+      details:
+        [doc.contactName, doc.typeOfBusiness, doc.city]
+          .filter(Boolean)
+          .join(" • ") || "Prospect Intake Form",
+      status: "Submitted",
+    };
+  }
+  if (item.key === "apolloLeads") {
+    const fullName = [doc.firstName, doc.lastName].filter(Boolean).join(" ").trim();
+    return {
+      name: doc.companyName || fullName || doc.email || "Apollo Lead",
+      details:
+        [fullName, doc.title, doc.email].filter(Boolean).join(" • ") ||
+        "Apollo Lead",
+      status: doc.isDownloaded ? "Downloaded" : "New",
+    };
+  }
+  return {
+    name: doc.name || doc.company || "N/A",
+    details:
+      doc.selectService ||
+      doc.guardNeeds ||
+      doc.notes ||
+      doc.email ||
+      "N/A",
+    status: doc.status === "followUpNeeded" ? "New" : "Follow Up Added",
+  };
+};
+
 module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
   try {
     const startOfToday = moment().startOf("day").toDate();
     const endOfToday = moment().endOf("day").toDate();
+    const sevenDaysAgo = moment().subtract(7, "days").toDate();
     const counts = {};
     const todayCounts = {};
 
@@ -1880,8 +1969,11 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
       })
     );
 
+    const followUpModels = MODELS.filter(
+      (item) => !["coldPhoneCallLeads", "prospectClientDocs", "apolloLeads", "jobQuotes"].includes(item.key)
+    );
     const followUpCounts = await Promise.all(
-      MODELS.map(async (item) => {
+      followUpModels.map(async (item) => {
         const filter = {
           status: "followUpNeeded",
         };
@@ -1899,18 +1991,11 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
       0
     );
 
-    const last24Hours = moment()
-      .subtract(24, "hours")
-      .toDate();
-
+    // Recent leads across all lead sources (excluding jobQuotes)
+    const recentLeadModels = MODELS.filter((item) => item.key !== "jobQuotes");
     const recentActivityData = await Promise.all(
-      MODELS.map(async (item) => {
-        const filter = {
-          createdAt: {
-            $gte: last24Hours,
-          },
-        };
-
+      recentLeadModels.map(async (item) => {
+        const filter = {};
         if (item.type) {
           filter.type = item.type;
         }
@@ -1918,38 +2003,35 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
         const data = await item.model
           .find(filter)
           .sort({ createdAt: -1 })
-          .limit(10)
+          .limit(5)
           .lean();
 
-        return data.map((doc) => ({
-          id: doc._id,
-          name: doc.name || doc.company || "N/A",
-          type: item.label,
-          details:
-            doc.selectService ||
-            doc.guardNeeds ||
-            doc.notes ||
-            "N/A",
-          time: moment(doc.createdAt).fromNow(),
-          status:
-            doc.status === "followUpNeeded"
-              ? "New"
-              : "Follow Up Added",
-          createdAt: doc.createdAt,
-        }));
+        return data.map((doc) => {
+          const summary = formatLeadSummary(doc, item);
+          return {
+            id: doc._id,
+            key: item.key,
+            name: summary.name,
+            type: item.label,
+            details: summary.details,
+            time: moment(doc.createdAt).fromNow(),
+            status: summary.status,
+            createdAt: doc.createdAt,
+          };
+        });
       })
     );
 
     const recentActivity = recentActivityData
       .flat()
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt) - new Date(a.createdAt)
-      )
-      .slice(0, 20);
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 25);
 
+    const reminderModels = MODELS.filter(
+      (item) => !["coldPhoneCallLeads", "prospectClientDocs", "apolloLeads", "jobQuotes"].includes(item.key)
+    );
     const reminderData = await Promise.all(
-      MODELS.map(async (item) => {
+      reminderModels.map(async (item) => {
         const filter = {
           reminderStatus: true,
           reminderTime: { $ne: null },
@@ -1974,8 +2056,7 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
             "YYYY-MM-DD hh:mm A"
           ).format("MMMM D, YYYY h:mm A"),
           notes: doc.reminderComment || "",
-          contact: `${doc.name || ""} (${doc.phoneNumber || ""
-            })`,
+          contact: `${doc.name || ""} (${doc.phoneNumber || ""})`,
           reminderDate: moment(
             doc.reminderTime,
             "YYYY-MM-DD hh:mm A"
@@ -1986,11 +2067,147 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
 
     const upcomingReminders = reminderData
       .flat()
-      .sort(
-        (a, b) =>
-          new Date(a.reminderDate) - new Date(b.reminderDate)
-      )
+      .sort((a, b) => new Date(a.reminderDate) - new Date(b.reminderDate))
       .slice(0, 10);
+
+    // Automated Contracts Summary & Unsigned Contracts
+    const [
+      totalContracts,
+      signedContracts,
+      unsignedContractsCount,
+      pendingPaymentContractsCount,
+      unsignedContractsRaw,
+    ] = await Promise.all([
+      AutomatedContract.countDocuments({}),
+      AutomatedContract.countDocuments({ clientSigned: true }),
+      AutomatedContract.countDocuments({ clientSigned: false }),
+      AutomatedContract.countDocuments({
+        includePaymentPages: true,
+        clientSignedPaymentPdf: false,
+      }),
+      AutomatedContract.find({ clientSigned: false })
+        .sort({ createdAt: -1 })
+        .limit(15)
+        .select(
+          "_id recipients clientSigned clientSignedPaymentPdf includePaymentPages oldPdf createdAt"
+        )
+        .lean(),
+    ]);
+
+    const contractsSummary = {
+      total: totalContracts,
+      signed: signedContracts,
+      unsigned: unsignedContractsCount,
+      pendingPayment: pendingPaymentContractsCount,
+    };
+
+    const unsignedContracts = unsignedContractsRaw.map((c) => ({
+      _id: c._id,
+      recipients: c.recipients || [],
+      includePaymentPages: Boolean(c.includePaymentPages),
+      clientSigned: Boolean(c.clientSigned),
+      clientSignedPaymentPdf: Boolean(c.clientSignedPaymentPdf),
+      oldPdf: c.oldPdf || null,
+      createdAt: c.createdAt,
+      time: moment(c.createdAt).fromNow(),
+    }));
+
+    // Email Thread Prospect Responses (unreplied inbound OR inbound in last 7 days)
+    const leadLinkTypes = Object.keys(LEAD_NOTIFICATION_LINK_LABELS);
+    const candidateThreads = await EmailThread.find({
+      notificationLinkType: { $in: leadLinkTypes },
+    })
+      .sort({ lastMessageAt: -1, createdAt: -1 })
+      .limit(40)
+      .lean();
+
+    let emailThreadResponses = [];
+    if (candidateThreads.length > 0) {
+      const threadIds = candidateThreads.map((t) => t._id);
+      const [latestMessages, latestInboundMessages] = await Promise.all([
+        EmailMessage.aggregate([
+          { $match: { thread: { $in: threadIds } } },
+          { $sort: { createdAt: -1 } },
+          {
+            $group: {
+              _id: "$thread",
+              direction: { $first: "$direction" },
+              from: { $first: "$from" },
+              subject: { $first: "$subject" },
+              text: { $first: "$text" },
+              html: { $first: "$html" },
+              createdAt: { $first: "$createdAt" },
+            },
+          },
+        ]),
+        EmailMessage.aggregate([
+          { $match: { thread: { $in: threadIds }, direction: "inbound" } },
+          { $sort: { createdAt: -1 } },
+          {
+            $group: {
+              _id: "$thread",
+              from: { $first: "$from" },
+              subject: { $first: "$subject" },
+              text: { $first: "$text" },
+              html: { $first: "$html" },
+              createdAt: { $first: "$createdAt" },
+            },
+          },
+        ]),
+      ]);
+
+      const latestMsgMap = new Map(
+        latestMessages.map((m) => [m._id.toString(), m])
+      );
+      const latestInboundMap = new Map(
+        latestInboundMessages.map((m) => [m._id.toString(), m])
+      );
+
+      emailThreadResponses = candidateThreads
+        .map((thread) => {
+          const tid = thread._id.toString();
+          const latestMsg = latestMsgMap.get(tid);
+          const inboundMsg = latestInboundMap.get(tid);
+          if (!inboundMsg) return null;
+
+          const needsReply = latestMsg?.direction === "inbound";
+          const isRecentInbound =
+            new Date(inboundMsg.createdAt) >= sevenDaysAgo;
+
+          if (!needsReply && !isRecentInbound) return null;
+
+          const rawText =
+            (inboundMsg.text && inboundMsg.text.trim()) ||
+            stripHtmlTags(inboundMsg.html);
+          const snippet =
+            rawText.length > 140 ? `${rawText.slice(0, 140)}...` : rawText;
+
+          return {
+            threadId: thread._id,
+            contextId: thread.contextId || null,
+            notificationLinkType: thread.notificationLinkType,
+            leadType:
+              LEAD_NOTIFICATION_LINK_LABELS[thread.notificationLinkType] ||
+              "Lead",
+            subject: inboundMsg.subject || thread.subject || "(No Subject)",
+            from: inboundMsg.from || thread.participants?.[0] || "Prospect",
+            snippet: snippet || "Prospect replied to email thread.",
+            needsReply,
+            repliedAt: inboundMsg.createdAt,
+            time: moment(inboundMsg.createdAt).fromNow(),
+          };
+        })
+        .filter(Boolean)
+        .sort((a, b) => {
+          if (a.needsReply !== b.needsReply) return a.needsReply ? -1 : 1;
+          return new Date(b.repliedAt) - new Date(a.repliedAt);
+        })
+        .slice(0, 20);
+    }
+
+    const unrepliedEmailCount = emailThreadResponses.filter(
+      (r) => r.needsReply
+    ).length;
 
     return res.status(200).json({
       success: true,
@@ -1999,6 +2216,10 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
         counts,
         todayCounts,
         followUpNeededCount,
+        contractsSummary,
+        unsignedContracts,
+        emailThreadResponses,
+        unrepliedEmailCount,
         recentActivity,
         upcomingReminders,
       },
