@@ -58,6 +58,7 @@ module.exports.sitesAddSchema = Joi.object({
     tourTrackingEnabled: Joi.boolean().optional(),
     siteName: Joi.string().required(),
     startDateTime: Joi.date().allow(null).optional(),
+    isSubContractorSite: Joi.boolean().optional(),
     startingAddress: Joi.string().optional().allow(''),
     timeZoneId: Joi.number().optional().allow(null),
     timeZoneName: Joi.string().optional().allow(''),

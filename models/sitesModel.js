@@ -147,6 +147,10 @@ const sitesSchema = new Schema({
         type: Date,
         default: null
     },
+    isSubContractorSite: {
+        type: Boolean,
+        default: false
+    },
     siteVisited: {
         type: Boolean,
         default: false

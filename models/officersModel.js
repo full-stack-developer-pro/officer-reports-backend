@@ -92,6 +92,7 @@ const officersSchema = new mongoose.Schema(
         "activityadmin",
         "activitysuperadmin",
         "teammember",
+        "sub-contractor",
       ],
       default: "officer",
     },

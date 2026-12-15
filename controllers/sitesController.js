@@ -211,11 +211,15 @@ module.exports.siteGetById = async (req, res) => {
 
 module.exports.getAllSites = async (req, res) => {
     try {
-        const { isTemporary, isActive, isVisited } = req.query;
+        const { isTemporary, isActive, isVisited, isSubContractorSite } = req.query;
         const matchStage = {};
 
         if (isTemporary !== undefined) {
             matchStage.isTemporary = isTemporary === "true";
+        }
+
+        if (isSubContractorSite !== undefined && isSubContractorSite !== "") {
+            matchStage.isSubContractorSite = isSubContractorSite === "true";
         }
 
         if (isVisited !== undefined && isVisited !== "") {
