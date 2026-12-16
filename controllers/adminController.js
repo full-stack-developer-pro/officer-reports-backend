@@ -2024,7 +2024,7 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
 
       Promise.all(
         recentLeadModels.map(async (item) => {
-          const filter = { createdAt: { $gte: fiveDaysAgo } };
+          const filter = { createdAt: { $gte: sevenDaysAgo } };
           if (item.type) filter.type = item.type;
 
           const data = await item.model
@@ -2103,7 +2103,10 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
         },
       ]),
 
-      AutomatedContract.find({ clientSigned: false })
+      AutomatedContract.find({
+        clientSigned: false,
+        createdAt: { $gte: oneMonthAgo },
+      })
         .sort({ createdAt: -1 })
         .limit(15)
         .select(
@@ -2111,7 +2114,7 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
         )
         .lean(),
 
-      Booking.find({})
+      Booking.find({ createdAt: { $gte: oneMonthAgo } })
         .sort({ createdAt: -1 })
         .limit(8)
         .select(
@@ -2219,6 +2222,7 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
 
     const upcomingReminders = reminderData
       .flat()
+      .filter((r) => r.reminderDate && new Date(r.reminderDate) >= oneMonthAgo)
       .sort((a, b) => new Date(a.reminderDate) - new Date(b.reminderDate))
       .slice(0, 10);
 
