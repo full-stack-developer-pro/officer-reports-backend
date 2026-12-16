@@ -1974,6 +1974,7 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
     const endOfToday = moment().endOf("day").toDate();
     const fiveDaysAgo = moment().subtract(5, "days").toDate();
     const sevenDaysAgo = moment().subtract(7, "days").toDate();
+    const oneMonthAgo = moment().subtract(1, "month").toDate();
     const counts = {};
     const todayCounts = {};
 
@@ -2120,6 +2121,7 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
 
       EmailMessage.find({
         direction: "inbound",
+        createdAt: { $gte: oneMonthAgo },
         notificationLinkType: {
           $nin: ["Officer", "Client", "Individual", "Job", "JobIndividual"],
         },
@@ -2190,7 +2192,10 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
         {
           $match: {
             $or: [
-              { latestDirection: "inbound" },
+              {
+                latestDirection: "inbound",
+                latestCreatedAt: { $gte: oneMonthAgo },
+              },
               { hasInbound: 1, latestCreatedAt: { $gte: sevenDaysAgo } },
             ],
           },
