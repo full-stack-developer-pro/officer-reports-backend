@@ -2288,43 +2288,37 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
         QuoteForm.find({
           _id: { $in: contextIdsToVerify },
           type: "quote",
-          isClosed: { $ne: true },
-          isArchived: { $ne: true },
+          $nor: [{ isClosed: true }, { isArchived: true }],
         })
           .select("_id")
           .lean(),
         PhoneCallLead.find({
           _id: { $in: contextIdsToVerify },
-          isClosed: { $ne: true },
-          isArchived: { $ne: true },
+          $nor: [{ isClosed: true }, { isArchived: true }],
         })
           .select("_id")
           .lean(),
         EmailEnquiryLead.find({
           _id: { $in: contextIdsToVerify },
-          isClosed: { $ne: true },
-          isArchived: { $ne: true },
+          $nor: [{ isClosed: true }, { isArchived: true }],
         })
           .select("_id")
           .lean(),
         OpenEmailLead.find({
           _id: { $in: contextIdsToVerify },
-          isClosed: { $ne: true },
-          isArchived: { $ne: true },
+          $nor: [{ isClosed: true }, { isArchived: true }],
         })
           .select("_id")
           .lean(),
         SentEmailLead.find({
           _id: { $in: contextIdsToVerify },
-          isClosed: { $ne: true },
-          isArchived: { $ne: true },
+          $nor: [{ isClosed: true }, { isArchived: true }],
         })
           .select("_id")
           .lean(),
         MasterLead.find({
           _id: { $in: contextIdsToVerify },
-          isClosed: { $ne: true },
-          isArchived: { $ne: true },
+          $nor: [{ isClosed: true }, { isArchived: true }],
         })
           .select("_id")
           .lean(),
