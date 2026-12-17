@@ -1345,7 +1345,7 @@ module.exports.getWorkOrderSignature = async (req, res) => {
 module.exports.getOfficersBySite = async (req, res) => {
   try {
     const { siteId } = req.params;
-    const { dateTime, post } = req.body;
+    const { dateTime, nearbyMinutes } = req.body;
 
     if (!dateTime) {
       return res.status(400).json({
@@ -1354,17 +1354,24 @@ module.exports.getOfficersBySite = async (req, res) => {
       });
     }
 
-    if (post === undefined || post === null || post === "") {
+    const windowMinutes = Number(nearbyMinutes);
+    if (
+      nearbyMinutes === undefined ||
+      nearbyMinutes === null ||
+      nearbyMinutes === "" ||
+      !Number.isFinite(windowMinutes) ||
+      windowMinutes < 0
+    ) {
       return res.status(400).json({
         success: false,
-        message: "post is required",
+        message: "nearbyMinutes must be a non-negative number",
       });
     }
 
     const fakeUTC = moment.utc(dateTime);
 
-    const minTime = fakeUTC.clone().subtract(30, "minutes").toDate();
-    const maxTime = fakeUTC.clone().add(30, "minutes").toDate();
+    const minTime = fakeUTC.clone().subtract(windowMinutes, "minutes").toDate();
+    const maxTime = fakeUTC.clone().add(windowMinutes, "minutes").toDate();
 
     const schedules = await Schedule.aggregate([
       {
@@ -1428,7 +1435,6 @@ module.exports.getOfficersBySite = async (req, res) => {
       const matchingShift = await ClockInOut.findOne({
         userId: endingShift.officerId,
         clientSiteId: siteId,
-        post,
       });
 
       if (!matchingShift) {
