@@ -110,6 +110,7 @@ const quoteFormSchema = new mongoose.Schema({
         city: { type: String },
         zipCode: { type: String },
         typeOfBusiness: { type: String },
+        leadSource: { type: String },
 
         serviceTypeUnarmed: { type: Boolean, default: false },
         serviceTypeArmed: { type: Boolean, default: false },
