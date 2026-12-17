@@ -118,8 +118,20 @@ exports.getAllQuoteForms = async (req, res) => {
         const page = req.query.page ? parseInt(req.query.page) : null;
         const limit = req.query.limit ? parseInt(req.query.limit) : null;
 
-        const { type } = req.query;
+        const { type, isClosed } = req.query;
         const filter = { isArchived: { $ne: true } };
+
+        if (isClosed !== undefined && !["true", "false"].includes(isClosed)) {
+            return res.status(400).json({
+                success: false,
+                message: "isClosed must be true or false.",
+            });
+        }
+        if (isClosed === "true") {
+            filter.isClosed = true;
+        } else if (isClosed === "false") {
+            filter.isClosed = { $ne: true };
+        }
 
         if (type) {
             filter.type = type;
@@ -315,7 +327,7 @@ exports.filterQuoteForms = async (req, res) => {
         const page = req.query.page ? parseInt(req.query.page) : null;
         const limit = req.query.limit ? parseInt(req.query.limit) : null;
 
-        const { name, status, type, isArchived } = req.query;
+        const { name, status, type, isArchived, isClosed } = req.query;
 
         const filter = {};
 
@@ -326,10 +338,23 @@ exports.filterQuoteForms = async (req, res) => {
             });
         }
 
+        if (isClosed !== undefined && !["true", "false"].includes(isClosed)) {
+            return res.status(400).json({
+                success: false,
+                message: "isClosed must be true or false.",
+            });
+        }
+
         if (isArchived === "true") {
             filter.isArchived = true;
         } else if (isArchived === "false") {
             filter.isArchived = { $ne: true };
+        }
+
+        if (isClosed === "true") {
+            filter.isClosed = true;
+        } else if (isClosed === "false") {
+            filter.isClosed = { $ne: true };
         }
 
         if (name) {

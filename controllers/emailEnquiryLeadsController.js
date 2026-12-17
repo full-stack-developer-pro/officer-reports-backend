@@ -30,6 +30,18 @@ exports.getEmailEnquiryLeads = async (req, res) => {
         const limit = req.query.limit ? parseInt(req.query.limit) : null;
 
         const filter = { isArchived: { $ne: true } };
+        const { isClosed } = req.query;
+        if (isClosed !== undefined && !["true", "false"].includes(isClosed)) {
+            return res.status(400).json({
+                success: false,
+                message: "isClosed must be true or false.",
+            });
+        }
+        if (isClosed === "true") {
+            filter.isClosed = true;
+        } else if (isClosed === "false") {
+            filter.isClosed = { $ne: true };
+        }
 
         const pipeline = [
             { $match: filter },
@@ -194,7 +206,7 @@ exports.filterEmailEnquiryLeads = async (req, res) => {
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 10;
         const skip = (page - 1) * limit;
-        const { name, status, type, isArchived } = req.query;
+        const { name, status, type, isArchived, isClosed } = req.query;
         const filter = {};
 
         if (isArchived !== undefined && !["true", "false"].includes(isArchived)) {
@@ -204,10 +216,23 @@ exports.filterEmailEnquiryLeads = async (req, res) => {
             });
         }
 
+        if (isClosed !== undefined && !["true", "false"].includes(isClosed)) {
+            return res.status(400).json({
+                success: false,
+                message: "isClosed must be true or false.",
+            });
+        }
+
         if (isArchived === "true") {
             filter.isArchived = true;
         } else if (isArchived === "false") {
             filter.isArchived = { $ne: true };
+        }
+
+        if (isClosed === "true") {
+            filter.isClosed = true;
+        } else if (isClosed === "false") {
+            filter.isClosed = { $ne: true };
         }
 
         if (name) {

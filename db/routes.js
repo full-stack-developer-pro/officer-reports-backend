@@ -78,6 +78,7 @@ module.exports.set_routes = (app) => {
   const county = require("../routes/countyRoute");
   const city = require("../routes/cityRoute");
   const keyword = require("../routes/keywordRoute");
+  const reason = require("../routes/reasonRoute");
 
   app.use("/api/admin", admin);
   app.use("/api/admin-note", adminNote);
@@ -159,5 +160,6 @@ module.exports.set_routes = (app) => {
   app.use("/api/county", county);
   app.use("/api/city", city);
   app.use("/api/keyword", keyword);
+  app.use("/api/reason", reason);
 
 };

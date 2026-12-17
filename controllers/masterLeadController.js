@@ -95,7 +95,7 @@ exports.getAllMasterLeads = async (req, res) => {
     try {
         const page = req.query.page ? parseInt(req.query.page) : null;
         const limit = req.query.limit ? parseInt(req.query.limit) : null;
-        const { search, city, marketingStatus, salesStatus, leadSource, industryId, industryServiceCategoryId, isArchived } = req.query;
+        const { search, city, marketingStatus, salesStatus, leadSource, industryId, industryServiceCategoryId, isArchived, isClosed } = req.query;
 
         if (isArchived !== undefined && !["true", "false"].includes(isArchived)) {
             return res.status(400).json({
@@ -104,9 +104,21 @@ exports.getAllMasterLeads = async (req, res) => {
             });
         }
 
+        if (isClosed !== undefined && !["true", "false"].includes(isClosed)) {
+            return res.status(400).json({
+                success: false,
+                message: "isClosed must be true or false.",
+            });
+        }
+
         const filter = { isArchived: { $ne: true } };
         if (isArchived === "true") {
             filter.isArchived = true;
+        }
+        if (isClosed === "true") {
+            filter.isClosed = true;
+        } else if (isClosed === "false") {
+            filter.isClosed = { $ne: true };
         }
         const andConditions = [];
 

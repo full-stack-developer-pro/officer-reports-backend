@@ -4,6 +4,15 @@ const phoneCallLeadSchema = new mongoose.Schema({
     name: {
         type: String,
     },
+    reason: {
+        type: String,
+    },
+    describe: {
+        type: String,
+    },
+    isClosed: {
+        type: Boolean,
+    },
     phoneNumber: {
         type: String,
     },

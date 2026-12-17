@@ -26,6 +26,15 @@ const locationSchema = new mongoose.Schema(
 
 const masterLeadSchema = new mongoose.Schema(
     {
+        reason: {
+            type: String,
+        },
+        describe: {
+            type: String,
+        },
+        isClosed: {
+            type: Boolean,
+        },
         companyName: {
             type: String,
         },
