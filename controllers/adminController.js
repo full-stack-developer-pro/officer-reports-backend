@@ -2285,22 +2285,47 @@ module.exports.getLeadsPanelDashboardStatistics = async (req, res) => {
         sentEmailDocs,
         masterDocs,
       ] = await Promise.all([
-        QuoteForm.find({ _id: { $in: contextIdsToVerify }, type: "quote" })
+        QuoteForm.find({
+          _id: { $in: contextIdsToVerify },
+          type: "quote",
+          isClosed: { $ne: true },
+          isArchived: { $ne: true },
+        })
           .select("_id")
           .lean(),
-        PhoneCallLead.find({ _id: { $in: contextIdsToVerify } })
+        PhoneCallLead.find({
+          _id: { $in: contextIdsToVerify },
+          isClosed: { $ne: true },
+          isArchived: { $ne: true },
+        })
           .select("_id")
           .lean(),
-        EmailEnquiryLead.find({ _id: { $in: contextIdsToVerify } })
+        EmailEnquiryLead.find({
+          _id: { $in: contextIdsToVerify },
+          isClosed: { $ne: true },
+          isArchived: { $ne: true },
+        })
           .select("_id")
           .lean(),
-        OpenEmailLead.find({ _id: { $in: contextIdsToVerify } })
+        OpenEmailLead.find({
+          _id: { $in: contextIdsToVerify },
+          isClosed: { $ne: true },
+          isArchived: { $ne: true },
+        })
           .select("_id")
           .lean(),
-        SentEmailLead.find({ _id: { $in: contextIdsToVerify } })
+        SentEmailLead.find({
+          _id: { $in: contextIdsToVerify },
+          isClosed: { $ne: true },
+          isArchived: { $ne: true },
+        })
           .select("_id")
           .lean(),
-        MasterLead.find({ _id: { $in: contextIdsToVerify } })
+        MasterLead.find({
+          _id: { $in: contextIdsToVerify },
+          isClosed: { $ne: true },
+          isArchived: { $ne: true },
+        })
           .select("_id")
           .lean(),
       ]);
