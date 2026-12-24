@@ -1006,12 +1006,24 @@ module.exports.getUnreadCounts = async (req, res) => {
       }
     ]);
 
+    const peerIds = conversations.map((c) => c._id).filter(Boolean);
+    const activePeers = peerIds.length
+      ? await User.find({
+          _id: { $in: peerIds },
+          isActive: { $ne: false },
+        })
+          .select("_id")
+          .lean()
+      : [];
+    const activePeerSet = new Set(activePeers.map((u) => u._id.toString()));
+
     let totalUnread = 0;
     const unreadMap = {};
     const conversationsMap = {};
 
     conversations.forEach((item) => {
       const peerIdStr = item._id.toString();
+      if (!activePeerSet.has(peerIdStr)) return;
       totalUnread += item.unreadCount || 0;
       unreadMap[peerIdStr] = item.unreadCount || 0;
       conversationsMap[peerIdStr] = {
