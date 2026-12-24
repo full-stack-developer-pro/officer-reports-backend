@@ -980,7 +980,7 @@ module.exports.getStatistics = async (req, res) => {
     const vacationOfficerCount = vacationOfficerList.length;
 
     const pendingVacationRequestList = await Vacation.aggregate([
-      { $match: { vacationRequestStatus: "Pending" } },
+      { $match: { vacationRequestStatus: { $in: ["Pending", "Coverage Accepted"] } } },
       {
         $sort: {
           startDate: -1,

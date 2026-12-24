@@ -4,10 +4,14 @@ const Officer = require("../models/officersModel");
 const response = require("../services/response");
 const moment = require("moment");
 const mongoose = require("mongoose");
+const NotificationService = require("../services/notificationService");
 const {
   sendVacationRequestNotification,
   sendVacationCoverageCancelledEmail,
   sendVacationCoverageAssignedEmail,
+  sendVacationCoverageAcceptedAdminEmail,
+  sendVacationCoverageAcceptedOfficerEmail,
+  sendVacationApprovedOriginalOfficerEmail,
 } = require("../services/emailService");
 
 module.exports.vacationRequestCreate = async (req, res) => {
@@ -59,6 +63,10 @@ module.exports.vacationGetById = async (req, res) => {
       .populate({
         path: "acceptedBy",
         select: "firstName lastName emailAddress phoneNumber role",
+      })
+      .populate({
+        path: "coverageApplicants.officerId",
+        select: "firstName lastName emailAddress phoneNumber employeeNumber",
       });
 
     if (!getData || getData.length === 0) {
@@ -152,6 +160,7 @@ exports.getAllVacations = async (req, res) => {
       .populate("userId", "firstName lastName emailAddress phoneNumber")
       .populate("relievingOfficerId", "firstName lastName emailAddress phoneNumber")
       .populate("acceptedBy", "firstName lastName emailAddress phoneNumber role")
+      .populate("coverageApplicants.officerId", "firstName lastName emailAddress phoneNumber employeeNumber")
       .sort({ startDate: 1 })
       .lean();
 
@@ -159,6 +168,7 @@ exports.getAllVacations = async (req, res) => {
       .populate("userId", "firstName lastName emailAddress phoneNumber")
       .populate("relievingOfficerId", "firstName lastName emailAddress phoneNumber")
       .populate("acceptedBy", "firstName lastName emailAddress phoneNumber role")
+      .populate("coverageApplicants.officerId", "firstName lastName emailAddress phoneNumber employeeNumber")
       .sort({ startDate: -1 })
       .lean();
 
@@ -211,7 +221,8 @@ module.exports.getAllVacationsByUserId = async (req, res) => {
     const { userId } = req.params;
     const getData = await Vacation.find({ userId: userId })
       .populate("relievingOfficerId", "firstName lastName emailAddress phoneNumber")
-      .populate("acceptedBy", "firstName lastName emailAddress phoneNumber role");
+      .populate("acceptedBy", "firstName lastName emailAddress phoneNumber role")
+      .populate("coverageApplicants.officerId", "firstName lastName emailAddress phoneNumber employeeNumber");
 
     if (!getData || getData.length === 0) {
       return res.status(404).json({
@@ -279,7 +290,164 @@ function subtractVacationFromSlot(slot, vacStartMoment, vacEndMoment) {
 module.exports.updateStatus = async (req, res) => {
   try {
     const { _id } = req.params;
-    const { vacationRequestStatus } = req.body;
+    const { vacationRequestStatus, action } = req.body;
+
+    const isCoverageAccept =
+      action === "acceptCoverage" || vacationRequestStatus === "Coverage Accepted";
+
+    if (isCoverageAccept) {
+      const existingVacation = await Vacation.findById(_id);
+      if (!existingVacation) {
+        return res.status(404).json({
+          success: false,
+          msg: "Vacation not found",
+          data: null,
+        });
+      }
+
+      if (
+        existingVacation.vacationRequestStatus === "Approved" ||
+        existingVacation.vacationRequestStatus === "Rejected"
+      ) {
+        return res.status(400).json({
+          success: false,
+          msg: `Vacation request is already ${existingVacation.vacationRequestStatus.toLowerCase()}.`,
+          data: null,
+        });
+      }
+
+      const authUser = req.info;
+      const applicantId =
+        req.body.relievingOfficerId || req.body.applicantOfficerId || authUser?._id;
+
+      if (!applicantId) {
+        return res.status(400).json({
+          success: false,
+          msg: "Officer ID is required to accept coverage.",
+          data: null,
+        });
+      }
+
+      const alreadyApplied = (existingVacation.coverageApplicants || []).some(
+        (a) => String(a.officerId) === String(applicantId)
+      );
+      if (alreadyApplied) {
+        return res.status(400).json({
+          success: false,
+          msg: "You have already accepted this coverage request. It is pending admin approval.",
+          data: null,
+        });
+      }
+
+      const updatedCoverage = await Vacation.findByIdAndUpdate(
+        _id,
+        {
+          $push: {
+            coverageApplicants: {
+              officerId: applicantId,
+              appliedAt: new Date(),
+            },
+          },
+          $set: {
+            vacationRequestStatus: "Coverage Accepted",
+            acceptedBy: applicantId,
+            acceptedByType: "relievingOfficer",
+            acceptedByRole: authUser?.role || "officer",
+            acceptedAt: new Date(),
+          },
+        },
+        { new: true }
+      )
+        .populate("userId", "firstName lastName emailAddress phoneNumber")
+        .populate("relievingOfficerId", "firstName lastName emailAddress phoneNumber")
+        .populate("acceptedBy", "firstName lastName emailAddress phoneNumber role")
+        .populate("coverageApplicants.officerId", "firstName lastName emailAddress phoneNumber employeeNumber");
+
+      // Notify admins (API, Push, Email) and only the accepting officer (Push, Email)
+      try {
+        const acceptingOfficer =
+          (updatedCoverage.coverageApplicants || []).find(
+            (a) => String(a.officerId?._id || a.officerId) === String(applicantId)
+          )?.officerId ||
+          (await Officer.findById(applicantId).select("firstName lastName emailAddress").lean());
+
+        const acceptingName =
+          `${acceptingOfficer?.firstName || "Officer"} ${acceptingOfficer?.lastName || ""}`.trim();
+        const originalName =
+          `${updatedCoverage.userId?.firstName || "Officer"} ${updatedCoverage.userId?.lastName || ""}`.trim();
+        const dateRange = updatedCoverage.startDate
+          ? `${moment.utc(updatedCoverage.startDate).format("MMM D, YYYY")}${
+              updatedCoverage.endDate && updatedCoverage.endDate !== updatedCoverage.startDate
+                ? ` - ${moment.utc(updatedCoverage.endDate).format("MMM D, YYYY")}`
+                : ""
+            }`
+          : "";
+        const adminTitle = "Coverage Accepted — Approval Needed";
+        const adminMsg = `${acceptingName} accepted shift coverage for ${originalName}${dateRange ? ` (${dateRange})` : ""}. Pending admin approval.`;
+        const reviewLink = `https://officer-apps.vercel.app/officers/vacation-request?id=${updatedCoverage._id}`;
+
+        await NotificationService.createNotification({
+          title: adminTitle,
+          message: adminMsg,
+          type: "vacation_request",
+          officerId: applicantId,
+        });
+
+        try {
+          const admins = await Officer.find({
+            role: { $in: ["admin", "superadmin", "leadAdmin"] },
+            isActive: { $ne: false },
+          })
+            .select("_id")
+            .lean();
+          const adminIds = admins.map((a) => a._id);
+          if (adminIds.length > 0) {
+            await NotificationService.sendToMultipleUsers(
+              adminIds,
+              adminTitle,
+              adminMsg,
+              { type: "vacation_request", vacationId: String(updatedCoverage._id) },
+              reviewLink
+            );
+          }
+        } catch (pushErr) {
+          console.error("Error sending admin push for coverage acceptance:", pushErr.message);
+        }
+
+        await sendVacationCoverageAcceptedAdminEmail({
+          adminEmail: "teamsupport@securitybasegroup.com",
+          acceptingOfficer,
+          originalOfficer: updatedCoverage.userId,
+          vacation: updatedCoverage,
+        });
+
+        try {
+          await NotificationService.sendToUser(
+            applicantId,
+            "Coverage Submitted — Pending Approval",
+            `Your coverage request for ${originalName} has been sent to admin for approval. We will notify you once approved.`,
+            { type: "vacation_coverage", vacationId: String(updatedCoverage._id) },
+            "https://officer-panel.vercel.app/dashboard/vacation-coverage"
+          );
+        } catch (officerPushErr) {
+          console.error("Error sending officer push for coverage acceptance:", officerPushErr.message);
+        }
+
+        await sendVacationCoverageAcceptedOfficerEmail({
+          acceptingOfficer,
+          originalOfficer: updatedCoverage.userId,
+          vacation: updatedCoverage,
+        });
+      } catch (notifyErr) {
+        console.error("Error sending coverage acceptance notifications:", notifyErr);
+      }
+
+      return res.status(200).json({
+        success: true,
+        msg: "Coverage accepted and sent to admin for approval.",
+        data: updatedCoverage,
+      });
+    }
 
     const query = { _id };
     if (vacationRequestStatus === "Approved") {
@@ -330,7 +498,8 @@ module.exports.updateStatus = async (req, res) => {
     )
       .populate("userId", "firstName lastName emailAddress phoneNumber")
       .populate("relievingOfficerId", "firstName lastName emailAddress phoneNumber")
-      .populate("acceptedBy", "firstName lastName emailAddress phoneNumber role");
+      .populate("acceptedBy", "firstName lastName emailAddress phoneNumber role")
+      .populate("coverageApplicants.officerId", "firstName lastName emailAddress phoneNumber employeeNumber");
 
             // Send notification to the relieving officer whenever a relieving officer is assigned
         // Covers two cases:
@@ -379,6 +548,55 @@ module.exports.updateStatus = async (req, res) => {
             });
           } catch (notifyError) {
             console.error('Error sending vacation coverage assignment email:', notifyError);
+          }
+        }
+
+        if (updatedVacation && vacationRequestStatus === "Approved") {
+          try {
+            const origOfficer = updatedVacation.userId;
+            const origId = origOfficer?._id || origOfficer;
+            const relOfficer = updatedVacation.relievingOfficerId;
+            const relId = relOfficer?._id || relOfficer;
+            const origName =
+              `${origOfficer?.firstName || "Officer"} ${origOfficer?.lastName || ""}`.trim();
+
+            if (origOfficer?.emailAddress) {
+              await sendVacationApprovedOriginalOfficerEmail({
+                originalOfficer: origOfficer,
+                relievingOfficer: relOfficer,
+                vacation: updatedVacation,
+              });
+            }
+
+            if (origId) {
+              try {
+                await NotificationService.sendToUser(
+                  origId,
+                  "Leave Request Approved",
+                  "Your leave request has been approved by management.",
+                  { type: "vacation_approved", vacationId: String(updatedVacation._id) },
+                  "https://officer-panel.vercel.app/dashboard"
+                );
+              } catch (origPushErr) {
+                console.error("Error sending leave approved push to original officer:", origPushErr.message);
+              }
+            }
+
+            if (relId) {
+              try {
+                await NotificationService.sendToUser(
+                  relId,
+                  "Coverage Approved & Assigned",
+                  `Your shift coverage for ${origName} has been approved by admin.`,
+                  { type: "vacation_coverage_approved", vacationId: String(updatedVacation._id) },
+                  "https://officer-panel.vercel.app/dashboard/vacation-coverage"
+                );
+              } catch (relPushErr) {
+                console.error("Error sending coverage approved push to relieving officer:", relPushErr.message);
+              }
+            }
+          } catch (approvalNotifyErr) {
+            console.error("Error sending final approval notifications:", approvalNotifyErr);
           }
         }
         if (!updatedVacation) {

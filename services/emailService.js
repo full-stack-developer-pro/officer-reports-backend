@@ -2597,6 +2597,123 @@ async function sendVacationCoverageAssignedEmail({
   }
 }
 
+const escapeVacationHtml = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const formatVacationPeriodText = (vacation = {}) => {
+  const start = vacation?.startDate
+    ? moment.utc(vacation.startDate).format("ddd, MMM DD, YYYY")
+    : "";
+  const end = vacation?.endDate
+    ? moment.utc(vacation.endDate).format("ddd, MMM DD, YYYY")
+    : start;
+  if (!start) return "";
+  return start === end ? start : `${start} to ${end}`;
+};
+
+async function sendVacationCoverageAcceptedAdminEmail({
+  adminEmail,
+  acceptingOfficer,
+  originalOfficer,
+  vacation = {},
+}) {
+  try {
+    if (!adminEmail?.trim()) return false;
+    const acceptingName =
+      `${acceptingOfficer?.firstName || "Officer"} ${acceptingOfficer?.lastName || ""}`.trim();
+    const originalName =
+      `${originalOfficer?.firstName || "Officer"} ${originalOfficer?.lastName || ""}`.trim();
+    const period = formatVacationPeriodText(vacation);
+    const reviewUrl = `https://officer-apps.vercel.app/officers/vacation-request${vacation?._id ? `?id=${vacation._id}` : ""}`;
+    const subject = `Coverage Accepted (Approval Needed): ${acceptingName} for ${originalName}`;
+    const html = `
+      <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 24px; line-height: 1.6;">
+        <h2 style="color: #084e8a;">Vacation Coverage Accepted — Approval Required</h2>
+        <p><strong>${escapeVacationHtml(acceptingName)}</strong> has accepted shift coverage for <strong>${escapeVacationHtml(originalName)}</strong>.</p>
+        ${period ? `<p><strong>Leave Period:</strong> ${escapeVacationHtml(period)}</p>` : ""}
+        <p>Please review and approve this request in the Admin Panel.</p>
+        <p style="margin: 20px 0;">
+          <a href="${reviewUrl}" style="display: inline-block; padding: 10px 20px; background-color: #084e8a; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold;">Review Vacation Request</a>
+        </p>
+        <p style="font-size: 11px; color: #999;">This is an automated system notification.</p>
+      </div>
+    `;
+    await sendEmail(adminEmail.trim(), subject, html);
+    return true;
+  } catch (error) {
+    console.error("Error sending admin coverage accepted email:", error.message);
+    return false;
+  }
+}
+
+async function sendVacationCoverageAcceptedOfficerEmail({
+  acceptingOfficer,
+  originalOfficer,
+  vacation = {},
+}) {
+  try {
+    if (!acceptingOfficer?.emailAddress?.trim()) return false;
+    const acceptingName =
+      `${acceptingOfficer.firstName || "Officer"} ${acceptingOfficer.lastName || ""}`.trim();
+    const originalName =
+      `${originalOfficer?.firstName || "Fellow Officer"} ${originalOfficer?.lastName || ""}`.trim();
+    const period = formatVacationPeriodText(vacation);
+    const subject = `Coverage Request Submitted — Pending Admin Approval`;
+    const html = `
+      <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 24px; line-height: 1.6;">
+        <h2 style="color: #084e8a;">Coverage Acceptance Received</h2>
+        <p>Hello <strong>${escapeVacationHtml(acceptingName)}</strong>,</p>
+        <p>Thank you for accepting shift coverage for <strong>${escapeVacationHtml(originalName)}</strong>${period ? ` (${escapeVacationHtml(period)})` : ""}.</p>
+        <p>Your request has been sent to management for approval. We will notify you once the admin approves it.</p>
+        <p>Thank you,<br><strong>Security Base Group Management</strong></p>
+        <p style="font-size: 11px; color: #999;">This is an automated system notification. Please do not reply directly to this email.</p>
+      </div>
+    `;
+    await sendEmail(acceptingOfficer.emailAddress.trim(), subject, html);
+    return true;
+  } catch (error) {
+    console.error("Error sending officer coverage pending email:", error.message);
+    return false;
+  }
+}
+
+async function sendVacationApprovedOriginalOfficerEmail({
+  originalOfficer,
+  relievingOfficer,
+  vacation = {},
+}) {
+  try {
+    if (!originalOfficer?.emailAddress?.trim()) return false;
+    const originalName =
+      `${originalOfficer.firstName || "Officer"} ${originalOfficer.lastName || ""}`.trim();
+    const relievingName = relievingOfficer
+      ? `${relievingOfficer.firstName || ""} ${relievingOfficer.lastName || ""}`.trim()
+      : "";
+    const period = formatVacationPeriodText(vacation);
+    const subject = `Your Leave Request Has Been Approved`;
+    const html = `
+      <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 24px; line-height: 1.6;">
+        <h2 style="color: #16a34a;">Leave Request Approved</h2>
+        <p>Hello <strong>${escapeVacationHtml(originalName)}</strong>,</p>
+        <p>Your leave request${period ? ` for <strong>${escapeVacationHtml(period)}</strong>` : ""} has been approved by management.</p>
+        ${relievingName ? `<p><strong>Relieving Officer:</strong> ${escapeVacationHtml(relievingName)}</p>` : ""}
+        <p>Thank you,<br><strong>Security Base Group Management</strong></p>
+        <p style="font-size: 11px; color: #999;">This is an automated system notification. Please do not reply directly to this email.</p>
+      </div>
+    `;
+    await sendEmail(originalOfficer.emailAddress.trim(), subject, html);
+    return true;
+  } catch (error) {
+    console.error("Error sending leave approved email to original officer:", error.message);
+    return false;
+  }
+}
+
 module.exports = {
   sendEmail,
   sendOfficerLeftSiteEmail,
@@ -2621,4 +2738,7 @@ module.exports = {
   sendBookingNotificationEmail,
   sendVacationCoverageCancelledEmail,
   sendVacationCoverageAssignedEmail,
+  sendVacationCoverageAcceptedAdminEmail,
+  sendVacationCoverageAcceptedOfficerEmail,
+  sendVacationApprovedOriginalOfficerEmail,
 };

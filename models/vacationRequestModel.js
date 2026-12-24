@@ -50,6 +50,19 @@ const vacationSchema = new mongoose.Schema({
         type: mongoose.Schema.ObjectId,
         ref: "Officer"
     },
+    coverageApplicants: [
+        {
+            officerId: {
+                type: mongoose.Schema.ObjectId,
+                ref: "Officer",
+                required: true
+            },
+            appliedAt: {
+                type: Date,
+                default: Date.now
+            }
+        }
+    ],
     vacationRequestStatus: {
         type: String,
         default: "Pending"
