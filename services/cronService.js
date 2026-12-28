@@ -1950,9 +1950,9 @@ async function sendVacationCoverageEmails() {
   }
 }
 
-cron.schedule("*/15 * * * *", sendVacationCoverageEmails, {
-  timezone: SITE_TZ,
-});
+// cron.schedule("*/15 * * * *", sendVacationCoverageEmails, {
+//   timezone: SITE_TZ,
+// });
 
 let isAutoShiftEndRunning = false;
 
