@@ -60,7 +60,7 @@ const quoteFormSchema = new mongoose.Schema({
     }],
     followUpType: {
         type: String,
-        enum: ["call", "email"],
+        enum: ["call", "email", "others"],
     },
     followUpOthersText: {
         type: String,

@@ -87,7 +87,7 @@ const createSchema = Joi.object({
 
   references: Joi.alternatives().try(Joi.string(), Joi.array()).optional(),
   followUpBy: Joi.string().optional().allow(''),
-  followUpType: Joi.string().valid('call', 'email').optional(),
+  followUpType: Joi.string().valid('call', 'email', 'others').optional(),
   followUpStatus: Joi.string().valid('followUpNeeded', 'followUpAdded').default('followUpNeeded'),
   reminderTime: Joi.string().optional().allow(null),
   reminderDuration: Joi.string().valid('once', 'everyday', 'once_a_week', 'twice_a_week', 'once_a_month', 'twice_a_month', 'none').optional().default('none'),
@@ -114,7 +114,7 @@ const updateSchema = Joi.object({
   licenseNumber: Joi.string().optional(),
   licenseExpiry: Joi.date().optional().allow('', null),
   followUpBy: Joi.string().optional().allow(''),
-  followUpType: Joi.string().valid('call', 'email').optional(),
+  followUpType: Joi.string().valid('call', 'email', 'others').optional(),
   followUpStatus: Joi.string().valid('followUpNeeded', 'followUpAdded').default('followUpNeeded'),
   reminderTime: Joi.string().optional().allow(null),
   reminderDuration: Joi.string().valid('once', 'everyday', 'once_a_week', 'twice_a_week', 'once_a_month', 'twice_a_month', 'none').optional().default('none'),

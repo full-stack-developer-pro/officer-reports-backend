@@ -57,7 +57,7 @@ const openEmailLeadsSchema = new mongoose.Schema({
     },
     followUpType: {
         type: String,
-        enum: ["call", "email"],
+        enum: ["call", "email", "others"],
     },
     status: {
         type: String,
